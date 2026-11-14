@@ -12,6 +12,7 @@ import { fetchRetry, networkReason } from "./net-tuning";
 import { normalizePhone } from "./predict-score.ts";
 import { readStore, writeStore } from "./store";
 import { getFans, saveFans } from "./fans";
+import { siteUrl } from "./bale-login";
 
 const token = () => (process.env.TELEGRAM_LOGIN_BOT_TOKEN || "").trim();
 const api = () => (process.env.TELEGRAM_API || "https://api.telegram.org").replace(/\/$/, "");
@@ -23,7 +24,9 @@ const LOGIN_MS = 10 * 60_000;
 
 export type TgLoginStatus = "pending" | "telegram" | "done" | "expired";
 type Login = { id: string; code: string; created: number; status: TgLoginStatus; chatId?: number; phone?: string; tgId?: number };
-type TgState = { offset?: number; botUsername?: string; logins: Login[]; lastError?: string; lastPoll?: string };
+/** One-time «back to the site» links sent in the bot after a sign-in (10 minutes). */
+type Magic = { t: string; phone: string; tgId?: number; chatId?: number; exp: number };
+type TgState = { offset?: number; botUsername?: string; logins: Login[]; magic?: Magic[]; lastError?: string; lastPoll?: string };
 
 const state = () => readStore<TgState>("telegram-login", () => ({ logins: [] }));
 const save = (patch: Partial<TgState>) => writeStore("telegram-login", { ...state(), ...patch });
@@ -110,6 +113,24 @@ function setRemindByChat(chatId: number, fromId: number | undefined, on: boolean
   return true;
 }
 
+/** A one-time link that signs in the browser that opens it (the in-app browser, too). */
+function backLink(phone: string, tgId: number, chatId: number): string | undefined {
+  const site = siteUrl();
+  if (!site) return undefined;
+  const t = crypto.randomBytes(24).toString("base64url");
+  const now = Date.now();
+  save({ magic: [...(state().magic ?? []).filter((x) => x.exp > now), { t, phone, tgId, chatId, exp: now + LOGIN_MS }] });
+  return `${site}/predict/login/telegram/?t=${t}`;
+}
+
+/** Uses up a «back to the site» link; its phone and ids, or null when unknown or expired. */
+export function redeemTelegramLink(t: string): Magic | null {
+  const all = state().magic ?? [];
+  const m = all.find((x) => x.t.length === t.length && crypto.timingSafeEqual(Buffer.from(x.t), Buffer.from(t)));
+  save({ magic: all.filter((x) => x !== m && x.exp > Date.now()) });
+  return m && m.exp > Date.now() ? m : null;
+}
+
 // Wrong codes typed in the bot: 5 per chat per 10 minutes.
 const wrong = new Map<number, { n: number; until: number }>();
 
@@ -144,7 +165,13 @@ async function handle(m: Msg, logins: Login[]): Promise<void> {
     login.status = "done";
     login.phone = phone;
     login.tgId = m.from.id;
-    return reply(chatId, "✅ شمارهٔ شما تأیید شد و در سایت وارد شدید. به صفحهٔ سایت برگردید.", { remove_keyboard: true });
+    await reply(chatId, "✅ شمارهٔ شما تأیید شد.", { remove_keyboard: true });
+    const back = backLink(phone, m.from.id, chatId);
+    return reply(
+      chatId,
+      back ? "برای ورود به سایت دکمهٔ زیر را بزنید (یا به صفحهٔ سایت برگردید؛ خودکار وارد شده‌اید)." : "به صفحهٔ سایت برگردید؛ خودکار وارد شده‌اید.",
+      back ? { inline_keyboard: [[{ text: "↩️ بازگشت به سایت نساجی اسپرت", url: back }]] } : undefined,
+    );
   }
 
   const text = faDigits(m.text ?? "").trim();

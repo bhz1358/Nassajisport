@@ -22,7 +22,9 @@ const LOGIN_MS = 10 * 60_000;
 
 export type LoginStatus = "pending" | "bale" | "done" | "expired";
 type Login = { id: string; code: string; created: number; status: LoginStatus; chatId?: number; phone?: string; baleId?: number };
-type BaleState = { offset?: number; botUsername?: string; logins: Login[]; lastError?: string; lastPoll?: string; siteUrl?: string };
+/** One-time «back to the site» links sent in the bot after a sign-in (10 minutes). */
+type Magic = { t: string; phone: string; baleId?: number; chatId?: number; exp: number };
+type BaleState = { offset?: number; botUsername?: string; logins: Login[]; magic?: Magic[]; lastError?: string; lastPoll?: string; siteUrl?: string };
 
 const state = () => readStore<BaleState>("bale", () => ({ logins: [] }));
 const save = (patch: Partial<BaleState>) => writeStore("bale", { ...state(), ...patch });
@@ -108,6 +110,24 @@ function setRemindByChat(chatId: number, fromId: number | undefined, on: boolean
   return true;
 }
 
+/** A one-time link that signs in the browser that opens it (the in-app browser, too). */
+function backLink(phone: string, baleId: number | undefined, chatId: number): string | undefined {
+  const site = siteUrl();
+  if (!site) return undefined;
+  const t = crypto.randomBytes(24).toString("base64url");
+  const now = Date.now();
+  save({ magic: [...(state().magic ?? []).filter((x) => x.exp > now), { t, phone, baleId, chatId, exp: now + LOGIN_MS }] });
+  return `${site}/predict/login/status/?t=${t}`;
+}
+
+/** Uses up a «back to the site» link; its phone and ids, or null when unknown or expired. */
+export function redeemBaleLink(t: string): Magic | null {
+  const all = state().magic ?? [];
+  const m = all.find((x) => x.t.length === t.length && crypto.timingSafeEqual(Buffer.from(x.t), Buffer.from(t)));
+  save({ magic: all.filter((x) => x !== m && x.exp > Date.now()) });
+  return m && m.exp > Date.now() ? m : null;
+}
+
 // Wrong codes typed in the bot: 5 per chat per 10 minutes.
 const wrong = new Map<number, { n: number; until: number }>();
 
@@ -155,7 +175,13 @@ async function handle(m: Msg, logins: Login[]): Promise<void> {
     login.phone = phone;
     login.baleId = m.from?.id;
     login.chatId = chatId;
-    return reply(chatId, "✅ شمارهٔ شما تأیید شد و در سایت وارد شدید. به صفحهٔ سایت برگردید.", { remove_keyboard: true });
+    await reply(chatId, "✅ شمارهٔ شما تأیید شد.", { remove_keyboard: true });
+    const back = backLink(phone, m.from?.id, chatId);
+    return reply(
+      chatId,
+      back ? "برای ورود به سایت دکمهٔ زیر را بزنید (یا به صفحهٔ سایت برگردید؛ خودکار وارد شده‌اید)." : "به صفحهٔ سایت برگردید؛ خودکار وارد شده‌اید.",
+      back ? { inline_keyboard: [[{ text: "↩️ بازگشت به سایت نساجی اسپرت", url: back }]] } : undefined,
+    );
   }
 
   const text = faDigits(m.text ?? "").trim();

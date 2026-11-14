@@ -8,7 +8,8 @@ import { BaleLogin } from "./BaleLogin";
 export const metadata: Metadata = { title: "ورود به مسابقهٔ پیش‌بینی", robots: { index: false } };
 
 export default async function PredictLogin({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  const raw = (await searchParams).next ?? "/predict/";
+  const sp = await searchParams;
+  const raw = sp.next ?? "/predict/";
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/predict/";
   if (await currentFan()) redirect(next);
   const tg = hasTelegramLogin();
@@ -19,6 +20,7 @@ export default async function PredictLogin({ searchParams }: { searchParams: Pro
     <div className="predict-login panel">
       <h1>ورود به مسابقهٔ پیش‌بینی</h1>
       <p>با حساب {names} در چند ثانیه وارد شوید؛ بدون پیامک و بدون رمز عبور.</p>
+      {sp.expired && <p className="form-error">لینک ورود منقضی شده یا قبلاً استفاده شده است؛ دوباره وارد شوید.</p>}
       <BaleLogin next={next} via={via} />
     </div>
   );

@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { loginStatus, rememberSiteUrl, startLogin, hasBaleToken } from "@/lib/bale-login";
+import { loginStatus, redeemBaleLink, rememberSiteUrl, siteUrl, startLogin, hasBaleToken } from "@/lib/bale-login";
 import { fanForPhone, signInFan } from "@/lib/fans";
 import { secureCookies } from "@/lib/auth";
 import { clientIp } from "@/lib/client-ip";
@@ -27,8 +27,21 @@ export async function POST() {
   return NextResponse.json({ code, link });
 }
 
-/** Where the sign-in is; when the bot has the phone, signs the fan in. */
-export async function GET() {
+/**
+ * ?t=…: the one-time «back to the site» link from the bot; signs in this browser and goes on.
+ * Otherwise: where the sign-in is; when the bot has the phone, signs the fan in.
+ */
+export async function GET(req: Request) {
+  const t = new URL(req.url).searchParams.get("t");
+  if (t) {
+    const base = siteUrl() || new URL(req.url).origin;
+    const m = /^[A-Za-z0-9_-]{20,64}$/.test(t) ? redeemBaleLink(t) : null;
+    if (!m) return NextResponse.redirect(`${base}/predict/login/?expired=1`, 303);
+    const fan = ((m) => fanForPhone(m.phone, m.baleId, m.chatId))(m);
+    if (fan.blocked) return NextResponse.redirect(`${base}/predict/login/`, 303);
+    await signInFan(fan);
+    return NextResponse.redirect(`${base}${fan.named ? "/predict/" : "/predict/me/?welcome=1&next=%2Fpredict%2F"}`, 303);
+  }
   const jar = await cookies();
   const id = jar.get(COOKIE)?.value;
   if (!id) return NextResponse.json({ status: "expired" });
