@@ -1647,3 +1647,9 @@ button.user-btn { font: inherit; cursor: pointer; }
 /* The account menu opens over the site menu rows. */
 .header-bar > .header-actions { z-index: 5; }
 .account-menu { background: rgb(22 22 26 / 0.99); }
+/* Desktop: the glass bar sits at the very top of the page (rounded only at the bottom). */
+@media (min-width: 1200px) {
+  .site-header { padding-top: 0; }
+  .header-bar { border-top: 0; border-radius: 0 0 26px 26px; }
+  .header-bar::after { display: none; }
+}
