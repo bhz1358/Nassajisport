@@ -85,7 +85,7 @@ backup() { [[ -f $1 && ! -f $1.before-$NAME ]] && cp "$1" "$1.before-$NAME" || t
 if [[ -n "${VPN_PSK:-}" ]]; then
   say "IPsec"
   backup /etc/ipsec.conf; backup /etc/ipsec.secrets
-  write_ipsec() { # $1 = ESP proposals for the L2TP channel
+  write_ipsec() { # $1 = ESP proposals for the L2TP channel, $2/$3 = local/remote L2TP ports (traffic selectors)
     cat > /etc/ipsec.conf <<EOF
 # deploy/telegram-l2tp.sh
 config setup
@@ -95,8 +95,8 @@ conn $NAME
     authby=secret
     type=transport
     left=%defaultroute
-    leftprotoport=17/1701
-    rightprotoport=17/1701
+    leftprotoport=17/${2:-1701}
+    rightprotoport=17/${3:-1701}
     right=$VPN_SERVER
     ike=aes256-sha1-modp2048,aes128-sha1-modp2048,aes256-sha256-modp2048,aes256-sha1-modp1024,aes128-sha1-modp1024,3des-sha1-modp1024
     esp=$1
@@ -118,26 +118,35 @@ EOF
   write_ipsec "${CANDIDATES[0]}"
   systemctl restart strongswan-starter 2>/dev/null || systemctl restart ipsec 2>/dev/null || true
   sleep 2
-  FOUND=""
-  for esp in "${CANDIDATES[@]}"; do
-    write_ipsec "$esp"
-    ipsec reload >/dev/null 2>&1 || true
-    sleep 1
-    ipsec down "$NAME" >/dev/null 2>&1 || true
-    if ipsec up "$NAME" 2>&1 | grep -q "CHILD_SA $NAME{.*} established"; then
-      FOUND="$esp"
-      break
-    fi
-    echo "  the server refused: $esp"
+  FOUND=""; FOUND_TS=""
+  # Some servers also want other L2TP port selectors (Windows/iOS style «any port»).
+  TSS=("1701 1701" "%any 1701" "1701 %any" "%any %any")
+  [[ -n "${VPN_TS:-}" ]] && TSS=("$VPN_TS" "${TSS[@]}")
+  for ts in "${TSS[@]}"; do
+    for esp in "${CANDIDATES[@]}"; do
+      # shellcheck disable=SC2086
+      write_ipsec "$esp" $ts
+      ipsec reload >/dev/null 2>&1 || true
+      sleep 1
+      ipsec down "$NAME" >/dev/null 2>&1 || true
+      OUT=$(ipsec up "$NAME" 2>&1 || true)
+      if grep -q "CHILD_SA $NAME{.*} established" <<<"$OUT"; then
+        FOUND="$esp"; FOUND_TS="$ts"
+        break 2
+      fi
+      WHY=$(grep -oE "received [A-Z_]+ error notify|NO_PROPOSAL_CHOSEN|INVALID_ID_INFORMATION|no matching proposal|TS_UNACCEPTABLE" <<<"$OUT" | tail -1)
+      echo "  refused (ports $ts): $esp ${WHY:+— $WHY}"
+    done
   done
   if [[ -z "$FOUND" ]]; then
     echo "The VPN server accepted none of the usual IPsec settings for L2TP. Ask its admin which ESP"
     echo "(encryption/hash/PFS group) it uses, put it in $CONF as VPN_ESP=\"...\" and run again."
     exit 1
   fi
-  echo "  IPsec channel up with: $FOUND"
-  sed -i '/^VPN_ESP=/d' "$CONF"
+  echo "  IPsec channel up with: $FOUND (ports $FOUND_TS)"
+  sed -i '/^VPN_ESP=/d;/^VPN_TS=/d' "$CONF"
   echo "VPN_ESP=\"$FOUND\"" >> "$CONF"
+  echo "VPN_TS=\"$FOUND_TS\"" >> "$CONF"
 fi
 
 say "L2TP"
