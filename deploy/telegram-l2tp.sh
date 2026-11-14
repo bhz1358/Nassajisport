@@ -60,6 +60,7 @@ VPN_SERVER=""      # the VPN server's address (IP or host name)
 VPN_USER=""        # username
 VPN_PASS=""        # password
 VPN_PSK=""         # IPsec pre-shared key; leave empty for plain L2TP without IPsec
+VPN_L2TP_PORT="1702"  # this end's UDP port (not 1701 if another L2TP client shares the public address)
 EOF
   chmod 600 "$CONF"
   echo "Created $CONF. Fill it in with:  nano $CONF   then run this script again."
@@ -73,6 +74,12 @@ chmod 600 "$CONF"
 for v in VPN_USER VPN_PASS VPN_PSK; do
   [[ "${!v:-}" != *'"'* && "${!v:-}" != *$'\n'* ]] || { echo "$v must not contain double quotes."; exit 1; }
 done
+
+say "Stopping the other Telegram VPN setups (if any)"
+for u in nassaji-tg-sstp.service nassaji-tg-sstp-watch.timer nassaji-tg-l2tpv3.service; do
+  systemctl disable --now "$u" 2>/dev/null || true
+done
+[[ -x /usr/local/sbin/nassaji-tg-l2tpv3 ]] && /usr/local/sbin/nassaji-tg-l2tpv3 down || true
 
 say "Installing the VPN client"
 export DEBIAN_FRONTEND=noninteractive
@@ -155,6 +162,11 @@ backup /etc/xl2tpd/xl2tpd.conf
 mkdir -p /etc/xl2tpd /var/run/xl2tpd
 cat > /etc/xl2tpd/xl2tpd.conf <<EOF
 ; deploy/telegram-l2tp.sh
+[global]
+; Another L2TP client behind the same public address may already use port 1701: the router
+; would mix up the two tunnels, so this one uses its own port.
+port = ${VPN_L2TP_PORT:-1702}
+
 [lac $NAME]
 lns = $VPN_SERVER
 ppp debug = no
