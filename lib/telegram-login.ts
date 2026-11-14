@@ -113,7 +113,21 @@ type Msg = {
   contact?: { phone_number: string; user_id?: number };
 };
 
-const CONTACT_KEYBOARD = { keyboard: [[{ text: "📱 ارسال شمارهٔ من", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true };
+// The one button the fan needs: big, kept open, with a hint in the typing field.
+const CONTACT_KEYBOARD = {
+  keyboard: [[{ text: "📱 ارسال شمارهٔ من", request_contact: true }]],
+  resize_keyboard: true,
+  one_time_keyboard: true,
+  is_persistent: true,
+  input_field_placeholder: "👇 دکمهٔ «ارسال شمارهٔ من» را بزنید",
+};
+/** What the bot says when it needs the fan's number: one step, plainly. */
+const ASK_NUMBER =
+  "✅ تقریباً تمام شد!\n\n" +
+  "👇 فقط دکمهٔ «📱 ارسال شمارهٔ من» را در پایین همین صفحه بزنید.\n" +
+  "بعد اگر پرسید، «OK» یا «تأیید» را بزنید.\n\n" +
+  "دکمه را نمی‌بینید؟ روی علامت ⌨️ (چهار مربع کوچک) کنار جای نوشتن پیام بزنید.\n\n" +
+  "🔒 شمارهٔ شما در سایت به کسی نشان داده نمی‌شود.";
 const HOW =
   "برای ورود، در سایت نساجی اسپرت دکمهٔ «ورود با تلگرام» را بزنید؛ یا کد ۶ رقمی‌ای را که صفحهٔ ورود سایت نشان می‌دهد همین‌جا بفرستید.\n\nیادآوری‌های مسابقهٔ پیش‌بینی: برای خاموش کردن «توقف» و برای روشن کردن «یادآوری» را بفرستید.";
 const STOP_WORDS = new Set(["توقف", "/stop", "stop", "خاموش", "لغو"]);
@@ -191,7 +205,11 @@ async function handle(m: Msg, logins: Login[]): Promise<void> {
 
   const text = faDigits(m.text ?? "").trim();
   const code = text.match(/^\/start\s+(\d{6})$/)?.[1] ?? text.match(/^(\d{6})$/)?.[1];
-  if (!code) return reply(chatId, HOW);
+  if (!code) {
+    // Waiting for this chat's number: show the button again instead of the general help.
+    const waiting = logins.some((l) => l.chatId === chatId && l.status !== "done" && l.status !== "pending");
+    return waiting ? reply(chatId, ASK_NUMBER, CONTACT_KEYBOARD) : reply(chatId, HOW);
+  }
   const w = wrong.get(chatId);
   if (w && w.n >= 5 && Date.now() < w.until) return reply(chatId, "چند بار کد اشتباه فرستادید؛ ۱۰ دقیقهٔ دیگر دوباره امتحان کنید.");
   const login = logins.find((l) => l.code === code && l.status === "pending");
@@ -204,7 +222,7 @@ async function handle(m: Msg, logins: Login[]): Promise<void> {
   login.chatId = chatId;
   return reply(
     chatId,
-    "سلام! 👋 برای ورود به سایت نساجی اسپرت، دکمهٔ «📱 ارسال شمارهٔ من» را در پایین صفحه بزنید.\nشمارهٔ شما در سایت نمایش داده نمی‌شود.\n\nاگر این درخواست را شما نداده‌اید، کاری نکنید.",
+    ASK_NUMBER,
     CONTACT_KEYBOARD,
   );
 }

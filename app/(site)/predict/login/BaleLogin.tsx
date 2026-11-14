@@ -86,10 +86,10 @@ export function BaleLogin({ next, via = ["bale"] }: { next: string; via?: Via[] 
           <li className={step.inBot ? "done" : "now"}>
             {bot ? (
               <>
-                {m.bot} <b dir="ltr">@{bot}</b> را در {m.app} باز کنید و «شروع» (Start) را بزنید.
+                دکمهٔ زیر را بزنید تا {m.app} باز شود؛ آن‌جا دکمهٔ «شروع» (START) پایین صفحه را بزنید.
               </>
             ) : (
-              <>{m.app} را باز کنید و در {m.bot} «شروع» (Start) را بزنید.</>
+              <>{m.app} را باز کنید و در {m.bot} دکمهٔ «شروع» (START) پایین صفحه را بزنید.</>
             )}
             {open && (
               <a href={open} target={step.app ? undefined : "_blank"} rel="noopener" className={`btn btn-primary bale-open via-${step.via}`}>
@@ -105,8 +105,10 @@ export function BaleLogin({ next, via = ["bale"] }: { next: string; via?: Via[] 
               </small>
             )}
           </li>
-          <li className={step.inBot ? "now" : ""}>در {m.app} دکمهٔ «📱 ارسال شمارهٔ من» را بزنید.</li>
-          <li>به همین صفحه برگردید؛ خودکار وارد می‌شوید.</li>
+          <li className={step.inBot ? "now" : ""}>
+            دکمهٔ «📱 ارسال شمارهٔ من» را بزنید و «OK» را تأیید کنید.
+          </li>
+          <li>دکمهٔ «↩️ بازگشت به سایت» را بزنید؛ وارد شده‌اید.</li>
         </ol>
         <div className="bale-code">
           <span>اگر پیام {m.botWord} نیامد، این کد را در {bot ? <b dir="ltr">@{bot}</b> : m.botWord} بفرستید:</span>
