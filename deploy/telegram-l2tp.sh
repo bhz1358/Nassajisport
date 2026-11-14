@@ -85,7 +85,8 @@ backup() { [[ -f $1 && ! -f $1.before-$NAME ]] && cp "$1" "$1.before-$NAME" || t
 if [[ -n "${VPN_PSK:-}" ]]; then
   say "IPsec"
   backup /etc/ipsec.conf; backup /etc/ipsec.secrets
-  cat > /etc/ipsec.conf <<EOF
+  write_ipsec() { # $1 = ESP proposals for the L2TP channel
+    cat > /etc/ipsec.conf <<EOF
 # deploy/telegram-l2tp.sh
 config setup
 
@@ -97,19 +98,54 @@ conn $NAME
     leftprotoport=17/1701
     rightprotoport=17/1701
     right=$VPN_SERVER
-    ike=aes256-sha1-modp2048,aes128-sha1-modp2048,aes256-sha1-modp1024,3des-sha1-modp1024!
-    esp=aes256-sha1,aes128-sha1,3des-sha1!
+    ike=aes256-sha1-modp2048,aes128-sha1-modp2048,aes256-sha256-modp2048,aes256-sha1-modp1024,aes128-sha1-modp1024,3des-sha1-modp1024
+    esp=$1
     auto=add
 EOF
+  }
   printf '%%any %s : PSK "%s"\n' "$VPN_SERVER" "$VPN_PSK" > /etc/ipsec.secrets
   chmod 600 /etc/ipsec.secrets
+  # The L2TP channel's encryption: the one saved before, else try the usual ones until the server
+  # accepts one (servers differ: with or without PFS, SHA1 or SHA256).
+  CANDIDATES=(
+    "aes128-sha1,aes256-sha1,3des-sha1,aes128-sha256,aes256-sha256"
+    "aes128-sha1-modp2048,aes256-sha1-modp2048,aes128-sha256-modp2048,aes256-sha256-modp2048"
+    "aes128-sha1-modp1024,aes256-sha1-modp1024,3des-sha1-modp1024"
+    "aes256-sha256-modp2048,aes128-sha256-modp2048"
+    "aes128-sha1-ecp256,aes256-sha256-ecp384"
+  )
+  [[ -n "${VPN_ESP:-}" ]] && CANDIDATES=("$VPN_ESP" "${CANDIDATES[@]}")
+  write_ipsec "${CANDIDATES[0]}"
+  systemctl restart strongswan-starter 2>/dev/null || systemctl restart ipsec 2>/dev/null || true
+  sleep 2
+  FOUND=""
+  for esp in "${CANDIDATES[@]}"; do
+    write_ipsec "$esp"
+    ipsec reload >/dev/null 2>&1 || true
+    sleep 1
+    ipsec down "$NAME" >/dev/null 2>&1 || true
+    if ipsec up "$NAME" 2>&1 | grep -q "CHILD_SA $NAME{.*} established"; then
+      FOUND="$esp"
+      break
+    fi
+    echo "  the server refused: $esp"
+  done
+  if [[ -z "$FOUND" ]]; then
+    echo "The VPN server accepted none of the usual IPsec settings for L2TP. Ask its admin which ESP"
+    echo "(encryption/hash/PFS group) it uses, put it in $CONF as VPN_ESP=\"...\" and run again."
+    exit 1
+  fi
+  echo "  IPsec channel up with: $FOUND"
+  sed -i '/^VPN_ESP=/d' "$CONF"
+  echo "VPN_ESP=\"$FOUND\"" >> "$CONF"
 fi
 
 say "L2TP"
+modprobe l2tp_ppp 2>/dev/null || true
 backup /etc/xl2tpd/xl2tpd.conf
 mkdir -p /etc/xl2tpd /var/run/xl2tpd
 cat > /etc/xl2tpd/xl2tpd.conf <<EOF
-# deploy/telegram-l2tp.sh
+; deploy/telegram-l2tp.sh
 [lac $NAME]
 lns = $VPN_SERVER
 ppp debug = no
