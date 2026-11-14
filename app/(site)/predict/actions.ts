@@ -60,7 +60,7 @@ export async function saveProfile(fd: FormData) {
 
 export async function logoutFan() {
   await signOutFan();
-  redirect("/predict/");
+  redirect("/");
 }
 
 export async function uploadAvatar(fd: FormData) {

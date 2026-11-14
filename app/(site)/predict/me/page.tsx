@@ -69,7 +69,7 @@ export default async function PredictMe({ searchParams }: { searchParams: Promis
       )}
       <div className="predict-me-links">
         <Link href="/predict/">بازگشت به مسابقه</Link>
-        <form action={logoutFan}><button type="submit">خروج از حساب</button></form>
+        <form action={logoutFan}><button type="submit" className="btn-logout">↩️ خروج از حساب</button></form>
       </div>
     </div>
   );

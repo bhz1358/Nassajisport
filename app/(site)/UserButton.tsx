@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { logoutFan } from "./predict/actions";
 
 /** Header corner: «ورود» for visitors, the fan's photo and name once signed in. */
 export function UserButton({ fan }: { fan: { name: string; avatar?: string } | null }) {
@@ -18,17 +20,49 @@ export function UserButton({ fan }: { fan: { name: string; avatar?: string } | n
       </Link>
     );
   }
+  return <AccountMenu fan={fan} />;
+}
+
+/** Signed in: the photo and name open a small menu (profile, contest, sign out). */
+function AccountMenu({ fan }: { fan: { name: string; avatar?: string } }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const letter = fan.name.replace(/^هوادار\s*/, "");
   return (
-    <Link href="/predict/me/" className="user-btn is-in" title={`حساب کاربری: ${fan.name}`}>
-      {fan.avatar ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={fan.avatar} alt="" width={28} height={28} />
-      ) : (
-        <span className="user-btn-letter" aria-hidden="true">
-          {/^\p{L}/u.test(fan.name.replace(/^هوادار\s*/, "")) ? fan.name.replace(/^هوادار\s*/, "").charAt(0) : "👤"}
-        </span>
+    <div className="account" ref={box}>
+      <button type="button" className="user-btn is-in" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} title={`حساب کاربری: ${fan.name}`}>
+        {fan.avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={fan.avatar} alt="" width={28} height={28} />
+        ) : (
+          <span className="user-btn-letter" aria-hidden="true">{/^\p{L}/u.test(letter) ? letter.charAt(0) : "👤"}</span>
+        )}
+        <span className="user-btn-label">{fan.name}</span>
+      </button>
+      {open && (
+        <div className="account-menu" role="menu">
+          <p className="account-name">{fan.name}</p>
+          <Link href="/predict/me/" role="menuitem">👤 پروفایل من</Link>
+          <Link href="/predict/" role="menuitem">🎯 مسابقهٔ پیش‌بینی</Link>
+          <Link href="/ratings/" role="menuitem">⭐ نمره به بازیکنان</Link>
+          <form action={logoutFan}>
+            <button type="submit" role="menuitem" className="account-logout">↩️ خروج از حساب</button>
+          </form>
+        </div>
       )}
-      <span className="user-btn-label">{fan.name}</span>
-    </Link>
+    </div>
   );
 }
