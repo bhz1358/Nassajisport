@@ -64,6 +64,7 @@ const PATHS: [string, Section][] = [
   ["/admin/import/", "import"],
   ["/admin/telegram/", "publish"],
   ["/admin/predict/", "users"],
+  ["/admin/fans/", "users"],
   ["/admin/ratings/", "squad"],
   ["/admin/match-reports/", "squad"],
   ["/admin/backup/", "settings"],

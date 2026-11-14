@@ -1,12 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { currentFan } from "@/lib/fans";
+import { currentFan, isRegistered } from "@/lib/fans";
 import { saveRatings } from "@/lib/ratings";
 
 export async function submitRatings(fd: FormData) {
   const fan = await currentFan();
   if (!fan) redirect("/predict/login/?next=/ratings/");
+  if (!isRegistered(fan)) redirect("/predict/me/?welcome=1&next=%2Fratings%2F");
   const key = String(fd.get("poll") ?? "");
   const raw: Record<string, unknown> = {};
   for (const [k, v] of fd.entries()) if (k.startsWith("s_")) raw[k.slice(2)] = v;

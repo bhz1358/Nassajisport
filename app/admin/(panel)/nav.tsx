@@ -26,6 +26,7 @@ const GROUPS: { title: string; items: { href: string; label: string }[] }[] = [
       { href: "/admin/stories/", label: "کارت استوری" },
       { href: "/admin/ratings/", label: "نمرهٔ هواداران" },
       { href: "/admin/predict/", label: "مسابقهٔ پیش‌بینی" },
+      { href: "/admin/fans/", label: "هواداران (ثبت‌نامی‌ها)" },
     ],
   },
   {

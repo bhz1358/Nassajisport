@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { redeemTelegramLink, telegramLoginUsable, startTelegramLogin, telegramLoginStatus } from "@/lib/telegram-login";
-import { fanForPhone, signInFan } from "@/lib/fans";
+import { fanForPhone, isRegistered, signInFan } from "@/lib/fans";
 import { secureCookies } from "@/lib/auth";
 import { clientIp, isSharedIp } from "@/lib/client-ip";
 import { siteUrl } from "@/lib/bale-login";
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     const fan = ((m) => fanForPhone(m.phone, undefined, undefined, { tgId: m.tgId, tgChat: m.chatId }))(m);
     if (fan.blocked) return NextResponse.redirect(`${base}/predict/login/`, 303);
     await signInFan(fan);
-    return NextResponse.redirect(`${base}${fan.named ? "/predict/" : "/predict/me/?welcome=1&next=%2Fpredict%2F"}`, 303);
+    return NextResponse.redirect(`${base}${isRegistered(fan) ? "/predict/" : "/predict/me/?welcome=1&next=%2Fpredict%2F"}`, 303);
   }
   const jar = await cookies();
   const id = jar.get(COOKIE)?.value;
@@ -49,7 +49,7 @@ export async function GET(req: Request) {
     if (fan.blocked) return NextResponse.json({ status: "blocked" });
     await signInFan(fan);
     jar.delete(COOKIE);
-    return NextResponse.json({ status: "done", named: !!fan.named });
+    return NextResponse.json({ status: "done", named: isRegistered(fan) });
   }
   // The client treats «in the bot» the same for both messengers.
   return NextResponse.json({

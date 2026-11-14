@@ -1532,3 +1532,12 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 .bale-switch { justify-self: start; background: none; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.88rem; }
 .bale-open.via-telegram { background: #229ed9; border-color: #229ed9; color: #fff; }
 .bale-alt { display: block; margin-top: 8px; color: var(--muted); font-size: 0.85rem; line-height: 1.8; }
+
+/* Fan registration / profile */
+.predict-profile { display: grid; gap: 14px; margin: 18px 0; }
+.predict-profile label { display: grid; gap: 6px; font-weight: 700; color: var(--heading); }
+.predict-profile label small { font-weight: 400; }
+.predict-profile .req { color: var(--live, #e5484d); font-weight: 700; }
+.predict-profile input { height: 52px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--heading); padding: 0 14px; font: inherit; font-size: 1.05rem; }
+.predict-profile input:focus { outline: 2px solid var(--acc-600, #c9a24a); outline-offset: 1px; }
+.btn-block { width: 100%; min-height: 52px; font-size: 1.05rem; }

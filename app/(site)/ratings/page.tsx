@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SectionHeader } from "../components";
 import { faDate, faNum } from "@/lib/format";
-import { currentFan } from "@/lib/fans";
+import { currentFan, isRegistered } from "@/lib/fans";
 import { faScore } from "@/lib/ratings-calc";
 import { currentPoll, isOpenPoll, openDuePolls, photoOf, pollBest, pollResults, pollVotes, seasonRatings } from "@/lib/ratings";
 import { Notice } from "../predict/ui";
@@ -21,6 +22,8 @@ export default async function RatingsPage({ searchParams }: { searchParams: Prom
   openDuePolls();
   const poll = currentPoll();
   const fan = await currentFan();
+  // Signed in but not registered yet (first and last name): finish that first.
+  if (fan && !isRegistered(fan)) redirect("/predict/me/?welcome=1&next=%2Fratings%2F");
   const season = seasonRatings().filter((r) => r.role === "player").slice(0, 10);
 
   if (!poll) {

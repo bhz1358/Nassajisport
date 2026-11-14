@@ -18,8 +18,15 @@ export type Fan = {
   tgChat?: number;
   /** Reminders in Bale; on unless the fan turned them off. */
   remind?: boolean;
+  /** Display name in the contest tables (defaults to first + last name). */
   name: string;
+  /** Registration (asked right after the first sign-in; required to take part). */
+  firstName?: string;
+  lastName?: string;
+  registeredAt?: string;
   createdAt: string;
+  lastLoginAt?: string;
+  loginCount?: number;
   /** Has chosen a display name (asked once after the first sign-in). */
   named?: boolean;
   /** Profile photo (/uploads/fans/…webp). */
@@ -53,7 +60,20 @@ export function fanForPhone(phone: string, baleId?: number, baleChat?: number, t
   return fan;
 }
 
+/** Has filled in first and last name (needed for the contest and ratings). */
+export const isRegistered = (f: Pick<Fan, "firstName" | "lastName">) => !!(f.firstName?.trim() && f.lastName?.trim());
+
+/** Which messenger(s) the fan signed in with. */
+export const fanVia = (f: Fan) => [f.baleId || f.baleChat ? "بله" : "", f.tgId || f.tgChat ? "تلگرام" : ""].filter(Boolean).join(" و ") || "—";
+
+/** Checks a first or last name; the reason it can't be used, or undefined. */
+export function personNameProblem(v: string, label: string): string | undefined {
+  if (v.length < 2 || v.length > 30) return `${label} باید بین ۲ تا ۳۰ حرف باشد.`;
+  if (!/^[\p{L}\p{M}\s‌'-]+$/u.test(v)) return `${label} فقط حرف باشد (بدون عدد، لینک یا نشانه).`;
+}
+
 export async function signInFan(fan: Fan) {
+  saveFans(getFans().map((f) => (f.id === fan.id ? { ...f, lastLoginAt: new Date().toISOString(), loginCount: (f.loginCount ?? 0) + 1 } : f)));
   (await cookies()).set(COOKIE, signValue({ f: fan.id, exp: Date.now() + DAYS * 86_400_000 }), {
     httpOnly: true,
     sameSite: "lax",

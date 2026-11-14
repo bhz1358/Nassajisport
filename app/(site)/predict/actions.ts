@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { currentFan, getFans, nameProblem, saveFans, signOutFan } from "@/lib/fans";
+import { currentFan, getFans, isRegistered, nameProblem, personNameProblem, saveFans, signOutFan } from "@/lib/fans";
 import { savePredictions } from "@/lib/predictions";
 import { removeAvatar, setAvatar } from "@/lib/fan-avatar";
 
@@ -14,6 +14,7 @@ const back = (week: string, q: string) => `/predict/?${week ? `week=${week}&` : 
 export async function submitPredictions(fd: FormData) {
   const fan = await currentFan();
   if (!fan) redirect("/predict/login/");
+  if (!isRegistered(fan)) redirect("/predict/me/?welcome=1&next=%2Fpredict%2F");
   const week = String(fd.get("week") ?? "").replace(/\D/g, "");
   const keys = fd.getAll("key").map(String);
   const entries: { key: string; home: number; away: number }[] = [];
@@ -30,17 +31,31 @@ export async function submitPredictions(fd: FormData) {
   redirect(back(week, saved ? `ok=${encodeURIComponent(`پیش‌بینی ${saved} بازی ثبت شد${note}. تا شروع هر بازی می‌توانید تغییرش دهید.`)}` : `error=${encodeURIComponent("این بازی‌ها شروع شده‌اند و پیش‌بینی‌شان بسته است.")}`));
 }
 
-export async function saveName(fd: FormData) {
+const clean = (v: FormDataEntryValue | null) => String(v ?? "").replace(/\s+/g, " ").trim();
+
+/** Registration / profile: first and last name (required), display name (optional). */
+export async function saveProfile(fd: FormData) {
   const fan = await currentFan();
   if (!fan) redirect("/predict/login/");
-  const name = String(fd.get("name") ?? "").replace(/\s+/g, " ").trim();
-  const problem = nameProblem(name, fan.id);
-  if (problem) redirect(`/predict/me/?error=${encodeURIComponent(problem)}`);
-  saveFans(getFans().map((f) => (f.id === fan.id ? { ...f, name, named: true } : f)));
   const next = String(fd.get("next") ?? "");
+  const welcome = fd.get("welcome") ? "welcome=1&" : "";
+  const err = (m: string) => redirect(`/predict/me/?${welcome}${next ? `next=${encodeURIComponent(next)}&` : ""}error=${encodeURIComponent(m)}`);
+  const firstName = clean(fd.get("firstName"));
+  const lastName = clean(fd.get("lastName"));
+  const p1 = personNameProblem(firstName, "نام");
+  if (p1) err(p1);
+  const p2 = personNameProblem(lastName, "نام خانوادگی");
+  if (p2) err(p2);
+  // Display name: what the fan chose, else their full name (shortened to fit).
+  let name = clean(fd.get("name"));
+  if (!name) name = `${firstName} ${lastName}`.slice(0, 20).trim();
+  const problem = nameProblem(name, fan.id);
+  if (problem) err(fd.get("name") ? problem : `${problem} (در کادر «نام نمایشی» نام دیگری بنویسید.)`);
+  const now = new Date().toISOString();
+  saveFans(getFans().map((f) => (f.id === fan.id ? { ...f, firstName, lastName, name, named: true, registeredAt: f.registeredAt ?? now } : f)));
   // Back to the page the fan signed in from (any page of this site, never another site or the panel).
   const to = /^\/(?!\/)/.test(next) && !next.includes("//") && !next.startsWith("/admin") ? next : "/predict/";
-  redirect(`${to}${to.includes("?") ? "&" : "?"}ok=${encodeURIComponent(`نام نمایشی شما «${name}» شد.`)}`);
+  redirect(`${to}${to.includes("?") ? "&" : "?"}ok=${encodeURIComponent(isRegistered(fan) ? "مشخصات شما ذخیره شد." : `ثبت‌نام شما کامل شد؛ خوش آمدید ${firstName}!`)}`);
 }
 
 export async function logoutFan() {

@@ -219,47 +219,10 @@ export default async function PredictAdmin({ searchParams }: { searchParams: Pro
 
       <section className="a-card" id="fans">
         <h2>هواداران ({faNum(fans.length)})</h2>
-        {fans.length ? (
-          <div className="a-table-wrap">
-            <table className="a-table">
-              <thead>
-                <tr><th>عکس</th><th>نام نمایشی</th><th>شماره</th><th>عضویت</th><th>پیش‌بینی</th><th></th></tr>
-              </thead>
-              <tbody>
-                {[...fans].reverse().map((f) => (
-                  <tr key={f.id}>
-                    <td>
-                      {f.avatar ? (
-                        <form action={clearAvatar} className="a-row" style={{ alignItems: "center", gap: 6 }}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={f.avatar} alt="" width={36} height={36} style={{ borderRadius: "50%" }} />
-                          <input type="hidden" name="id" value={f.id} />
-                          <SubmitButton className="a-btn a-btn-small a-btn-danger" pendingText="…" confirm="عکس این هوادار حذف شود؟">حذف عکس</SubmitButton>
-                        </form>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td>{f.name} {f.blocked && <span className="a-tag">غیرفعال</span>}</td>
-                    <td dir="ltr">{f.phone}</td>
-                    <td>{faDate(f.createdAt)}</td>
-                    <td>{faNum(counts.get(f.id) ?? 0)}</td>
-                    <td>
-                      <form action={toggleBlock}>
-                        <input type="hidden" name="id" value={f.id} />
-                        <SubmitButton className={`a-btn a-btn-small${f.blocked ? "" : " a-btn-danger"}`} pendingText="…" confirm={f.blocked ? undefined : `«${f.name}» از مسابقه کنار گذاشته شود؟`}>
-                          {f.blocked ? "فعال کردن" : "غیرفعال کردن"}
-                        </SubmitButton>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="a-hint">هنوز هواداری ثبت‌نام نکرده است.</p>
-        )}
+        <p>
+          فهرست کامل هواداران با نام، نام خانوادگی، شماره، عکس و دانلود اکسل در{" "}
+          <a href="/admin/fans/">هواداران (ثبت‌نامی‌ها)</a>.
+        </p>
       </section>
     </>
   );

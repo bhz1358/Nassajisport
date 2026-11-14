@@ -330,3 +330,10 @@ a.a-stat:hover { border-color: var(--brand-600); }
 .a-captcha-row img { border-radius: 10px; max-width: calc(100% - 52px); height: auto; }
 .a-captcha-row button { min-width: 44px; min-height: 44px; font-size: 1.2rem; }
 .a-login-log td { font-size: 0.82rem; }
+.a-fans-search { flex-wrap: wrap; gap: 8px; align-items: center; }
+.a-fans-search input { flex: 1 1 220px; min-height: 42px; }
+.a-fans-search select { min-height: 42px; }
+.a-fans td { white-space: nowrap; font-size: 0.86rem; }
+.a-fans tr.is-off td { opacity: 0.55; }
+.a-fan-photo { display: flex; align-items: center; gap: 6px; }
+.a-fan-photo img { border-radius: 50%; object-fit: cover; display: block; }

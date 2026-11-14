@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Crest, SectionHeader } from "../components";
 import { faNum, faTime, faWeekday } from "@/lib/format";
-import { currentFan } from "@/lib/fans";
+import { currentFan, isRegistered } from "@/lib/fans";
 import { getLeague } from "@/lib/league";
 import { fixtureKey, isOpen, pointsFor } from "@/lib/predict-score";
 import { contestWeek, getPredictions, seasonTable, weekFixtures, weekTable } from "@/lib/predictions";
@@ -24,6 +25,8 @@ export default async function PredictPage({ searchParams }: { searchParams: Prom
   const asked = Number(sp.week);
   const week = weeks.includes(asked) ? asked : current;
   const fan = await currentFan();
+  // Signed in but not registered yet (first and last name): finish that first.
+  if (fan && !isRegistered(fan)) redirect("/predict/me/?welcome=1&next=%2Fpredict%2F");
 
   if (!week) {
     return (

@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { loginStatus, redeemBaleLink, rememberSiteUrl, siteUrl, startLogin, hasBaleToken } from "@/lib/bale-login";
-import { fanForPhone, signInFan } from "@/lib/fans";
+import { fanForPhone, isRegistered, signInFan } from "@/lib/fans";
 import { secureCookies } from "@/lib/auth";
 import { clientIp, isSharedIp } from "@/lib/client-ip";
 
@@ -40,7 +40,7 @@ export async function GET(req: Request) {
     const fan = ((m) => fanForPhone(m.phone, m.baleId, m.chatId))(m);
     if (fan.blocked) return NextResponse.redirect(`${base}/predict/login/`, 303);
     await signInFan(fan);
-    return NextResponse.redirect(`${base}${fan.named ? "/predict/" : "/predict/me/?welcome=1&next=%2Fpredict%2F"}`, 303);
+    return NextResponse.redirect(`${base}${isRegistered(fan) ? "/predict/" : "/predict/me/?welcome=1&next=%2Fpredict%2F"}`, 303);
   }
   const jar = await cookies();
   const id = jar.get(COOKIE)?.value;
@@ -51,7 +51,7 @@ export async function GET(req: Request) {
     if (fan.blocked) return NextResponse.json({ status: "blocked" });
     await signInFan(fan);
     jar.delete(COOKIE);
-    return NextResponse.json({ status: "done", named: !!fan.named });
+    return NextResponse.json({ status: "done", named: isRegistered(fan) });
   }
   return NextResponse.json({ status: r.status, error: r.error ? "اتصال سایت به بله فعلاً برقرار نیست؛ کمی بعد دوباره امتحان کنید." : undefined });
 }

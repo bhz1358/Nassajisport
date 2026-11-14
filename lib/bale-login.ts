@@ -110,8 +110,27 @@ const ASK_NUMBER =
   "بعد اگر پرسید، «OK» یا «تأیید» را بزنید.\n\n" +
   "دکمه را نمی‌بینید؟ روی علامت ⌨️ (چهار مربع کوچک) کنار جای نوشتن پیام بزنید.\n\n" +
   "🔒 شمارهٔ شما در سایت به کسی نشان داده نمی‌شود.";
-const HOW =
-  "برای ورود، در سایت نساجی اسپرت دکمهٔ «ورود با بله» را بزنید؛ یا کد ۶ رقمی‌ای را که صفحهٔ ورود سایت نشان می‌دهد همین‌جا بفرستید.\n\nیادآوری‌های مسابقهٔ پیش‌بینی: برای خاموش کردن «توقف» و برای روشن کردن «یادآوری» را بفرستید.";
+/** For someone who opens the bot without coming from the site: what it is and where to start. */
+const how = () => {
+  const site = siteUrl();
+  return (
+    "سلام! 👋 به ربات «نساجی اسپرت» خوش آمدید.\n\n" +
+    "این ربات برای ثبت‌نام در سایت نساجی اسپرت است: شرکت در مسابقهٔ پیش‌بینی بازی‌ها، نمره دادن به بازیکنان و جایزه برای برترین‌ها. 🏆\n\n" +
+    "برای شروع:\n" +
+    `۱. صفحهٔ ورود سایت را باز کنید${site ? `:\n${site}/predict/login/` : "."}\n` +
+    "۲. دکمهٔ «ورود با بله» را بزنید؛ دوباره به همین‌جا برمی‌گردید.\n\n" +
+    "یادآوری‌ها: «توقف» برای خاموش کردن، «یادآوری» برای روشن کردن."
+  );
+};
+/** The first message after the fan comes from the site: welcome, why they're here, what to do. */
+const WELCOME =
+  "سلام! 👋 به ربات «نساجی اسپرت» خوش آمدید.\n\n" +
+  "شما برای ثبت‌نام در سایت نساجی اسپرت و شرکت در مسابقهٔ پیش‌بینی آمده‌اید. فقط ۲ قدم مانده:\n\n" +
+  "۱️⃣ دکمهٔ «📱 ارسال شمارهٔ من» را در پایین همین صفحه بزنید و «OK» را تأیید کنید.\n" +
+  "۲️⃣ دکمهٔ «↩️ بازگشت به سایت» را بزنید و نام و نام خانوادگی‌تان را بنویسید.\n\n" +
+  "تمام! 🎉 بعد می‌توانید نتیجهٔ بازی‌ها را پیش‌بینی کنید.\n\n" +
+  "دکمه را نمی‌بینید؟ روی علامت ⌨️ (چهار مربع کوچک) کنار جای نوشتن پیام بزنید.\n" +
+  "🔒 شمارهٔ شما فقط برای ثبت‌نام است و در سایت به کسی نشان داده نمی‌شود.";
 const STOP_WORDS = new Set(["توقف", "/stop", "stop", "خاموش", "لغو"]);
 const ON_WORDS = new Set(["یادآوری", "/remind", "روشن"]);
 
@@ -179,7 +198,7 @@ async function handle(m: Msg, logins: Login[]): Promise<void> {
 
   if (m.contact) {
     const login = logins.find((l) => l.chatId === chatId && l.status === "bale");
-    if (!login) return reply(chatId, HOW, { remove_keyboard: true });
+    if (!login) return reply(chatId, how(), { remove_keyboard: true });
     if (m.contact.user_id !== undefined && m.from && m.contact.user_id !== m.from.id) {
       return reply(chatId, "فقط شمارهٔ خود همین حساب بله پذیرفته می‌شود؛ دکمهٔ «📱 ارسال شمارهٔ من» را در پایین صفحه بزنید.", CONTACT_KEYBOARD);
     }
@@ -203,7 +222,7 @@ async function handle(m: Msg, logins: Login[]): Promise<void> {
   if (!code) {
     // Waiting for this chat's number: show the button again instead of the general help.
     const waiting = logins.some((l) => l.chatId === chatId && l.status !== "done" && l.status !== "pending");
-    return waiting ? reply(chatId, ASK_NUMBER, CONTACT_KEYBOARD) : reply(chatId, HOW);
+    return waiting ? reply(chatId, ASK_NUMBER, CONTACT_KEYBOARD) : reply(chatId, how());
   }
   const w = wrong.get(chatId);
   if (w && w.n >= 5 && Date.now() < w.until) return reply(chatId, "چند بار کد اشتباه فرستادید؛ ۱۰ دقیقهٔ دیگر دوباره امتحان کنید.");
@@ -217,7 +236,7 @@ async function handle(m: Msg, logins: Login[]): Promise<void> {
   login.chatId = chatId;
   return reply(
     chatId,
-    ASK_NUMBER,
+    WELCOME,
     CONTACT_KEYBOARD,
   );
 }
