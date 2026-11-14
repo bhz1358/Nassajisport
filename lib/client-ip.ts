@@ -7,3 +7,13 @@ export function clientIp(h: { get(name: string): string | null }): string {
   const chain = (h.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   return chain.at(-1) || "local";
 }
+
+/**
+ * Addresses many visitors share (the datacenter's router in front of the site, SHARED_CLIENT_IPS
+ * in /etc/nassaji.env): per-address limits would treat all visitors as one person, so they are
+ * skipped for these (the captcha and account lock still apply).
+ */
+export function isSharedIp(ip: string): boolean {
+  const list = (process.env.SHARED_CLIENT_IPS ?? "").split(/[\s,]+/).filter(Boolean);
+  return list.includes(ip);
+}

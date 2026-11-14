@@ -30,11 +30,18 @@ apt-get install -y -qq ufw fail2ban unattended-upgrades python3-systemd >/dev/nu
 
 # ---------------------------------------------------------------- 1. nginx
 say "nginx: rate limits, hidden version, refused hidden files"
+touch /etc/nginx/nassaji-shared-ips.conf
 cat > /etc/nginx/conf.d/nassaji-limits.conf <<'EOF'
 # Nassaji Sport (deploy/harden.sh): request-rate zones and global hardening.
 server_tokens off;
-limit_req_zone $binary_remote_addr zone=ns_login:10m rate=40r/m;
-limit_req_zone $binary_remote_addr zone=ns_site:20m rate=20r/s;
+# Addresses many visitors share (deploy/shared-ip.sh) get no per-address limit.
+geo $ns_shared {
+    default 0;
+    include /etc/nginx/nassaji-shared-ips.conf;
+}
+map $ns_shared $ns_limit_key { 1 ""; default $binary_remote_addr; }
+limit_req_zone $ns_limit_key zone=ns_login:10m rate=40r/m;
+limit_req_zone $ns_limit_key zone=ns_site:20m rate=20r/s;
 limit_req_status 429;
 client_body_timeout 30s;
 client_header_timeout 15s;

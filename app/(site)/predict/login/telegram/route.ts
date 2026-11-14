@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { redeemTelegramLink, telegramLoginUsable, startTelegramLogin, telegramLoginStatus } from "@/lib/telegram-login";
 import { fanForPhone, signInFan } from "@/lib/fans";
 import { secureCookies } from "@/lib/auth";
-import { clientIp } from "@/lib/client-ip";
+import { clientIp, isSharedIp } from "@/lib/client-ip";
 import { siteUrl } from "@/lib/bale-login";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function POST() {
   const ip = clientIp(await headers());
   const s = starts.get(ip);
   const fresh = !s || Date.now() > s.until;
-  if (!fresh && s.n >= 10) return NextResponse.json({ error: "تعداد درخواست‌ها زیاد بود؛ چند دقیقهٔ دیگر دوباره امتحان کنید." }, { status: 429 });
+  if (!isSharedIp(ip) && !fresh && s.n >= 10) return NextResponse.json({ error: "تعداد درخواست‌ها زیاد بود؛ چند دقیقهٔ دیگر دوباره امتحان کنید." }, { status: 429 });
   starts.set(ip, { n: fresh ? 1 : s.n + 1, until: fresh ? Date.now() + 600_000 : s.until });
   const { id, code, link, app, bot } = await startTelegramLogin();
   (await cookies()).set(COOKIE, id, { httpOnly: true, sameSite: "lax", secure: secureCookies(), path: "/", maxAge: 900 });

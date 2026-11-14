@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getComments, getNews } from "@/lib/content";
-import { clientIp } from "@/lib/client-ip";
+import { clientIp, isSharedIp } from "@/lib/client-ip";
 import { hashIp, MAX_COMMENT, MAX_NAME, nextCommentId, saveComments, tokenProblem, tooMany } from "@/lib/comments";
 
 export async function submitComment(fd: FormData) {
@@ -22,8 +22,9 @@ export async function submitComment(fd: FormData) {
   if (content.length < 3) err("متن نظر خیلی کوتاه است.");
   if (content.length > MAX_COMMENT) err(`متن نظر حداکثر ${MAX_COMMENT} حرف باشد.`);
   if ((content.match(/https?:\/\/|www\./gi) ?? []).length > 2) err("در نظر بیشتر از دو لینک نگذارید.");
-  const ipHash = hashIp(clientIp(await headers()));
-  if (tooMany(ipHash)) err("چند نظر پشت سر هم فرستادید؛ چند دقیقهٔ دیگر دوباره امتحان کنید.");
+  const ip = clientIp(await headers());
+  const ipHash = hashIp(ip);
+  if (!isSharedIp(ip) && tooMany(ipHash)) err("چند نظر پشت سر هم فرستادید؛ چند دقیقهٔ دیگر دوباره امتحان کنید.");
   const all = getComments();
   const parentId = Number(fd.get("parent")) || undefined;
   const parent = parentId ? all.find((c) => c.id === parentId && c.postId === post.id) : undefined;
