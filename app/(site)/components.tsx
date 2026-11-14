@@ -447,11 +447,11 @@ export function StandingsTable({ rows, offset = 0, compact = false }: { rows: St
           <th>بازی</th>
           {!compact && (
             <>
-              <th>برد</th>
-              <th>مساوی</th>
-              <th>باخت</th>
-              <th>زده</th>
-              <th>خورده</th>
+              <th className="col-detail">برد</th>
+              <th className="col-detail">مساوی</th>
+              <th className="col-detail">باخت</th>
+              <th className="col-detail">زده</th>
+              <th className="col-detail">خورده</th>
             </>
           )}
           <th>تفاضل</th>
@@ -470,11 +470,11 @@ export function StandingsTable({ rows, offset = 0, compact = false }: { rows: St
             <td>{faNum(r.played)}</td>
             {!compact && (
               <>
-                <td>{known(r, r.won)}</td>
-                <td>{known(r, r.drawn)}</td>
-                <td>{known(r, r.lost)}</td>
-                <td>{known(r, r.goalsFor)}</td>
-                <td>{known(r, r.goalsAgainst)}</td>
+                <td className="col-detail">{known(r, r.won)}</td>
+                <td className="col-detail">{known(r, r.drawn)}</td>
+                <td className="col-detail">{known(r, r.lost)}</td>
+                <td className="col-detail">{known(r, r.goalsFor)}</td>
+                <td className="col-detail">{known(r, r.goalsAgainst)}</td>
               </>
             )}
             <td dir="ltr">{known(r, r.goalsFor - r.goalsAgainst)}</td>

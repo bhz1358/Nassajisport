@@ -24,7 +24,9 @@ export function UserButton({ fan }: { fan: { name: string; avatar?: string } | n
         // eslint-disable-next-line @next/next/no-img-element
         <img src={fan.avatar} alt="" width={28} height={28} />
       ) : (
-        <span className="user-btn-letter" aria-hidden="true">{fan.name.replace(/^هوادار\s*/, "").charAt(0) || "؟"}</span>
+        <span className="user-btn-letter" aria-hidden="true">
+          {/^\p{L}/u.test(fan.name.replace(/^هوادار\s*/, "")) ? fan.name.replace(/^هوادار\s*/, "").charAt(0) : "👤"}
+        </span>
       )}
       <span className="user-btn-label">{fan.name}</span>
     </Link>
