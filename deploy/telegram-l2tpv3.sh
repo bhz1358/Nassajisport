@@ -13,8 +13,9 @@
 #   V3_SESSION_ID [100]   the same number on both sides (MikroTik local- and remote-session-id)
 #   V3_PORT [1701]        UDP port on both sides
 #   V3_LOCAL_IP [10.99.0.2/30]  this end's tunnel address;  V3_PEER_IP [10.99.0.1] the router's end
-#   V3_COOKIE [made on first run]  8-byte cookie (16 hex digits), the same in both directions: packets
-#                         without it are dropped, so only this server can use the tunnel.
+#   V3_PUBLIC_IP          this server's address as the router sees it (only for the printed MikroTik command)
+#   V3_USE_COOKIE=yes + V3_COOKIE  optional session cookie (8/16 hex digits). Off by default: RouterOS 7
+#                         has no setting for the cookie's value, so both ends must leave it off there.
 # L2TPv3 has no encryption of its own; Telegram's traffic inside it is TLS.
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "Run as root: sudo bash deploy/telegram-l2tpv3.sh"; exit 1; }
@@ -61,14 +62,13 @@ LOCAL_IP="${V3_LOCAL_IP:-10.99.0.2/30}"
 PEER_IP="${V3_PEER_IP:-10.99.0.1}"
 [[ $SERVER =~ ^[0-9.]+$ ]] || { echo "VPN_SERVER in $CONF must be the router's IPv4 address."; exit 1; }
 [[ $SID =~ ^[0-9]+$ && $PORT =~ ^[0-9]+$ ]] || { echo "V3_SESSION_ID and V3_PORT must be numbers."; exit 1; }
-COOKIE="${V3_COOKIE:-}"
-if [[ -z "$COOKIE" ]]; then
-  COOKIE=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
-  sed -i '/^V3_COOKIE=/d' "$CONF"
-  echo "V3_COOKIE=\"$COOKIE\"" >> "$CONF"
-fi
-COOKIE=$(echo "$COOKIE" | tr 'A-F' 'a-f' | sed 's/^0x//')
-[[ $COOKIE =~ ^[0-9a-f]{16}$ ]] || { echo "V3_COOKIE must be 16 hex digits."; exit 1; }
+# Optional cookie (MikroTik RouterOS 7 has no setting for its value, so it's off unless set).
+COOKIE=""
+[[ "${V3_USE_COOKIE:-no}" == "yes" ]] && COOKIE=$(echo "${V3_COOKIE:-}" | tr 'A-F' 'a-f' | sed 's/^0x//')
+[[ -z "$COOKIE" || $COOKIE =~ ^([0-9a-f]{8}|[0-9a-f]{16})$ ]] || { echo "V3_COOKIE must be 8 or 16 hex digits (or empty)."; exit 1; }
+COOKIE_ARGS=""
+[[ -n "$COOKIE" ]] && COOKIE_ARGS="cookie $COOKIE peer_cookie $COOKIE"
+MY_PUBLIC="${V3_PUBLIC_IP:-93.118.165.183}"
 
 say "Stopping the other VPN setups (if any)"
 for u in nassaji-tg.service nassaji-tg-watch.timer nassaji-tg-sstp.service nassaji-tg-sstp-watch.timer xl2tpd.service; do
@@ -94,7 +94,7 @@ down() {
 if [ "\$1" = down ]; then down; exit 0; fi
 down
 ip l2tp add tunnel tunnel_id $SID peer_tunnel_id $SID encap udp local "\$SRC" remote $SERVER udp_sport $PORT udp_dport $PORT
-ip l2tp add session name $IFACE tunnel_id $SID session_id $SID peer_session_id $SID cookie $COOKIE peer_cookie $COOKIE
+ip l2tp add session name $IFACE tunnel_id $SID session_id $SID peer_session_id $SID l2spec_type none $COOKIE_ARGS
 ip link set $IFACE mtu 1400 up
 ip addr replace $LOCAL_IP dev $IFACE
 for n in $TG_NETS; do ip route replace "\$n" via $PEER_IP dev $IFACE; done
@@ -125,8 +125,10 @@ systemctl daemon-reload
 systemctl enable "$NAME-l2tpv3.service" >/dev/null
 systemctl restart "$NAME-l2tpv3.service"
 
-say "On the MikroTik (run this there; don't paste the cookie in a chat)"
-echo "/interface l2tp-ether set [find name=l2tpv3-iran] cookie-length=8-bytes local-cookie=0x$COOKIE remote-cookie=0x$COOKIE"
+say "On the MikroTik (RouterOS 7), if not done yet"
+echo "/interface l2tp-ether add name=l2tpv3-iran connect-to=${MY_PUBLIC:-THIS-SERVER-PUBLIC-IP} local-address=$SERVER l2tp-proto-version=l2tpv3-udp unmanaged-mode=yes local-tunnel-id=$SID remote-tunnel-id=$SID local-session-id=$SID remote-session-id=$SID use-l2-specific-sublayer=no cookie-length=0 digest-hash=none mtu=1400"
+echo "/ip address add address=$PEER_IP/30 interface=l2tpv3-iran"
+echo "  (connect-to = the address the router sees this server coming from; in the router log it was 93.118.165.183)"
 
 say "Checking"
 sleep 4
