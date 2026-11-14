@@ -9,7 +9,7 @@ import { removeAvatar } from "@/lib/fan-avatar";
 import { reminderState, runReminders } from "@/lib/reminders";
 import { writeStore } from "@/lib/store";
 import { fanReach } from "@/lib/fans";
-import { hasTelegramLogin, telegramLoginBotInfo, telegramLoginState } from "@/lib/telegram-login";
+import { hasTelegramLogin, telegramLoginBotInfo, telegramLoginState, telegramLoginUsable } from "@/lib/telegram-login";
 import { str, withError } from "@/lib/form";
 import { faDate, faNum } from "@/lib/format";
 import { getLeague } from "@/lib/league";
@@ -150,7 +150,19 @@ export default async function PredictAdmin({ searchParams }: { searchParams: Pro
               دکمهٔ «ورود با تلگرام» بعد از آن در صفحهٔ ورود ظاهر می‌شود.
             </p>
           )}
+          {tgToken && (
+            <p>
+              ارتباط سرور با تلگرام:{" "}
+              {telegramLoginUsable() ? <span className="a-tag is-ok">برقرار؛ دکمه در صفحهٔ ورود هست</span> : <span className="a-tag">قطع؛ دکمه مخفی است</span>}
+            </p>
+          )}
           {tg.lastError && <p className="a-flash is-error">آخرین خطا: {tg.lastError}</p>}
+          {tgToken && !telegramLoginUsable() && (
+            <p className="a-hint">
+              تلگرام از سرورهای ایران معمولاً در دسترس نیست. با یک واسطه بیرون از ایران (فایل <code dir="ltr">deploy/telegram-relay-worker.js</code>) و خط{" "}
+              <code dir="ltr">TELEGRAM_API=https://…</code> در <code dir="ltr">/etc/nassaji.env</code> وصل می‌شود؛ وضعیت هر ۵ دقیقه دوباره بررسی می‌شود.
+            </p>
+          )}
           {tg.lastPoll && <p className="a-hint">آخرین بررسی پیام‌های ربات: {faDate(tg.lastPoll)}</p>}
           {tgToken && (
             <form action={testTelegram}>

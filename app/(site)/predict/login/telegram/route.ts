@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { hasTelegramLogin, redeemTelegramLink, startTelegramLogin, telegramLoginStatus } from "@/lib/telegram-login";
+import { redeemTelegramLink, telegramLoginUsable, startTelegramLogin, telegramLoginStatus } from "@/lib/telegram-login";
 import { fanForPhone, signInFan } from "@/lib/fans";
 import { secureCookies } from "@/lib/auth";
 import { clientIp } from "@/lib/client-ip";
@@ -14,7 +14,7 @@ const starts = new Map<string, { n: number; until: number }>();
 
 /** Starts a Telegram sign-in: returns the code and the bot link; the secret id goes in a cookie. */
 export async function POST() {
-  if (!hasTelegramLogin()) return NextResponse.json({ error: "ورود با تلگرام هنوز راه‌اندازی نشده است." }, { status: 503 });
+  if (!telegramLoginUsable()) return NextResponse.json({ error: "ورود با تلگرام فعلاً در دسترس نیست؛ با «بله» وارد شوید." }, { status: 503 });
   const ip = clientIp(await headers());
   const s = starts.get(ip);
   const fresh = !s || Date.now() > s.until;

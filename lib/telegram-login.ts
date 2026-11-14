@@ -18,6 +18,15 @@ const token = () => (process.env.TELEGRAM_LOGIN_BOT_TOKEN || "").trim();
 const api = () => (process.env.TELEGRAM_API || "https://api.telegram.org").replace(/\/$/, "");
 const web = () => (process.env.TELEGRAM_WEB || "https://t.me").replace(/\/$/, "");
 export const hasTelegramLogin = () => !!token();
+/**
+ * The «ورود با تلگرام» button is shown only while the server actually reaches Telegram (checked
+ * every 5 minutes by the scheduler): from Iran it often can't without a relay (TELEGRAM_API).
+ */
+export const telegramLoginUsable = () => {
+  if (!token()) return false;
+  const s = state();
+  return !!s.lastOk && !s.lastError;
+};
 const hide = (s: string) => (token() ? s.split(token()).join("***") : s);
 
 const LOGIN_MS = 10 * 60_000;
@@ -26,7 +35,7 @@ export type TgLoginStatus = "pending" | "telegram" | "done" | "expired";
 type Login = { id: string; code: string; created: number; status: TgLoginStatus; chatId?: number; phone?: string; tgId?: number };
 /** One-time «back to the site» links sent in the bot after a sign-in (10 minutes). */
 type Magic = { t: string; phone: string; tgId?: number; chatId?: number; exp: number };
-type TgState = { offset?: number; botUsername?: string; logins: Login[]; magic?: Magic[]; lastError?: string; lastPoll?: string };
+type TgState = { offset?: number; botUsername?: string; logins: Login[]; magic?: Magic[]; lastError?: string; lastPoll?: string; lastOk?: string };
 
 const state = () => readStore<TgState>("telegram-login", () => ({ logins: [] }));
 const save = (patch: Partial<TgState>) => writeStore("telegram-login", { ...state(), ...patch });
@@ -56,9 +65,15 @@ async function call<T>(method: string, params: Record<string, unknown> = {}): Pr
 
 /** The bot's name and username (connection test). */
 export async function telegramLoginBotInfo(): Promise<{ username: string; name: string }> {
-  const me = await call<{ username?: string; first_name?: string }>("getMe");
+  let me: { username?: string; first_name?: string };
+  try {
+    me = await call<{ username?: string; first_name?: string }>("getMe");
+  } catch (e) {
+    save({ lastError: (e as Error).message, lastPoll: new Date().toISOString() });
+    throw e;
+  }
   const username = (me.username ?? "").replace(/^@/, "");
-  if (username) save({ botUsername: username });
+  save({ ...(username ? { botUsername: username } : {}), lastError: undefined, lastOk: new Date().toISOString() });
   return { username, name: me.first_name ?? "" };
 }
 
@@ -214,7 +229,7 @@ export async function pollTelegramLogin(always = false): Promise<void> {
       for (const u of updates) if (u.message) await handle(u.message, logins);
       const offset = updates.length ? Math.max(...updates.map((u) => u.update_id)) + 1 : s.offset;
       const changed = new Map(logins.map((l) => [l.id, l]));
-      save({ offset, logins: live(state().logins).map((l) => changed.get(l.id) ?? l), lastError: undefined, lastPoll: new Date().toISOString() });
+      save({ offset, logins: live(state().logins).map((l) => changed.get(l.id) ?? l), lastError: undefined, lastPoll: new Date().toISOString(), lastOk: new Date().toISOString() });
     } catch (e) {
       save({ lastError: (e as Error).message, lastPoll: new Date().toISOString() });
     } finally {
