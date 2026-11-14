@@ -211,6 +211,13 @@ export default async function PredictAdmin({ searchParams }: { searchParams: Pro
           <button className="a-btn a-btn-small">نمایش هفته</button>
         </form>
         {week ? table(weekTable(week)) : null}
+        {week ? (
+          <p className="a-hint">
+            کارت استوری برترین پیش‌بینی‌کنندهٔ هفته (بعد از پایان هفته خودکار برای خودش در بله یا تلگرام و یک نسخه برای شما فرستاده می‌شود):{" "}
+            <a href={`/admin/cards/?type=predict&week=${week}`} target="_blank">نمایش</a> ·{" "}
+            <a href={`/admin/cards/?type=predict&week=${week}&download=1`}>دانلود</a>
+          </p>
+        ) : null}
       </section>
       <section className="a-card">
         <h2>برترین‌های فصل</h2>

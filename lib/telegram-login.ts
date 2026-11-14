@@ -316,3 +316,19 @@ export const telegramLoginState = () => state();
 export async function sendTelegram(chatId: number, text: string): Promise<void> {
   await call("sendMessage", { chat_id: chatId, text });
 }
+
+/** Sends a picture to a chat (shown in the chat); throws when Telegram refuses it. */
+export async function sendTelegramPhoto(chatId: number, data: Buffer, filename: string, caption?: string): Promise<void> {
+  const fd = new FormData();
+  fd.set("chat_id", String(chatId));
+  if (caption) fd.set("caption", caption);
+  fd.set("photo", new Blob([new Uint8Array(data)], { type: "image/jpeg" }), filename);
+  let res: Response;
+  try {
+    res = await fetchRetry(`${api()}/bot${token()}/sendPhoto`, { method: "POST", body: fd, cache: "no-store", timeoutMs: 120_000 }, 2);
+  } catch (e) {
+    throw new Error(hide(`اتصال به تلگرام برقرار نشد (${networkReason(e)}).`));
+  }
+  const out = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string };
+  if (!out.ok) throw new Error(hide(`تلگرام عکس را نپذیرفت: ${out.description ?? `HTTP ${res.status}`}`));
+}

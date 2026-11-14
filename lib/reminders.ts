@@ -3,6 +3,7 @@
 
 import { hasBaleToken, pollBale, sendBale, siteUrl } from "./bale-login";
 import { fanReach, getFans } from "./fans";
+import { sendRatingAwards, sendWeekAwards } from "./award-send";
 import { hasTelegramLogin, pollTelegramLogin, sendTelegram } from "./telegram-login";
 import { faNum, faTime } from "./format";
 import { getLeague } from "./league";
@@ -132,7 +133,20 @@ export async function runReminders(now = Date.now()): Promise<number> {
       }
       state.weeks.push(week);
       sent += n;
+      // The week's best predictor: their story card (and a copy for the admins).
+      try {
+        sent += await sendWeekAwards(week);
+      } catch {
+        /* the card failed: the summaries still went out */
+      }
       state.log.unshift({ at: new Date(now).toISOString(), text: `خلاصهٔ هفتهٔ ${faNum(week)} برای ${faNum(n)} نفر` });
+    }
+
+    // The fans' player of the week, once the rating has closed: a card for the admins.
+    try {
+      await sendRatingAwards(now);
+    } catch {
+      /* try again next round */
     }
 
     // Forget days older than a week; keep the log short.

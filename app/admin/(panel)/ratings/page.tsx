@@ -110,6 +110,13 @@ export default async function RatingsAdmin({ searchParams }: { searchParams: Pro
             <p>
               {faNum(n)} هوادار نمره داده‌اند{best ? <> · برتر: <b>{best.name}</b> ({faScore(best.avg)})</> : null}
             </p>
+            {best && (
+              <p className="a-hint">
+                کارت استوری بازیکن برتر (بعد از بسته شدن نمره‌دهی خودکار برای شما در بله فرستاده می‌شود):{" "}
+                <a href={`/admin/cards/?type=rating&key=${encodeURIComponent(p.key)}`} target="_blank">نمایش</a> ·{" "}
+                <a href={`/admin/cards/?type=rating&key=${encodeURIComponent(p.key)}&download=1`}>دانلود</a>
+              </p>
+            )}
             <div className="a-row" style={{ gap: 8, flexWrap: "wrap" }}>
               {open ? btn("close", "بستن الان") : btn("reopen", "باز کردن دوباره (۲۴ ساعت)")}
               {btn("refresh", "به‌روزرسانی فهرست از ترکیب")}

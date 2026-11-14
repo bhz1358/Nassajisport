@@ -14,16 +14,16 @@ import { HOME_TEAM } from "./site";
 import { UPLOADS_DIR } from "./store";
 import type { Fixture } from "./types";
 
-const W = 1080;
-const H = 1920;
+export const W = 1080;
+export const H = 1920;
 const FONT_DIR = path.join(process.cwd(), "node_modules", "vazirmatn", "fonts", "ttf");
 const font = (weight: "Black" | "Bold" | "Medium" | "Regular") => path.join(FONT_DIR, `Vazirmatn-${weight}.ttf`);
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-type Sharp = typeof import("sharp").default;
-type Layer = { input: Buffer; top: number; left: number };
+export type Sharp = typeof import("sharp").default;
+export type Layer = { input: Buffer; top: number; left: number };
 
-async function text(sharp: Sharp, s: string, size: number, color: string, weight: "Black" | "Bold" | "Medium" | "Regular", maxWidth = W - 120) {
+export async function text(sharp: Sharp, s: string, size: number, color: string, weight: "Black" | "Bold" | "Medium" | "Regular", maxWidth = W - 120) {
   const { data, info } = await sharp({
     text: { text: `<span foreground="${color}">${esc(s)}</span>`, font: `Vazirmatn ${weight} ${size}`, fontfile: font(weight), rgba: true, dpi: 72, width: maxWidth, align: "centre", wrap: "word" },
   })
@@ -33,7 +33,7 @@ async function text(sharp: Sharp, s: string, size: number, color: string, weight
 }
 
 /** A crest on a soft white disc; the site logo when the team has none. */
-async function crest(sharp: Sharp, team: string, size: number): Promise<Buffer> {
+export async function crest(sharp: Sharp, team: string, size: number): Promise<Buffer> {
   const url = teamLogo(getLeague(), team) ?? logoUrl(getSettings());
   const file = logoPath(url, UPLOADS_DIR);
   const inner = Math.round(size * 0.78);
@@ -60,6 +60,16 @@ function scorers(f: Fixture): { home: string[]; away: string[] } {
   const list = (sheet?: { starters: { name: string; goals?: number }[]; subs: { name: string; goals?: number }[] }) =>
     (sheet ? [...sheet.starters, ...sheet.subs] : []).filter((p) => p.goals).map((p) => (p.goals! > 1 ? `${p.name} (${faNum(p.goals!)})` : p.name));
   return { home: list(r?.home), away: list(r?.away) };
+}
+
+/** The site's address and its Telegram/Instagram handles, for the bottom of a card. */
+export function footerLine(): string {
+  const settings = getSettings();
+  const site = (process.env.SITE_URL || "").replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const handles = Object.values(settings.social ?? {})
+    .map((u) => String(u).match(/(?:t\.me|instagram\.com)\/([A-Za-z0-9_.]+)/)?.[1])
+    .filter(Boolean);
+  return [site, ...new Set(handles.map((h) => `@${h}`))].filter(Boolean).join("   ·   ") || settings.title;
 }
 
 export async function storyCard(f: Fixture): Promise<Buffer> {
@@ -146,12 +156,7 @@ export async function storyCard(f: Fixture): Promise<Buffer> {
   );
 
   // Footer: the site's address and channels.
-  const site = (process.env.SITE_URL || "").replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const handles = Object.values(settings.social ?? {})
-    .map((u) => String(u).match(/(?:t\.me|instagram\.com)\/([A-Za-z0-9_.]+)/)?.[1])
-    .filter(Boolean);
-  const footer = [site, ...new Set(handles.map((h) => `@${h}`))].filter(Boolean).join("   ·   ") || settings.title;
-  center(await text(sharp, footer, 36, "#ffffff", "Bold"), 1770);
+  center(await text(sharp, footerLine(), 36, "#ffffff", "Bold"), 1770);
 
   return sharp(bg).composite(layers).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
 }
