@@ -36,6 +36,7 @@ export default async function LeaguePage({ searchParams }: { searchParams: Promi
           <div className="table-scroll">
             <StandingsTable rows={withResultForm(league.standings, league.fixtures)} />
           </div>
+          <p className="legend releg-legend"><span className="releg-arrow">▼</span> سه تیم آخر جدول به لیگ دسته اول سقوط می‌کنند.</p>
           {league.standings.some((r) => r.deducted) && (
             <p className="legend">
               {league.standings

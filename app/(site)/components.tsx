@@ -395,6 +395,23 @@ export function FormDots({ form }: { form?: StandingRow["form"] }) {
 /** A dash for columns the source table did not give (see StandingRow.partial). */
 const known = (r: StandingRow, n: number) => (r.partial ? "—" : faNum(n));
 
+/** The last three teams of the league go down (سقوط): a red arrow and tint. */
+export const RELEGATED = 3;
+const relegationClass = (index: number, total: number) =>
+  total > RELEGATED * 2 && index >= total - RELEGATED ? ` is-relegation${index === total - RELEGATED ? " is-relegation-first" : ""}` : "";
+function Pos({ n, down }: { n: number; down: boolean }) {
+  return (
+    <td className="pos">
+      {down && (
+        <span className="releg-arrow" title="منطقهٔ سقوط" aria-label="منطقهٔ سقوط">
+          ▼
+        </span>
+      )}
+      {faNum(n)}
+    </td>
+  );
+}
+
 /** Home page table: every team, only played / won / drawn / lost / points. */
 export function HomeStandings({ rows }: { rows: StandingRow[] }) {
   return (
@@ -412,8 +429,8 @@ export function HomeStandings({ rows }: { rows: StandingRow[] }) {
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={r.team} className={r.team === HOME_TEAM ? "is-club" : ""}>
-            <td className="pos">{faNum(i + 1)}</td>
+          <tr key={r.team} className={`${r.team === HOME_TEAM ? "is-club" : ""}${relegationClass(i, rows.length)}`}>
+            <Pos n={i + 1} down={!!relegationClass(i, rows.length)} />
             <td className="team-col">
               <Crest team={r.team} size={18} />
               <span className="team-name">{r.team}</span>
@@ -461,8 +478,8 @@ export function StandingsTable({ rows, offset = 0, compact = false }: { rows: St
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={r.team} className={r.team === HOME_TEAM ? "is-club" : ""}>
-            <td className="pos">{faNum(offset + i + 1)}</td>
+          <tr key={r.team} className={`${r.team === HOME_TEAM ? "is-club" : ""}${relegationClass(offset + i, offset + rows.length)}`}>
+            <Pos n={offset + i + 1} down={!!relegationClass(offset + i, offset + rows.length)} />
             <td className="team-col">
               <Crest team={r.team} size={20} />
               {r.team}

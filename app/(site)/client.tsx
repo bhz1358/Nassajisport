@@ -112,14 +112,23 @@ export function MainNav({ items }: { items: NavItem[] }) {
     // When every item can't fit beside the logo and the buttons, the menu takes its own row
     // under them (class is-crowded) instead of scrolling. Measured from the items' own widths,
     // so the decision doesn't flip once the menu has the whole row.
-    const fit = () => {
-      if (!bar || window.innerWidth <= 960) return bar?.classList.remove("is-crowded");
+    // First the header gets snug (smaller menu, fewer buttons); only if that still doesn't fit
+    // does the menu take its own row.
+    const fits = () => {
+      if (!bar) return true;
       const items = [...el.querySelectorAll<HTMLElement>(":scope > .nav-item")].reduce((w, i) => w + i.offsetWidth, 0) + 12;
       const logo = bar.querySelector<HTMLElement>(".logo")?.offsetWidth ?? 0;
       const actions = bar.querySelector<HTMLElement>(".header-actions")?.offsetWidth ?? 0;
       const style = getComputedStyle(bar);
       const room = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - logo - actions - 2 * parseFloat(style.columnGap || "0");
-      bar.classList.toggle("is-crowded", items > room);
+      return items <= room;
+    };
+    const fit = () => {
+      if (!bar) return;
+      bar.classList.remove("is-crowded", "is-snug");
+      if (window.innerWidth <= 960 || fits()) return;
+      bar.classList.add("is-snug");
+      if (!fits()) bar.classList.add("is-crowded");
     };
     fit();
     // Fonts loading or the window resizing change link widths.

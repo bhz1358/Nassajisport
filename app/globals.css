@@ -1653,3 +1653,29 @@ button.user-btn { font: inherit; cursor: pointer; }
   .header-bar { border-top: 0; border-radius: 0 0 26px 26px; }
   .header-bar::after { display: none; }
 }
+/* The signed-in name is a <button> (it opens the account menu): no browser-gray background. */
+button.user-btn { background: rgb(255 255 255 / 0.04); appearance: none; -webkit-appearance: none; }
+button.user-btn.is-in { color: var(--acc-500); }
+button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(--acc-600); color: var(--on-acc); }
+/* Laptop/desktop header that is a little too full: compact menu and buttons, still one row. */
+@media (min-width: 961px) {
+  .header-bar.is-snug { gap: 12px; padding-inline: 16px; }
+  .header-bar.is-snug .nav a, .header-bar.is-snug .nav-parent { font-size: 0.84rem; padding: 7px 9px; }
+  .header-bar.is-snug .header-social { display: none; }
+  .header-bar.is-snug .user-btn.is-in .user-btn-label { display: none; }
+  .header-bar.is-snug .user-btn.is-in { padding: 0 6px; }
+  .header-bar.is-snug .logo-text strong { font-size: 1.25rem; }
+  .header-bar.is-snug .logo-img { width: 58px; height: 58px; }
+}
+
+/* Relegation zone: the last three teams */
+.standings .releg-arrow { color: #ff2d2d; font-weight: 900; font-size: 0.95em; margin-inline-end: 4px; text-shadow: 0 0 8px rgb(255 45 45 / 0.55); }
+.standings tr.is-relegation td { background: color-mix(in srgb, #ff2d2d 13%, var(--surface-2)); }
+.standings tr.is-relegation .pos { color: #ff5a5a; font-weight: 900; white-space: nowrap; }
+.standings tr.is-relegation .pts { color: #ff7a7a; }
+.standings tr.is-relegation-first td { border-top: 2px solid #ff2d2d; }
+.standings tr.is-relegation.is-club td { background: color-mix(in srgb, #ff2d2d 22%, var(--club-row)); }
+.releg-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.85rem; }
+.releg-legend .releg-arrow { color: #ff2d2d; font-weight: 900; }
+.standings.is-home-table td.pos { white-space: nowrap; }
+.standings.is-home-table th:first-child, .standings.is-home-table td:first-child { width: 38px; }
