@@ -63,7 +63,8 @@ server {
 }
 EOF
   if nginx -t; then
-    systemctl reload nginx
+    # A full restart: a reload didn't always pick up the new HTTPS server block.
+    systemctl restart nginx
     echo "Done: http(s)://$A → https://$MAIN"
   else
     write_http
