@@ -1,0 +1,53 @@
+import type { MetadataRoute } from "next";
+import { getCategories, getPostsInCategory, getPublished } from "@/lib/content";
+import { postImage } from "@/lib/images";
+import { getReports } from "@/lib/match-reports";
+import { absUrl, siteOrigin } from "@/lib/seo-site";
+import { getSquad } from "@/lib/squad";
+import { tagPages } from "@/lib/tags";
+
+export const dynamic = "force-dynamic";
+
+/** sitemap.xml: every public page with its last change and pictures (for Google Images). */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const origin = await siteOrigin();
+  const u = (p: string) => absUrl(origin, p);
+  const posts = getPublished();
+  const newest = posts.reduce((m, p) => ((p.modified ?? p.date) > m ? (p.modified ?? p.date) : m), "1970-01-01");
+  const now = new Date();
+
+  const fixed: MetadataRoute.Sitemap = [
+    { url: u("/"), lastModified: newest, changeFrequency: "hourly", priority: 1 },
+    { url: u("/league/"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: u("/team/"), lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    { url: u("/match-reports/"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: u("/predict/"), lastModified: now, changeFrequency: "daily", priority: 0.7 },
+    { url: u("/predict/table/"), lastModified: now, changeFrequency: "daily", priority: 0.5 },
+    { url: u("/ratings/"), lastModified: now, changeFrequency: "weekly", priority: 0.6 },
+    { url: u("/contact/"), changeFrequency: "yearly", priority: 0.3 },
+  ];
+  const categories: MetadataRoute.Sitemap = getCategories()
+    .map((c) => ({ c, latest: getPostsInCategory(c.slug)[0] }))
+    .filter((x) => x.latest)
+    .map(({ c, latest }) => ({ url: u(`/category/${c.slug}/`), lastModified: latest.modified ?? latest.date, changeFrequency: "daily" as const, priority: 0.8 }));
+  const articles: MetadataRoute.Sitemap = posts.map((p) => {
+    const img = postImage(p);
+    return {
+      url: u(p.path),
+      lastModified: p.modified ?? p.date,
+      changeFrequency: p.type === "page" ? ("monthly" as const) : ("weekly" as const),
+      priority: p.type === "page" ? 0.5 : 0.7,
+      ...(img ? { images: [u(img)] } : {}),
+    };
+  });
+  const squad = getSquad();
+  const players: MetadataRoute.Sitemap = squad.players.map((p) => ({
+    url: u(`/team/${p.slug}/`),
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+    ...(p.photo ? { images: [u(p.photo)] } : {}),
+  }));
+  const reports: MetadataRoute.Sitemap = getReports().map((r) => ({ url: u(`/match-reports/${encodeURIComponent(r.id)}/`), changeFrequency: "monthly" as const, priority: 0.6 }));
+  const tags: MetadataRoute.Sitemap = tagPages(3).map((t) => ({ url: u(`/tag/${t.slug}/`), lastModified: t.latest, changeFrequency: "weekly" as const, priority: 0.4 }));
+  return [...fixed, ...categories, ...articles, ...players, ...reports, ...tags];
+}

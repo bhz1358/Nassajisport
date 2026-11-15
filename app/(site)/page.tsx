@@ -24,6 +24,42 @@ import { postImage } from "@/lib/images";
 import { getSettings, logoUrl } from "@/lib/settings";
 import { OPINION_CATEGORIES, PRESS_CATEGORY, VIDEO_CATEGORY } from "@/lib/site";
 import type { Post } from "@/lib/types";
+import type { Metadata } from "next";
+import { ldJson, organization, siteOrigin } from "@/lib/seo-site";
+import { HOME_TEAM } from "@/lib/site";
+
+/** The home page: a title with the words people search for, and the site's canonical address. */
+export async function generateMetadata(): Promise<Metadata> {
+  const s = getSettings();
+  const title = `${s.title} | اخبار نساجی مازندران، نتایج و جدول لیگ برتر`;
+  const description =
+    s.description ||
+    "آخرین اخبار باشگاه نساجی مازندران قائمشهر: نتایج زنده، جدول لیگ برتر، ترکیب و بازیکنان، گزارش بازی‌ها، مسابقهٔ پیش‌بینی و نمرهٔ هواداران.";
+  return { title: { absolute: title }, description, alternates: { canonical: "/" }, openGraph: { title, description, url: "/" } };
+}
+
+/** WebSite (with the site search box in Google), the publisher, and the club. */
+async function HomeJsonLd() {
+  const origin = await siteOrigin();
+  const s = getSettings();
+  const data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      organization(origin),
+      {
+        "@type": "WebSite",
+        "@id": `${origin}/#website`,
+        url: `${origin}/`,
+        name: s.title,
+        inLanguage: "fa-IR",
+        publisher: { "@id": `${origin}/#organization` },
+        potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${origin}/search/?q={search_term_string}` }, "query-input": "required name=search_term_string" },
+      },
+      { "@type": "SportsTeam", "@id": `${origin}/team/#team`, name: HOME_TEAM, sport: "Soccer", url: `${origin}/team/`, location: { "@type": "Place", name: "قائمشهر، مازندران" } },
+    ],
+  };
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(data) }} />;
+}
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const week = Number((await searchParams).week) || undefined;
@@ -71,6 +107,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <>
+      <HomeJsonLd />
+      <h1 className="sr-only">{getSettings().title}: اخبار نساجی مازندران، نتایج زنده و جدول لیگ برتر</h1>
       <HomeBanner />
       <HeroSlider slides={slides} logo={logo} />
       <BreakingBar posts={breaking} />

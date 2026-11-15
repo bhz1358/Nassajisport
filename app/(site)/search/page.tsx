@@ -4,7 +4,7 @@ import { SectionHeader, StoryRow } from "../components";
 import { getNews } from "@/lib/content";
 import { faNum } from "@/lib/format";
 
-export const metadata: Metadata = { title: "جست‌وجو" };
+export const metadata: Metadata = { title: "جست‌وجو", robots: { index: false, follow: true } };
 
 // Arabic and Persian forms of the same letters should match each other.
 const norm = (s: string) =>

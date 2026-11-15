@@ -13,6 +13,7 @@ import { FanAvatar, Leaders, Notice, Rules } from "./ui";
 export const metadata: Metadata = {
   title: "مسابقهٔ پیش‌بینی لیگ برتر",
   description: "نتیجهٔ بازی‌های هر هفتهٔ لیگ برتر را پیش‌بینی کنید، امتیاز بگیرید و در جدول هواداران نساجی اسپرت بالا بروید.",
+  alternates: { canonical: "/predict/" },
 };
 
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Tehran" });

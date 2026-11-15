@@ -8,6 +8,25 @@ const nextConfig = {
     // Admin uploads: images, videos and the WordPress export file.
     serverActions: { bodySizeLimit: "64mb" },
   },
+  // One address per page for search engines: www.<domain> → <domain> (permanent).
+  async redirects() {
+    return [
+      // Files (sitemap.xml, images …) keep their name; pages keep the trailing slash: one hop.
+      {
+        source: "/:file((?:.*/)?[^/]+\\.[A-Za-z0-9]+)",
+        has: [{ type: "host", value: "www\\.(?<apex>.+)" }],
+        destination: "https://:apex/:file",
+        permanent: true,
+      },
+      { source: "/", has: [{ type: "host", value: "www\\.(?<apex>.+)" }], destination: "https://:apex/", permanent: true },
+      {
+        source: "/:path+",
+        has: [{ type: "host", value: "www\\.(?<apex>.+)" }],
+        destination: "https://:apex/:path+/",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     const common = [
       // Browsers must not guess a file's type (an upload can't run as a script).

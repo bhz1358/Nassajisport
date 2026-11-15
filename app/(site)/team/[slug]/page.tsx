@@ -6,13 +6,25 @@ import { SampleNotice, SectionHeader, StoryCard } from "../../components";
 import { PlayerCard, PlayerPhoto } from "../../squad-ui";
 import { faDate, faNum } from "@/lib/format";
 import { ageOn, getPlayer, getSquad, newsAboutPlayer, positionLabel } from "@/lib/squad";
+import { absUrl, ldJson, siteOrigin } from "@/lib/seo-site";
+import { HOME_TEAM } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const player = getPlayer((await params).slug);
-  return player ? { title: `${player.name}، ${positionLabel(player.position)} نساجی` } : {};
+  if (!player) return {};
+  const title = `${player.name}، ${positionLabel(player.position)} نساجی مازندران`;
+  const description =
+    player.bio?.slice(0, 160) ||
+    `${player.name}، ${positionLabel(player.position)} شمارهٔ ${faNum(player.number)} تیم فوتبال نساجی مازندران: آمار بازی‌ها، گل‌ها و اخبار.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/team/${player.slug}/` },
+    openGraph: { type: "profile", title, description, url: `/team/${player.slug}/`, ...(player.photo ? { images: [{ url: player.photo, alt: player.name }] } : {}) },
+  };
 }
 
 export default async function PlayerPage({ params }: Props) {
@@ -32,8 +44,23 @@ export default async function PlayerPage({ params }: Props) {
     ["کارت قرمز", s.redCards],
   ];
 
+  const origin = await siteOrigin();
+  const person = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: player.name,
+    url: `${origin}/team/${player.slug}/`,
+    ...(player.photo ? { image: absUrl(origin, player.photo) } : {}),
+    jobTitle: `بازیکن فوتبال (${positionLabel(player.position)})`,
+    ...(player.birthDate ? { birthDate: player.birthDate } : {}),
+    ...(player.nationality ? { nationality: player.nationality } : {}),
+    ...(player.heightCm ? { height: { "@type": "QuantitativeValue", value: player.heightCm, unitCode: "CMT" } } : {}),
+    memberOf: { "@type": "SportsTeam", name: HOME_TEAM, sport: "Soccer", url: `${origin}/team/` },
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(person) }} />
       <AdSlot slot={1} className="pbox-top" />
       {squad.isSample && <SampleNotice>اطلاعات این بازیکن نمونه است.</SampleNotice>}
       <nav className="breadcrumb" aria-label="مسیر">

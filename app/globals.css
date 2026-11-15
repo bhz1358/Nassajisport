@@ -823,7 +823,7 @@ a:hover .play { transform: scale(1.08); }
   border-right: 3px solid var(--acc-600); border-radius: 10px; color: var(--heading);
 }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
-.tags span { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); padding: 2px 12px; border-radius: 999px; font-size: 0.8rem; }
+.tags span, .tags a { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); padding: 2px 12px; border-radius: 999px; font-size: 0.8rem; }
 .share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 0.85rem; }
 .share > span { color: var(--muted); margin-left: 4px; }
 .share a, .share button {
@@ -1679,3 +1679,11 @@ button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(-
 .releg-legend .releg-arrow { color: #ff2d2d; font-weight: 900; }
 .standings.is-home-table td.pos { white-space: nowrap; }
 .standings.is-home-table th:first-child, .standings.is-home-table td:first-child { width: 38px; }
+
+/* Paging (category and tag pages) */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 28px 0 8px; }
+.pager a, .pager b { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--heading); font-weight: 700; }
+.pager b { background: var(--acc-600); border-color: var(--acc-600); color: var(--on-acc); }
+.pager a:hover { border-color: var(--acc-600); }
+.pager-gap { padding: 0 4px; color: var(--muted); }
+.tags a:hover { border-color: var(--acc-600); color: var(--heading); }

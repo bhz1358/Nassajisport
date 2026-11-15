@@ -5,7 +5,11 @@ import { BenchList, MatchPitch, PlayerCard } from "../squad-ui";
 import { faDate, faNum } from "@/lib/format";
 import { getSquad, POSITIONS } from "@/lib/squad";
 
-export const metadata: Metadata = { title: "تیم و بازیکنان" };
+export const metadata: Metadata = {
+  title: "بازیکنان و کادر فنی نساجی مازندران",
+  description: "فهرست بازیکنان تیم فوتبال نساجی مازندران با شماره و پست، ترکیب بازی و کادر فنی؛ آمار و اخبار هر بازیکن.",
+  alternates: { canonical: "/team/" },
+};
 
 export default function TeamPage() {
   const squad = getSquad();

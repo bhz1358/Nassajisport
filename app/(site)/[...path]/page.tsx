@@ -5,12 +5,14 @@ import { notFound } from "next/navigation";
 import { ReadingProgress, ShareBar } from "../client";
 import { Comments } from "../Comments";
 import { CategoryBadge, LatestTimeline, SectionHeader, StoryCard, Thumb } from "../components";
-import { getByPath, getNews, getPostsInCategory } from "@/lib/content";
+import { categoryName, getByPath, getNews, getPostsInCategory } from "@/lib/content";
 import { faDate, faNum, faTime, readingMinutes } from "@/lib/format";
 import { fixInlineColors } from "@/lib/content-colors";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { postImage, withImageFallbacks } from "@/lib/images";
 import { seoFor } from "@/lib/seo-auto";
+import { tagSlug } from "@/lib/tags";
+import { absUrl, ldJson, organization, siteOrigin } from "@/lib/seo-site";
 import { getSettings, logoUrl } from "@/lib/settings";
 
 type Props = { params: Promise<{ path: string[] }>; searchParams: Promise<Record<string, string>> };
@@ -133,7 +135,9 @@ export default async function PostPage({ params, searchParams }: Props) {
           {post.tags.length > 0 && (
             <p className="tags">
               {post.tags.map((t) => (
-                <span key={t}>#{t}</span>
+                <Link key={t} href={`/tag/${tagSlug(t)}/`} rel="tag">
+                  #{t}
+                </Link>
               ))}
             </p>
           )}
@@ -165,24 +169,40 @@ export default async function PostPage({ params, searchParams }: Props) {
   );
 }
 
-/** Google's news structured data (NewsArticle), filled from the post. */
-function NewsJsonLd({ post }: { post: NonNullable<Awaited<ReturnType<typeof load>>> }) {
-  const settings = getSettings();
+/** Google's news structured data (NewsArticle) and the breadcrumb trail, filled from the post. */
+async function NewsJsonLd({ post }: { post: NonNullable<Awaited<ReturnType<typeof load>>> }) {
+  const origin = await siteOrigin();
   const image = postImage(post);
-  const data = {
-    "@context": "https://schema.org",
-    "@type": "NewsArticle",
-    headline: seoFor(post).title,
-    description: seoFor(post).description,
+  const url = absUrl(origin, post.path);
+  const { title, description } = seoFor(post);
+  const cat = post.categories[0];
+  const article = {
+    "@type": post.type === "post" ? "NewsArticle" : "WebPage",
+    "@id": `${url}#article`,
+    headline: title.slice(0, 110),
+    description,
     datePublished: post.date,
     dateModified: post.modified ?? post.date,
-    ...(image ? { image: [image] } : {}),
-    author: { "@type": post.author ? "Person" : "Organization", name: post.author || settings.title },
-    publisher: { "@type": "NewsMediaOrganization", name: settings.title, logo: { "@type": "ImageObject", url: logoUrl(settings) } },
-    mainEntityOfPage: post.path,
-    ...(post.tags.length ? { keywords: post.tags.join(", ") } : {}),
+    ...(image ? { image: [absUrl(origin, image)] } : {}),
+    author: post.author ? { "@type": "Person", name: post.author } : { "@id": `${origin}/#organization` },
+    publisher: { "@id": `${origin}/#organization` },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    ...(cat ? { articleSection: categoryName(cat) } : {}),
+    ...(post.tags.length ? { keywords: post.tags.join("، ") } : {}),
     inLanguage: "fa-IR",
   };
-  // "<" is escaped so text in the post can't close the script tag.
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+  const crumbs = [
+    { name: "خانه", item: `${origin}/` },
+    ...(cat ? [{ name: categoryName(cat), item: absUrl(origin, `/category/${cat}/`) }] : []),
+    { name: post.title, item: url },
+  ];
+  const data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      organization(origin),
+      article,
+      { "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.item })) },
+    ],
+  };
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(data) }} />;
 }

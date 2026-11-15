@@ -6,6 +6,7 @@ import { faDate, faNum, faTime, faWeekday } from "@/lib/format";
 import { fixtureOf, getReport, siteTeam } from "@/lib/match-reports";
 import { TeamSheetCard } from "../ui";
 import { fixtureKey } from "@/lib/predict-score";
+import { ldJson, siteOrigin } from "@/lib/seo-site";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -13,7 +14,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = getReport(decodeURIComponent((await params).id));
   if (!r) return {};
   const title = `ترکیب ${r.home.team} و ${r.away.team}${r.round ? ` (هفتهٔ ${faNum(r.round)})` : ""}`;
-  return { title, description: `ترکیب اصلی، ذخیره‌ها، کادر فنی و داوران بازی ${r.home.team} - ${r.away.team} در ${r.venue ?? "لیگ برتر"}.` };
+  return {
+    title,
+    description: `ترکیب اصلی، ذخیره‌ها، کادر فنی و داوران بازی ${r.home.team} - ${r.away.team} در ${r.venue ?? "لیگ برتر"}.`,
+    alternates: { canonical: `/match-reports/${encodeURIComponent(r.id)}/` },
+  };
 }
 
 export default async function ReportPage({ params }: Props) {
@@ -22,8 +27,23 @@ export default async function ReportPage({ params }: Props) {
   const f = fixtureOf(r);
   const date = f?.date ?? r.date;
   const played = f && f.status !== "scheduled" && f.homeScore != null;
+  const origin = await siteOrigin();
+  const event = {
+    "@context": "https://schema.org",
+    "@type": "SportsEvent",
+    name: `${siteTeam(r.home.team)} - ${siteTeam(r.away.team)}`,
+    sport: "Soccer",
+    startDate: date,
+    eventStatus: "https://schema.org/EventScheduled",
+    url: `${origin}/match-reports/${encodeURIComponent(r.id)}/`,
+    ...(r.venue ? { location: { "@type": "Place", name: r.venue } } : {}),
+    homeTeam: { "@type": "SportsTeam", name: siteTeam(r.home.team) },
+    awayTeam: { "@type": "SportsTeam", name: siteTeam(r.away.team) },
+    ...(r.competition ? { superEvent: { "@type": "SportsEvent", name: r.competition } } : {}),
+  };
   return (
     <article className="report">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(event) }} />
       <p className="panel-link report-back"><Link href="/match-reports/">→ همهٔ گزارش‌ها</Link></p>
       <header className="panel report-head">
         <p className="report-kicker">

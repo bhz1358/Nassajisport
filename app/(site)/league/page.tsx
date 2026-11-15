@@ -6,7 +6,11 @@ import { WeekSchedule } from "../week-schedule";
 import { getClubMatch, getLeague } from "@/lib/league";
 import { withResultForm } from "@/lib/results-table";
 
-export const metadata: Metadata = { title: "مرکز لیگ" };
+export const metadata: Metadata = {
+  title: "جدول لیگ برتر فوتبال ایران، نتایج و برنامهٔ بازی‌ها",
+  description: "جدول رده‌بندی لیگ برتر فوتبال ایران، نتایج زنده، برنامهٔ هفته‌های لیگ و جایگاه نساجی مازندران، به‌روز بعد از هر بازی.",
+  alternates: { canonical: "/league/" },
+};
 
 export default async function LeaguePage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const league = getLeague();

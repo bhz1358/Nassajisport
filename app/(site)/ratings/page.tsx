@@ -13,6 +13,7 @@ import { submitRatings } from "./actions";
 export const metadata: Metadata = {
   title: "نمرهٔ هواداران به بازیکنان نساجی",
   description: "بعد از هر بازی به بازیکنان و سرمربی نساجی از ۱ تا ۱۰ نمره بدهید؛ بازیکن برتر هفته به انتخاب هواداران.",
+  alternates: { canonical: "/ratings/" },
 };
 
 const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

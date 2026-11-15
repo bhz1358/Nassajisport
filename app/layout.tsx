@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "vazirmatn/Vazirmatn-font-face.css";
 import "./globals.css";
-import { getSettings } from "@/lib/settings";
+import { bannerUrl, getSettings, logoUrl } from "@/lib/settings";
 import { resolveTheme, themeCss } from "@/lib/themes";
 
 // Content is edited live in the admin panel, so every request reads the current data.
@@ -26,11 +26,22 @@ async function siteBase(): Promise<URL | undefined> {
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = getSettings();
+  const share = bannerUrl(s) || logoUrl(s);
+  const google = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  const bing = process.env.BING_SITE_VERIFICATION?.trim();
   return {
     metadataBase: await siteBase(),
     title: { default: s.title, template: `%s | ${s.title}` },
     description: s.description,
+    applicationName: s.title,
     icons: { icon: "/favicon.png", apple: "/apple-touch-icon.png" },
+    // Defaults for every page (a page's own title, text and picture replace them).
+    openGraph: { type: "website", siteName: s.title, locale: "fa_IR", title: s.title, description: s.description, ...(share ? { images: [{ url: share, alt: s.title }] } : {}) },
+    twitter: { card: "summary_large_image", title: s.title, description: s.description, ...(share ? { images: [share] } : {}) },
+    // Big picture previews and full snippets in Google (search, Discover, News).
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+    ...(google || bing ? { verification: { ...(google ? { google } : {}), ...(bing ? { other: { "msvalidate.01": bing } } : {}) } } : {}),
+    formatDetection: { telephone: false },
   };
 }
 
@@ -46,6 +57,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* html:root outranks the defaults in globals.css whatever order the styles load in. */}
         <style dangerouslySetInnerHTML={{ __html: themeCss(brand, accent).replace(":root", "html:root") }} />
+        {/* The news feed, for readers and Google News (kept out of metadata: a page's own alternates would replace it). */}
+        <link rel="alternate" type="application/rss+xml" title={getSettings().title} href="/feed/" />
       </head>
       <body>{children}</body>
     </html>

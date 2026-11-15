@@ -7,6 +7,7 @@ import { fixtureOf, getReports, siteTeam } from "@/lib/match-reports";
 export const metadata: Metadata = {
   title: "گزارش بازی‌ها",
   description: "ترکیب دو تیم، ذخیره‌ها، کادر فنی و داوران بازی‌های نساجی مازندران در لیگ برتر، هفته به هفته.",
+  alternates: { canonical: "/match-reports/" },
 };
 
 export default function ReportsPage() {

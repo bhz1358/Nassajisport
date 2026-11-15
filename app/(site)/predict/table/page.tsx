@@ -6,7 +6,7 @@ import { getLeague } from "@/lib/league";
 import { contestWeek, seasonTable, weekTable } from "@/lib/predictions";
 import { Leaders } from "../ui";
 
-export const metadata: Metadata = { title: "جدول مسابقهٔ پیش‌بینی", description: "رتبه‌بندی هواداران در مسابقهٔ پیش‌بینی لیگ برتر نساجی اسپرت، هر هفته و کل فصل." };
+export const metadata: Metadata = { title: "جدول مسابقهٔ پیش‌بینی", description: "رتبه‌بندی هواداران در مسابقهٔ پیش‌بینی لیگ برتر نساجی اسپرت، هر هفته و کل فصل.", alternates: { canonical: "/predict/table/" } };
 
 export default async function PredictTable({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;

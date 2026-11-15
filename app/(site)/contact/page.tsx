@@ -7,7 +7,7 @@ import { SocialIcons } from "../social";
 const YEARS = 19;
 const DESCRIPTION = `نساجی اسپرت، قدیمی‌ترین سایت فوتبال مازندران؛ ${YEARS} سال فعالیت سالم و دلسوزانه در کنار نساجی. راه‌های ارتباط با ما.`;
 
-export const metadata: Metadata = { title: "ارتباط با ما", description: DESCRIPTION };
+export const metadata: Metadata = { title: "ارتباط با ما", description: DESCRIPTION, alternates: { canonical: "/contact/" } };
 
 /** 09391241001 -> 989391241001 (international form for WhatsApp links). */
 const intl = (phone: string) => `98${phone.replace(/\D/g, "").replace(/^0/, "")}`;
