@@ -337,3 +337,8 @@ a.a-stat:hover { border-color: var(--brand-600); }
 .a-fans tr.is-off td { opacity: 0.55; }
 .a-fan-photo { display: flex; align-items: center; gap: 6px; }
 .a-fan-photo img { border-radius: 50%; object-fit: cover; display: block; }
+
+/* Report editor filled from a match-sheet photo */
+.a-sheet-draft { border-inline-start: 4px solid #e0a800; }
+.a-sheet-check { margin: 0 0 12px; padding-inline-start: 20px; line-height: 1.9; }
+.a-sheet-thumb { display: block; max-width: 260px; width: 100%; border-radius: 8px; margin: 8px 0 12px; border: 1px solid var(--a-border, #ddd); }

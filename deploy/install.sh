@@ -45,6 +45,8 @@ say "Installing system packages (nginx, rsync, curl)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get install -y curl ca-certificates rsync nginx xz-utils tar
+# Reads uploaded match sheets in the panel (Persian OCR). The site works without it.
+apt-get install -y tesseract-ocr tesseract-ocr-fas || echo "tesseract (match-sheet reading) could not be installed; the panel's sheet reader stays off."
 
 # ---------------------------------------------------------------- Node.js
 node_ok() { command -v node >/dev/null && [[ "$(node -p 'process.versions.node.split(".")[0]')" -ge $NODE_MAJOR ]]; }

@@ -5,8 +5,10 @@ import { requireAccess } from "@/lib/auth";
 import { file, num, str, withError } from "@/lib/form";
 import { getLeague } from "@/lib/league";
 import { forgetReport, getReports, reportId, saveReports, type MatchReport, type SheetPlayer } from "@/lib/match-reports";
-import { saveUploadAsWebp } from "@/lib/media";
 import { fixtureKey } from "@/lib/predict-score";
+import { MAX_UPLOAD_BYTES, saveUploadAsWebp } from "@/lib/media";
+import { draftFromSheet, saveDraft } from "@/lib/sheet-import";
+import { ocrAvailable, readSheet } from "@/lib/sheet-ocr";
 import { parseLineupText } from "@/lib/squad";
 
 const fa2en = (s: string) => s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
@@ -51,7 +53,9 @@ export async function saveReport(fd: FormData) {
   if (!home.starters.length && !away.starters.length) redirect(withError(back, "دست‌کم ترکیب اصلی یکی از تیم‌ها را وارد کنید."));
   const reports = getReports();
   const existing = reports.find((r) => r.id === old);
-  let sheetImage = existing?.sheetImage;
+  // A report started from a sheet photo keeps that photo unless another one is uploaded.
+  const fromDraft = str(fd, "draft_sheet");
+  let sheetImage = /^\/uploads\/[\w\p{L}\/.-]+$/u.test(fromDraft) && !fromDraft.includes("..") ? fromDraft : existing?.sheetImage;
   const upload = file(fd, "sheet");
   if (upload) {
     try {
@@ -78,6 +82,7 @@ export async function saveReport(fd: FormData) {
   };
   if (!existing && reports.some((r) => r.id === report.id)) redirect(withError(back, "برای این بازی گزارش ثبت شده است؛ همان را ویرایش کنید."));
   saveReports(existing ? reports.map((r) => (r.id === existing.id ? report : r)) : [report, ...reports]);
+  if (str(fd, "draft_sheet")) saveDraft(null);
   redirect(`/admin/match-reports/${encodeURIComponent(report.id)}/?ok=saved`);
 }
 
@@ -86,4 +91,41 @@ export async function deleteReport(fd: FormData) {
   saveReports(getReports().filter((r) => r.id !== str(fd, "id")));
   forgetReport(str(fd, "id"));
   redirect("/admin/match-reports/?ok=deleted");
+}
+
+/**
+ * Upload of the match-sheet photo: read it (OCR), build a draft and open the editor with it,
+ * on the existing report of that match if there is one.
+ */
+export async function readSheetUpload(fd: FormData) {
+  await requireAccess("squad");
+  const back = "/admin/match-reports/";
+  const upload = file(fd, "sheet");
+  if (!upload) redirect(withError(back, "عکس برگهٔ گزارش مسابقه را انتخاب کنید."));
+  if (upload.size > MAX_UPLOAD_BYTES) redirect(withError(back, "حجم فایل بیشتر از ۲۵ مگابایت است."));
+  if (!(await ocrAvailable()))
+    redirect(withError(back, "برنامهٔ خواندن متن (tesseract) روی سرور نصب نیست. یک بار deploy/update.sh را اجرا کنید."));
+  let target = "new";
+  try {
+    const sheetImage = await saveUploadAsWebp(upload, 2000);
+    const raw = await readSheet(Buffer.from(await upload.arrayBuffer()));
+    const draft = draftFromSheet(raw, sheetImage);
+    saveDraft(draft);
+    const existing = draft.fixture
+      ? getReports().find((r) => {
+          const f = getLeague().fixtures.find((x) => fixtureKey(x) === draft.fixture);
+          return f && r.round === f.round && r.date.slice(0, 10) === f.date.slice(0, 10);
+        })
+      : undefined;
+    if (existing) target = existing.id;
+  } catch (e) {
+    redirect(withError(back, `خواندن برگه نشد: ${(e as Error).message}`));
+  }
+  redirect(`/admin/match-reports/${encodeURIComponent(target)}/?draft=1`);
+}
+
+export async function dropDraft() {
+  await requireAccess("squad");
+  saveDraft(null);
+  redirect("/admin/match-reports/");
 }

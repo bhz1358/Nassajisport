@@ -8,7 +8,8 @@ import { getLeague } from "@/lib/league";
 import { fixtureOf, getReport, type SheetPlayer, type TeamSheet } from "@/lib/match-reports";
 import { fixtureKey } from "@/lib/predict-score";
 import { HOME_TEAM } from "@/lib/site";
-import { deleteReport, saveReport } from "../actions";
+import { getDraft } from "@/lib/sheet-import";
+import { deleteReport, dropDraft, saveReport } from "../actions";
 
 export const metadata: Metadata = { title: "گزارش بازی" };
 
@@ -51,16 +52,61 @@ export default async function ReportEditor({ params, searchParams }: { params: P
     const club = (f: typeof a) => (f.home === HOME_TEAM || f.away === HOME_TEAM ? 0 : 1);
     return club(a) - club(b) || b.date.localeCompare(a.date);
   });
+  const sp = await searchParams;
+  // ?draft=1: the editor filled from a match-sheet photo (lib/sheet-import.ts), to check and save.
+  const draft = sp.draft ? getDraft() : null;
+  // On a report that already exists, the photo brings the line-ups; what was already filled in
+  // (match number, venue, staff, officials) is kept, since the OCR is least sure of those.
+  const src = draft
+    ? r
+      ? {
+          ...draft.report,
+          ...Object.fromEntries((["matchNo", "competition", "city", "venue", "weather"] as const).filter((k) => r[k]).map((k) => [k, r[k]])),
+          officials: r.officials.length ? r.officials : draft.report.officials,
+          home: { ...draft.report.home, staff: r.home.staff.length ? r.home.staff : draft.report.home.staff },
+          away: { ...draft.report.away, staff: r.away.staff.length ? r.away.staff : draft.report.away.staff },
+        }
+      : draft.report
+    : r;
   const current = r ? fixtureOf(r) : undefined;
+  const fixtureValue = draft?.fixture ?? (current ? fixtureKey(current) : "");
   return (
     <>
       <PageHead title={r ? `گزارش ${r.home.team} - ${r.away.team}` : "گزارش تازه"} back="/admin/match-reports/" />
       <Flash searchParams={searchParams} />
+      {draft && (
+        <div className="a-card a-sheet-draft">
+          <h2>از روی عکس برگه خوانده شد</h2>
+          <p className="a-hint">
+            ترکیب‌ها، کادر فنی و داوران از عکس خوانده و با نام‌های شناخته‌شده (فهرست بازیکنان و گزارش‌های قبلی) تطبیق داده شد.
+            فرم زیر را با عکس مقایسه کنید، هرجا لازم بود درست کنید و «ذخیرهٔ گزارش» را بزنید. تا ذخیره نکنید چیزی در سایت منتشر نمی‌شود.
+          </p>
+          {draft.check.length > 0 && (
+            <>
+              <p><strong>این موارد را حتماً نگاه کنید:</strong></p>
+              <ul className="a-sheet-check">
+                {draft.check.map((c, i) => (
+                  <li key={i}>{c}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {draft.report.sheetImage && (
+            <a href={draft.report.sheetImage} target="_blank">
+              <img src={draft.report.sheetImage} alt="برگهٔ گزارش مسابقه" className="a-sheet-thumb" />
+            </a>
+          )}
+          <form action={dropDraft}>
+            <SubmitButton className="a-btn">کنار گذاشتن این خواندن</SubmitButton>
+          </form>
+        </div>
+      )}
       <form action={saveReport}>
         <input type="hidden" name="old" value={r?.id ?? ""} />
+        {draft?.report.sheetImage && <input type="hidden" name="draft_sheet" value={draft.report.sheetImage} />}
         <div className="a-card">
           <Field label="بازی" hint="تاریخ، هفته و نتیجه از برنامهٔ بازی‌ها می‌آید">
-            <select name="fixture" defaultValue={current ? fixtureKey(current) : ""} required>
+            <select name="fixture" defaultValue={fixtureValue} required>
               <option value="">انتخاب کنید…</option>
               {fixtures.map((f) => (
                 <option key={fixtureKey(f)} value={fixtureKey(f)}>
@@ -70,20 +116,20 @@ export default async function ReportEditor({ params, searchParams }: { params: P
             </select>
           </Field>
           <div className="a-grid-fields">
-            <Field label="شمارهٔ بازی"><input name="matchNo" defaultValue={r?.matchNo} inputMode="numeric" /></Field>
-            <Field label="رقابت"><input name="competition" defaultValue={r?.competition ?? "لیگ برتر خلیج فارس"} /></Field>
-            <Field label="شهر"><input name="city" defaultValue={r?.city} /></Field>
-            <Field label="ورزشگاه"><input name="venue" defaultValue={r?.venue} /></Field>
-            <Field label="وضعیت هوا"><input name="weather" defaultValue={r?.weather} /></Field>
+            <Field label="شمارهٔ بازی"><input name="matchNo" defaultValue={src?.matchNo} inputMode="numeric" /></Field>
+            <Field label="رقابت"><input name="competition" defaultValue={src?.competition ?? "لیگ برتر خلیج فارس"} /></Field>
+            <Field label="شهر"><input name="city" defaultValue={src?.city} /></Field>
+            <Field label="ورزشگاه"><input name="venue" defaultValue={src?.venue} /></Field>
+            <Field label="وضعیت هوا"><input name="weather" defaultValue={src?.weather} /></Field>
           </div>
         </div>
         <div className="a-grid-2">
-          <TeamFields side="home" sheet={r?.home} label="میزبان" />
-          <TeamFields side="away" sheet={r?.away} label="میهمان" />
+          <TeamFields side="home" sheet={src?.home} label="میزبان" />
+          <TeamFields side="away" sheet={src?.away} label="میهمان" />
         </div>
         <div className="a-card">
           <Field label="داوران و ناظران" hint="هر خط: سمت: نام">
-            <textarea name="officials" rows={6} defaultValue={r ? pairLines(r.officials) : OFFICIALS} />
+            <textarea name="officials" rows={6} defaultValue={src?.officials?.length ? pairLines(src.officials) : OFFICIALS} />
           </Field>
           <Field label="عکس برگهٔ گزارش (اختیاری)" hint="زیر گزارش در سایت نمایش داده می‌شود">
             <input type="file" name="sheet" accept="image/*" />

@@ -4,18 +4,38 @@ import { Flash, PageHead } from "../../ui";
 import { requireAccess } from "@/lib/auth";
 import { faDate } from "@/lib/format";
 import { getReports } from "@/lib/match-reports";
+import { getDraft } from "@/lib/sheet-import";
+import { SubmitButton } from "../../ui-client";
+import { readSheetUpload } from "./actions";
 
 export const metadata: Metadata = { title: "گزارش بازی‌ها" };
 
 export default async function ReportsAdmin({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireAccess("squad");
   const reports = [...getReports()].sort((a, b) => b.date.localeCompare(a.date));
+  const draft = getDraft();
   return (
     <>
       <PageHead title="گزارش بازی‌ها">
         <Link href="/admin/match-reports/new/" className="a-btn a-btn-primary">گزارش تازه</Link>
       </PageHead>
       <Flash searchParams={searchParams} />
+      <form action={readSheetUpload} className="a-card">
+        <h2>ثبت ترکیب از روی برگهٔ گزارش مسابقه</h2>
+        <p className="a-hint">
+          عکس برگهٔ رسمی پیش از بازی (همان که ترکیب دو تیم، ذخیره‌ها، کادر فنی و داوران در آن است) را بدهید. سایت خودش آن را می‌خواند،
+          بازی را در برنامه پیدا می‌کند و فرم گزارش را پر می‌کند؛ شما فقط نگاه می‌کنید و ذخیره می‌زنید. عکس صاف و از روبه‌رو بهتر خوانده
+          می‌شود. خواندن حدود ۱۰ تا ۳۰ ثانیه طول می‌کشد.
+        </p>
+        <input type="file" name="sheet" accept="image/*" required />
+        <SubmitButton pendingText="در حال خواندن برگه…">خواندن برگه</SubmitButton>
+        {draft && (
+          <p className="a-hint">
+            یک خواندنِ ذخیره‌نشده هست:{" "}
+            <Link href="/admin/match-reports/new/?draft=1">ادامهٔ بررسی {draft.report.home.team} - {draft.report.away.team}</Link>
+          </p>
+        )}
+      </form>
       <div className="a-card">
         <p className="a-hint">
           ترکیب دو تیم، ذخیره‌ها، کادر فنی و داوران هر بازی (از برگهٔ رسمی گزارش مسابقه). در سایت: <a href="/match-reports/" target="_blank">/match-reports/</a> — برای منوی سایت از بخش «منوها»
