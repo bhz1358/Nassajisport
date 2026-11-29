@@ -226,6 +226,26 @@ if [[ -f /etc/nginx/snippets/nassaji-security.conf ]] && ! grep -q "snippets/nas
   sed -i '/^\s*server_name /a\    include snippets/nassaji-security.conf;' $SITE_CONF
   grep -q "zone=ns_site" $SITE_CONF || sed -i '0,/^\s*location \/ {/s//    location \/ {\n        limit_req zone=ns_site burst=200 nodelay;/' $SITE_CONF
 fi
+# Videos for the post editor: one address takes uploads of any size, streamed to the site as they
+# arrive (not held by nginx), with up to an hour per upload.
+cat > /etc/nginx/snippets/nassaji-upload.conf <<EOF
+# deploy/install.sh: video uploads of any size (app/admin/upload/video/route.ts).
+location ^~ /admin/upload/video/ {
+    client_max_body_size 0;
+    proxy_request_buffering off;
+    client_body_timeout 300s;
+    proxy_send_timeout 3600s;
+    proxy_read_timeout 3600s;
+    proxy_pass http://127.0.0.1:$PORT;
+    proxy_http_version 1.1;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+}
+EOF
+# In every server block that passes the site on (the HTTPS one, or the plain one without a domain).
+grep -q "snippets/nassaji-upload.conf" $SITE_CONF || perl -0pi -e 's/^([ \t]*)(location \/ \{[^}]*?proxy_pass)/$1include snippets\/nassaji-upload.conf;\n$1$2/mg' $SITE_CONF
 ln -sf /etc/nginx/sites-available/nassaji /etc/nginx/sites-enabled/nassaji
 [[ -z "$DOMAIN" ]] && rm -f /etc/nginx/sites-enabled/default
 nginx -t

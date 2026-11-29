@@ -70,6 +70,52 @@ export async function saveUpload(file: File): Promise<string> {
   return `/uploads/${dir.split(path.sep).join("/")}/${name}`;
 }
 
+export const VIDEO_TYPES = [".mp4", ".webm"];
+
+/**
+ * Saves a video of any size as it arrives (never held in memory): the request body goes straight
+ * to a temporary file next to its final place, is checked to really be an MP4/WebM, then renamed.
+ */
+export async function saveVideoStream(fileName: string, body: ReadableStream<Uint8Array>): Promise<string> {
+  const ext = path.extname(fileName).toLowerCase();
+  if (!VIDEO_TYPES.includes(ext)) throw new Error("فقط ویدیوی MP4 یا WebM.");
+  const now = new Date();
+  const dir = path.join(ADMIN_SUBDIR, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, "0"));
+  const base =
+    path
+      .basename(fileName, ext)
+      .replace(/[^\p{L}\p{N}_-]+/gu, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "video";
+  const name = `${base}-${crypto.randomBytes(3).toString("hex")}${ext}`;
+  fs.mkdirSync(path.join(UPLOADS_DIR, dir), { recursive: true });
+  const final = path.join(UPLOADS_DIR, dir, name);
+  const temp = `${final}.part`;
+  const out = fs.createWriteStream(temp, { mode: 0o644 });
+  let head = Buffer.alloc(0);
+  let size = 0;
+  try {
+    const reader = body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (head.length < 12) head = Buffer.concat([head, Buffer.from(value.subarray(0, 12 - head.length))]);
+      if (head.length >= 12 && size === 0 && !looksLike(head, ext)) throw new Error("محتوای فایل با پسوندش جور نیست.");
+      size += value.length;
+      if (!out.write(value)) await new Promise<void>((r) => out.once("drain", () => r()));
+    }
+    await new Promise<void>((res, rej) => out.end((e?: Error | null) => (e ? rej(e) : res())));
+    if (size < 12 || !looksLike(head, ext)) throw new Error("فایل ویدیو خالی یا خراب است.");
+    fs.renameSync(temp, final);
+  } catch (e) {
+    // The file may still be opening: remove it only once the stream has closed.
+    if (!out.closed) await new Promise<void>((r) => out.once("close", () => r()).destroy());
+    fs.rmSync(temp, { force: true });
+    throw e;
+  }
+  return `/uploads/${dir.split(path.sep).join("/")}/${name}`;
+}
+
 /**
  * Saves an image converted to WebP (max `size` px on its longest side).
  * Falls back to the original file if the image library is unavailable.

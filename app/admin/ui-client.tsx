@@ -124,8 +124,32 @@ const TOOLS: { label: string; title: string; run: () => void }[] = [
 const MEDIA_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm";
 const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-/** Sends one picture or video to the server; returns where it was saved. */
-async function uploadMedia(file: File): Promise<{ url: string; kind: "image" | "video" }> {
+/**
+ * Sends one picture or video to the server; returns where it was saved. Videos (any size) go as
+ * the raw request body to their own address, with progress (0–100) reported along the way.
+ */
+async function uploadMedia(file: File, progress?: (pct: number) => void): Promise<{ url: string; kind: "image" | "video" }> {
+  if (/^video\//.test(file.type) || /\.(mp4|webm)$/i.test(file.name)) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/admin/upload/video/");
+      xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+      xhr.upload.onprogress = (e) => e.lengthComputable && progress?.(Math.round((e.loaded / e.total) * 100));
+      xhr.onload = () => {
+        let data: { url?: string; error?: string } = {};
+        try {
+          data = JSON.parse(xhr.responseText);
+        } catch {
+          /* not JSON: an error page */
+        }
+        if (xhr.status === 200 && data.url) resolve({ url: data.url, kind: "video" });
+        else if (xhr.status === 413) reject(new Error(`«${file.name}» برای سرور بزرگ است (تنظیم nginx؛ یک بار deploy/update.sh را اجرا کنید).`));
+        else reject(new Error(data.error || `بارگذاری «${file.name}» انجام نشد.`));
+      };
+      xhr.onerror = () => reject(new Error(`ارتباط هنگام بارگذاری «${file.name}» قطع شد.`));
+      xhr.send(file);
+    });
+  }
   const fd = new FormData();
   fd.append("file", file);
   const res = await fetch("/admin/upload/", { method: "POST", body: fd });
@@ -213,9 +237,10 @@ export function RichEditor({ name, defaultValue }: { name: string; defaultValue:
     if (!list.length) return;
     setError(null);
     for (let i = 0; i < list.length; i++) {
-      setBusy(list.length > 1 ? `در حال بارگذاری ${(i + 1).toLocaleString("fa-IR")} از ${list.length.toLocaleString("fa-IR")}…` : "در حال بارگذاری…");
+      const label = list.length > 1 ? `در حال بارگذاری ${(i + 1).toLocaleString("fa-IR")} از ${list.length.toLocaleString("fa-IR")}` : "در حال بارگذاری";
+      setBusy(`${label}…`);
       try {
-        const { url, kind } = await uploadMedia(list[i]);
+        const { url, kind } = await uploadMedia(list[i], (pct) => setBusy(`${label}… ${pct.toLocaleString("fa-IR")}٪`));
         placeMedia(
           kind === "video"
             ? `<video src="${escapeAttr(url)}" controls playsinline preload="metadata"></video>`
