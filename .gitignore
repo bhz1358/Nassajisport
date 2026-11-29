@@ -11,3 +11,6 @@ wordpress-export/
 
 # Admin panel database and uploads (back this up)
 data/
+
+# Written by `next dev`
+AGENTS.md
