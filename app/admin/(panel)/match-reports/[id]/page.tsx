@@ -14,7 +14,7 @@ import { deleteReport, dropDraft, saveReport } from "../actions";
 export const metadata: Metadata = { title: "گزارش بازی" };
 
 const lines = (ps: SheetPlayer[]) =>
-  ps.map((p) => `${p.number ?? ""} ${p.name}${p.captain ? " (c)" : ""}${p.goals ? (p.goals > 1 ? ` (${p.goals} گل)` : " (گل)") : ""}`.trim()).join("\n");
+  ps.map((p) => `${p.number ?? ""} ${p.name}${p.captain ? " (c)" : ""}${p.goals ? (p.goals > 1 ? ` (${p.goals} گل)` : " (گل)") : ""}${p.played ? " (ورود)" : ""}`.trim()).join("\n");
 const pairLines = (xs: { role: string; name: string }[]) => xs.map((x) => (x.role ? `${x.role}: ${x.name}` : x.name)).join("\n");
 const OFFICIALS = "داور وسط: \nکمک داور اول: \nکمک داور دوم: \nداور چهارم: \nناظر: \nناظر داوری: ";
 
@@ -33,7 +33,7 @@ function TeamFields({ side, sheet, label }: { side: "home" | "away"; sheet?: Tea
       <Field label="ترکیب اصلی" hint="هر بازیکن یک خط: شماره و نام، مثلاً «۲ ابوالفضل کوهی»؛ کاپیتان با (c) و گلزن با (گل) یا (۲ گل) در آخر">
         <textarea name={`${side}_starters`} rows={11} defaultValue={sheet ? lines(sheet.starters) : ""} className="a-lineup-text" />
       </Field>
-      <Field label="ذخیره‌ها">
+      <Field label="ذخیره‌ها" hint="بازیکنی که در بازی وارد زمین شد: (ورود) در آخر خطش، مثلاً «۱۰ احمدرضا محمدنژاد (ورود)». در نمرهٔ هواداران فقط ترکیب اصلی و همین‌ها هستند">
         <textarea name={`${side}_subs`} rows={8} defaultValue={sheet ? lines(sheet.subs) : ""} className="a-lineup-text" />
       </Field>
       <Field label="کادر فنی" hint="هر خط: سمت: نام، مثلاً «سرمربی: سعید دقیقی»">

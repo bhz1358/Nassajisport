@@ -12,15 +12,20 @@ import { ocrAvailable, readSheet } from "@/lib/sheet-ocr";
 import { parseLineupText } from "@/lib/squad";
 
 const fa2en = (s: string) => s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-/** One player per line: "9 جواد آقایی پور (گل)", "(2 گل)" for two, "(c)" for the captain. */
+/** A substitute who came on: "(ورود)", "(بازی کرد)" or "(تعویضی)" anywhere in the line. */
+const CAME_ON = /\((ورود|بازی\s*کرد|تعویضی|وارد\s*شد)\)/;
+/** One player per line: "9 جواد آقایی پور (گل)", "(2 گل)" for two, "(c)" for the captain, "(ورود)" for a substitute who came on. */
 const players = (text: string): SheetPlayer[] =>
   text
     .split("\n")
     .map((line) => {
       const m = fa2en(line).match(/\((\d+)?\s*گل\)/);
       const goals = m ? Number(m[1] ?? 1) : 0;
-      const [p] = parseLineupText(line.replace(/\(([\d۰-۹]+)?\s*گل\)/, "").trim());
-      return p ? { ...(p.number ? { number: p.number } : {}), name: p.name, ...(p.captain ? { captain: true } : {}), ...(goals ? { goals } : {}) } : undefined;
+      const played = CAME_ON.test(line);
+      const [p] = parseLineupText(line.replace(/\(([\d۰-۹]+)?\s*گل\)/, "").replace(CAME_ON, "").replace(/\s+/g, " ").trim());
+      return p
+        ? { ...(p.number ? { number: p.number } : {}), name: p.name, ...(p.captain ? { captain: true } : {}), ...(goals ? { goals } : {}), ...(played ? { played: true } : {}) }
+        : undefined;
     })
     .filter((p): p is SheetPlayer => !!p && !!p.name);
 

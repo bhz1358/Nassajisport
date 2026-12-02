@@ -1360,6 +1360,7 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
   .report-score .crest { width: 52px !important; height: 52px !important; }
 }
 .sheet-goals { margin-inline-start: 6px; font-size: 0.85rem; letter-spacing: 1px; }
+.sheet-in { margin-inline-start: 6px; color: #2fbf71; font-size: 0.7rem; }
 
 /* ---------- Comments ---------- */
 .comments { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--border); }

@@ -8,7 +8,15 @@ import { readStore, seedFromContent, writeStore } from "./store";
 import { canonicalTeam } from "./team-names.ts";
 import type { Fixture } from "./types";
 
-export type SheetPlayer = { number?: number; name: string; captain?: boolean; /** Goals scored in this match. */ goals?: number };
+export type SheetPlayer = {
+  number?: number;
+  name: string;
+  captain?: boolean;
+  /** Goals scored in this match. */
+  goals?: number;
+  /** A substitute who came on (only those, and the starters, can be rated by the fans). */
+  played?: boolean;
+};
 export type TeamSheet = {
   team: string;
   kit?: { shirt?: string; shorts?: string; socks?: string };

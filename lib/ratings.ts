@@ -48,9 +48,29 @@ const isClub = (t: string) => t === HOME_TEAM || t.includes("نساجی");
 const norm = (s: string) => s.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s‌]+/g, " ").trim();
 
 /**
- * Who can be rated: the lineup entered for this match (starters and substitutes) when there is
- * one, otherwise the whole squad; and the head coach. Photos come from the squad.
+ * Who can be rated: those who played — the starters of the lineup entered for this match and the
+ * substitutes marked as having come on (an unused substitute can't be rated); without a lineup
+ * the whole squad; and the head coach. Photos come from the squad.
  */
+/** The match sheet (گزارش بازی) of this fixture: Nassaji's side of it, if entered. */
+function clubSheet(f: Fixture) {
+  const key = fixtureKey(f);
+  const report = getReports().find((r) => {
+    const rf = fixtureOf(r);
+    return rf && fixtureKey(rf) === key;
+  });
+  return report && [report.home, report.away].find((t) => isClub(t.team));
+}
+
+/** Candidate ids of substitutes on the sheet who didn't come on: never rateable. */
+function benchIds(f: Fixture): Set<string> {
+  const sheet = clubSheet(f);
+  const byName = new Map(getSquad().players.map((p) => [norm(p.name), p]));
+  return new Set(
+    (sheet?.subs ?? []).filter((s) => !s.played).map((s) => byName.get(norm(s.name))?.slug ?? `n-${crypto.createHash("sha1").update(norm(s.name)).digest("hex").slice(0, 8)}`),
+  );
+}
+
 export function candidatesFor(f: Fixture): Candidate[] {
   const squad = getSquad();
   const byName = new Map(squad.players.map((p) => [norm(p.name), p]));
@@ -68,14 +88,10 @@ export function candidatesFor(f: Fixture): Candidate[] {
     list.push({ id, name: p?.name ?? name, number: number || p?.number, slug: p?.slug, photo: p?.photo, role: "player" });
   };
   // The official match sheet (گزارش بازی) comes first, then the lineup editor, then the squad.
-  const key = fixtureKey(f);
-  const report = getReports().find((r) => {
-    const rf = fixtureOf(r);
-    return rf && fixtureKey(rf) === key;
-  });
-  const sheet = report && [report.home, report.away].find((t) => isClub(t.team));
-  if (sheet && sheet.starters.length) for (const p of [...sheet.starters, ...sheet.subs]) add(p.name, p.number);
-  else if (side && side.starters.length) for (const p of [...side.starters, ...side.substitutes]) add(p.name, p.number, p.slug);
+  const sheet = clubSheet(f);
+  if (sheet && sheet.starters.length) for (const p of [...sheet.starters, ...sheet.subs.filter((s) => s.played)]) add(p.name, p.number);
+  // The lineup editor doesn't record who came on: its starters only.
+  else if (side && side.starters.length) for (const p of side.starters) add(p.name, p.number, p.slug);
   else for (const p of [...squad.players].sort((a, b) => a.number - b.number)) add(p.name, p.number, p.slug);
   const staff = squad.staff.find((s) => /سرمربی/.test(s.role));
   const coachName = sheet?.staff.find((s) => /سرمربی/.test(s.role))?.name || side?.coach || staff?.name;
@@ -113,7 +129,10 @@ export function openDuePolls(now = Date.now()): Poll[] {
     const gone = new Set(p.dropped ?? []);
     const now_ = candidatesFor(f).filter((c) => !gone.has(c.id));
     const ids = new Set(now_.map((c) => c.id));
-    const candidates = [...now_, ...p.candidates.filter((c) => rated.has(c.id) && !ids.has(c.id))];
+    // Someone already rated stays when a correction drops them, unless the sheet now says they
+    // sat on the bench the whole match.
+    const bench = benchIds(f);
+    const candidates = [...now_, ...p.candidates.filter((c) => rated.has(c.id) && !ids.has(c.id) && !bench.has(c.id))];
     if (JSON.stringify(candidates) === JSON.stringify(p.candidates)) return p;
     changed = true;
     return { ...p, candidates };
