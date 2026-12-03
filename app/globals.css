@@ -1347,11 +1347,15 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 .sheet-staff, .report-officials dl { margin: 0; display: grid; gap: 6px; }
 .sheet-staff div, .report-officials dl div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); font-size: 0.88rem; }
 .sheet-staff dt, .report-officials dt { color: var(--muted); }
+.report-commentary ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.report-commentary li { display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
+.report-commentary time { flex: none; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.report-commentary p { margin: 0; line-height: 1.8; overflow-wrap: anywhere; }
 .sheet-staff dd, .report-officials dd { margin: 0; font-weight: 700; color: var(--heading); }
 .report-officials { margin-top: 18px; }
-.report-officials h2, .report-image h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--heading); }
+.report-officials h2, .report-image h2, .report-commentary h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--heading); }
 .report-officials dl { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
-.report-image { margin-top: 18px; }
+.report-image, .report-commentary { margin-top: 18px; }
 .report-image img { width: 100%; height: auto; border-radius: 12px; }
 @media (max-width: 860px) { .report-sheets { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Crest } from "../../components";
 import { faDate, faNum, faTime, faWeekday } from "@/lib/format";
 import { fixtureOf, getReport, siteTeam } from "@/lib/match-reports";
+import { getCommentary } from "@/lib/match-commentary";
 import { TeamSheetCard } from "../ui";
 import { fixtureKey } from "@/lib/predict-score";
 import { ldJson, siteOrigin } from "@/lib/seo-site";
@@ -26,6 +27,7 @@ export default async function ReportPage({ params }: Props) {
   if (!r) notFound();
   const f = fixtureOf(r);
   const date = f?.date ?? r.date;
+  const commentary = getCommentary(f);
   const played = f && f.status !== "scheduled" && f.homeScore != null;
   const origin = await siteOrigin();
   const event = {
@@ -100,6 +102,19 @@ export default async function ReportPage({ params }: Props) {
               </div>
             ))}
           </dl>
+        </section>
+      )}
+      {commentary.length > 0 && (
+        <section className="panel report-commentary">
+          <h2>گزارش متنی</h2>
+          <ol>
+            {commentary.map((l) => (
+              <li key={l.id}>
+                <time dateTime={l.at}>{faTime(l.at)}</time>
+                <p>{l.text}</p>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
       {r.sheetImage && (

@@ -7,6 +7,7 @@ import { getLeague } from "@/lib/league";
 import { forgetReport, getReports, reportId, saveReports, type MatchReport, type SheetPlayer } from "@/lib/match-reports";
 import { fixtureKey } from "@/lib/predict-score";
 import { MAX_UPLOAD_BYTES, saveUploadAsWebp } from "@/lib/media";
+import { getCommentary, saveCommentary, type CommentaryLine } from "@/lib/match-commentary";
 import { draftFromSheet, draftTarget, saveDraft } from "@/lib/sheet-import";
 import { ocrAvailable, readSheet } from "@/lib/sheet-ocr";
 import { parseLineupText } from "@/lib/squad";
@@ -39,6 +40,34 @@ const pairs = (text: string) =>
       const m = l.match(/^([^:：]+)[:：]\s*(.+)$/);
       return m ? { role: m[1].trim(), name: m[2].trim() } : { role: "", name: l };
     });
+
+/**
+ * The commentary as edited in the form (one line each). A line whose text is unchanged keeps its
+ * time; an edited line keeps the time of the line it replaced; a new one is now. Lines that came
+ * from the channel while the form was open (not in `shownIds`) are kept.
+ */
+function commentaryFrom(saved: CommentaryLine[], shownIds: string, text: string): CommentaryLine[] {
+  const shown = new Set(shownIds.split(/\s+/).filter(Boolean));
+  const before = saved.filter((l) => shown.has(l.id));
+  const texts = text
+    .split("\n")
+    .map((t) => t.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const used = new Set<string>();
+  const now = Date.now();
+  const out = texts.map((t, i): CommentaryLine => {
+    const same = before.find((l) => l.text === t && !used.has(l.id));
+    // Edited: the line in the same place whose old text is gone.
+    const edited = before[i] && !used.has(before[i].id) && !texts.includes(before[i].text) ? before[i] : undefined;
+    const old = same ?? edited;
+    if (old) {
+      used.add(old.id);
+      return { ...old, text: t };
+    }
+    return { id: `admin:${now}-${i}`, at: new Date(now + i).toISOString(), text: t };
+  });
+  return [...out, ...saved.filter((l) => !shown.has(l.id))];
+}
 
 export async function saveReport(fd: FormData) {
   await requireAccess("squad");
@@ -87,6 +116,7 @@ export async function saveReport(fd: FormData) {
   };
   if (!existing && reports.some((r) => r.id === report.id)) redirect(withError(back, "برای این بازی گزارش ثبت شده است؛ همان را ویرایش کنید."));
   saveReports(existing ? reports.map((r) => (r.id === existing.id ? report : r)) : [report, ...reports]);
+  saveCommentary(fixtureKey(f), commentaryFrom(getCommentary(f), str(fd, "commentary_ids"), str(fd, "commentary")));
   if (str(fd, "draft_sheet")) saveDraft(null);
   redirect(`/admin/match-reports/${encodeURIComponent(report.id)}/?ok=saved`);
 }

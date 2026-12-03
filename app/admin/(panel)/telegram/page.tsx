@@ -137,7 +137,8 @@ export default async function TelegramPage({ searchParams }: { searchParams: Pro
           )}
           {s.lastSeen && !s.lastError && <p className="a-hint">{seenText(s.lastSeen.posts, s.lastSeen.withoutMark, s.lastSeen.otherChats)}</p>}
           <p className="a-hint">
-            پست‌های <b>#ترکیب</b> (عکس برگهٔ پیش از بازی) خوانده می‌شوند و پیش‌نویس گزارش بازی می‌شوند؛ روز بازی نساجی کانال هر ۵ دقیقه بررسی می‌شود.
+            پست‌های <b>#ترکیب</b> (عکس برگهٔ پیش از بازی) خوانده می‌شوند و پیش‌نویس گزارش بازی می‌شوند. پست‌های <b>#گزارش_متنی</b> روز بازی، هر کدام یک خط به «گزارش متنی» زیر گزارش همان بازی اضافه می‌کنند (ویرایش پست، خطش را هم عوض می‌کند).
+            روز بازی نساجی کانال هر چند دقیقه بررسی می‌شود.
             {s.lastSheet &&
               ` آخرین #ترکیب: ${faDate(s.lastSheet.at)} ساعت ${isoToJalaliParts(s.lastSheet.at).time} — ${s.lastSheet.error ? `خوانده نشد: ${s.lastSheet.error}` : s.lastSheet.teams}`}
             {s.lastSheet && !s.lastSheet.error && (

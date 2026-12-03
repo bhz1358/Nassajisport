@@ -8,6 +8,7 @@ import { getLeague } from "@/lib/league";
 import { fixtureOf, getReport, type SheetPlayer, type TeamSheet } from "@/lib/match-reports";
 import { fixtureKey } from "@/lib/predict-score";
 import { HOME_TEAM } from "@/lib/site";
+import { getCommentary } from "@/lib/match-commentary";
 import { getDraft } from "@/lib/sheet-import";
 import { deleteReport, dropDraft, saveReport } from "../actions";
 
@@ -70,6 +71,7 @@ export default async function ReportEditor({ params, searchParams }: { params: P
     : r;
   const current = r ? fixtureOf(r) : undefined;
   const fixtureValue = draft?.fixture ?? (current ? fixtureKey(current) : "");
+  const commentary = getCommentary(current ?? (draft?.fixture ? getLeague().fixtures.find((f) => fixtureKey(f) === draft.fixture) : undefined));
   return (
     <>
       <PageHead title={r ? `گزارش ${r.home.team} - ${r.away.team}` : "گزارش تازه"} back="/admin/match-reports/" />
@@ -130,6 +132,13 @@ export default async function ReportEditor({ params, searchParams }: { params: P
         <div className="a-card">
           <Field label="داوران و ناظران" hint="هر خط: سمت: نام">
             <textarea name="officials" rows={6} defaultValue={src?.officials?.length ? pairLines(src.officials) : OFFICIALS} />
+          </Field>
+          <Field
+            label="گزارش متنی"
+            hint="هر خط یک بند، به ترتیب زمان. از کانال تلگرام با #گزارش_متنی روز بازی خودش اضافه می‌شود؛ اینجا می‌توانید خطی را درست یا پاک کنید یا خط تازه اضافه کنید."
+          >
+            <input type="hidden" name="commentary_ids" value={commentary.map((l) => l.id).join(" ")} />
+            <textarea name="commentary" rows={Math.min(14, Math.max(3, commentary.length + 1))} defaultValue={commentary.map((l) => l.text).join("\n")} />
           </Field>
           <Field label="عکس برگهٔ گزارش (اختیاری)" hint="زیر گزارش در سایت نمایش داده می‌شود">
             <input type="file" name="sheet" accept="image/*" />

@@ -18,7 +18,7 @@ export function isForSite(text: string): boolean {
 }
 
 /** The channel's sign-off: an @id, a t.me / channel link, "join"/"عضو شوید", or only emoji. */
-function isSignOff(line: string): boolean {
+export function isSignOff(line: string): boolean {
   const l = line.replace(EMOJI, "").trim();
   if (!l) return true;
   return (

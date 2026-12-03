@@ -21,7 +21,9 @@ import { slugify } from "./slug.ts";
 import { getSquad } from "./squad";
 import { fetchRetry, networkReason } from "./net-tuning.ts";
 import { readStore, writeStore } from "./store";
-import { isForSite, paragraphsToHtml, parsePost } from "./telegram-parse.ts";
+import { isForSite, isSignOff, paragraphsToHtml, parsePost } from "./telegram-parse.ts";
+import { commentaryText, isCommentaryPost, matchAt, putLine } from "./match-commentary";
+import { fixtureKey } from "./predict-score";
 import { channelName, parseWebPage } from "./telegram-web.ts";
 import type { Post } from "./types";
 
@@ -238,6 +240,12 @@ export async function syncTelegram(): Promise<SyncResult> {
         const text = main.caption ?? main.text ?? "";
         const existing = existingId ? getAllPosts().find((p) => p.id === existingId) : undefined;
         if (isLineupPost(text)) await readLineupPost(g.messages);
+        if (isCommentaryPost(text)) {
+          // A line of the match's text commentary (an edited post updates its line).
+          const f = matchAt(main.date * 1000);
+          const line = commentaryText(text, isSignOff);
+          if (f && line) putLine(fixtureKey(f), { id: keyOf(main.chat, main.message_id), at: new Date(main.date * 1000).toISOString(), text: line });
+        }
         const src: Source = { id: main.message_id, date: main.date, text, media: (title) => saveMedia(g.messages, title) };
         if (existing && isForSite(text)) {
           const post = await buildPost(src, existing, state);
@@ -322,7 +330,7 @@ async function readLineupPost(messages: TgMessage[]) {
   }
 }
 
-/** Kick-off of a Nassaji match within 5 hours ahead or 2 hours behind: the channel is checked every 5 minutes. */
+/** Kick-off of a Nassaji match within 5 hours ahead or 2 hours behind: the channel is checked every 2 minutes (on page views; the scheduler every 5). */
 export function matchDayWindow(now = Date.now()) {
   return getLeague().fixtures.some((f) => {
     if (f.home !== HOME_TEAM && f.away !== HOME_TEAM) return false;
@@ -337,7 +345,7 @@ let running = false;
 export function maybeTelegramSync() {
   const s = telegramState();
   if (!s.enabled || !hasToken() || running) return;
-  const every = matchDayWindow() ? 5 : Math.max(5, s.every);
+  const every = matchDayWindow() ? 2 : Math.max(5, s.every);
   if (s.lastSync && Date.now() - Date.parse(s.lastSync) < every * 60_000 - 10_000) return;
   running = true;
   saveState({ lastSync: new Date().toISOString() });
