@@ -9,7 +9,11 @@
 import { getAllPosts, getCategories, normalizePath, nextPostId, savePosts } from "./content";
 import { autoCover } from "./auto-cover";
 import { getLeague } from "./league";
-import { saveNewsPhoto, saveUpload } from "./media";
+import { saveNewsPhoto, saveUpload, saveUploadAsWebp } from "./media";
+import { backupState } from "./backup";
+import { hasBaleToken, sendBale, siteUrl } from "./bale-login";
+import { draftFromSheet, draftTarget, saveDraft } from "./sheet-import";
+import { ocrAvailable, readSheet } from "./sheet-ocr";
 import { sanitizeHtml } from "./sanitize.ts";
 import { autoExcerpt, fillImageAlts, findTags, firstImage, plainText } from "./seo-auto.ts";
 import { HOME_TEAM } from "./site";
@@ -35,6 +39,9 @@ export type TelegramState = {
   lastError?: string;
   /** What the last check saw, so the admin can tell the bot is reading the channel. */
   lastSeen?: { posts: number; withoutMark: number; otherChats: string[] };
+  /** Posts with #ترکیب already read as a match sheet ("chatId:messageId" → when). */
+  sheets?: Record<string, string>;
+  lastSheet?: { at: string; teams?: string; error?: string };
   log: { at: string; postId: number; title: string; action: "created" | "updated" }[];
 };
 
@@ -94,6 +101,8 @@ type TgMessage = {
   caption?: string;
   photo?: { file_id: string; width: number; height: number; file_size?: number }[];
   video?: { file_id: string; file_size?: number; mime_type?: string };
+  /** A file; a photo sent "as file" (uncompressed) comes this way. */
+  document?: { file_id: string; file_size?: number; mime_type?: string };
   media_group_id?: string;
 };
 type TgUpdate = { update_id: number; channel_post?: TgMessage; edited_channel_post?: TgMessage };
@@ -228,6 +237,7 @@ export async function syncTelegram(): Promise<SyncResult> {
         const existingId = g.messages.map((x) => findProcessed(processed, x.chat, x.message_id)).find(Boolean);
         const text = main.caption ?? main.text ?? "";
         const existing = existingId ? getAllPosts().find((p) => p.id === existingId) : undefined;
+        if (isLineupPost(text)) await readLineupPost(g.messages);
         const src: Source = { id: main.message_id, date: main.date, text, media: (title) => saveMedia(g.messages, title) };
         if (existing && isForSite(text)) {
           const post = await buildPost(src, existing, state);
@@ -256,13 +266,79 @@ export async function syncTelegram(): Promise<SyncResult> {
   }
 }
 
+// ---------------------------------------------------------------- #ترکیب: the match sheet from the channel
+
+/** A post tagged #ترکیب (also #ترکیب_بازی…) carries the pre-match sheet photo. */
+export const isLineupPost = (text: string) => /#ترکیب/u.test(text);
+
+/** Tells the admins who receive the backup in Bale. */
+async function tellAdmins(text: string) {
+  if (!hasBaleToken()) return;
+  for (const c of backupState().chats) await sendBale(c.id, text).catch(() => undefined);
+}
+
+/**
+ * Reads the photo(s) of a #ترکیب post as the match sheet and leaves the result as the report
+ * draft (the admin checks and saves it in the panel; OCR is never published unchecked).
+ * Of several photos the one with the most players read wins.
+ */
+async function readLineupPost(messages: TgMessage[]) {
+  const s = telegramState();
+  const first = messages[0];
+  const key = `${first.chat.id}:${first.media_group_id ?? first.message_id}`;
+  if (s.sheets?.[key]) return;
+  saveState({ sheets: { ...Object.fromEntries(Object.entries(s.sheets ?? {}).slice(-50)), [key]: new Date().toISOString() } });
+  // Photos (the largest size of each), and image files sent uncompressed.
+  const files = messages.flatMap((m) =>
+    m.photo?.length
+      ? [[...m.photo].sort((a, b) => b.width * b.height - a.width * a.height)[0].file_id]
+      : m.document && /^image\//.test(m.document.mime_type ?? "") && (m.document.file_size ?? 0) <= 20 * 1024 * 1024
+        ? [m.document.file_id]
+        : [],
+  );
+  try {
+    if (!files.length) throw new Error("پست #ترکیب عکس نداشت.");
+    if (!(await ocrAvailable())) throw new Error("برنامهٔ خواندن متن (tesseract) روی سرور نصب نیست؛ deploy/update.sh را اجرا کنید.");
+    let best: { draft: ReturnType<typeof draftFromSheet>; players: number } | undefined;
+    for (const id of files) {
+      const { buffer } = await download(id);
+      const raw = await readSheet(buffer);
+      const players = raw.home.starters.length + raw.away.starters.length + raw.home.subs.length + raw.away.subs.length;
+      if (best && players <= best.players) continue;
+      const image = await saveUploadAsWebp(new File([new Uint8Array(buffer)], "match-sheet.jpg", { type: "image/jpeg" }), 2000);
+      best = { draft: draftFromSheet(raw, image), players };
+    }
+    if (!best || best.players < 6) throw new Error("در عکس برگهٔ ترکیب خوانده نشد (عکس صاف و واضح از برگهٔ رسمی لازم است).");
+    const draft = { ...best.draft, check: ["این خواندن از پست #ترکیب کانال تلگرام است", ...best.draft.check] };
+    saveDraft(draft);
+    const teams = `${draft.report.home.team} - ${draft.report.away.team}`;
+    saveState({ lastSheet: { at: new Date().toISOString(), teams } });
+    const link = `${siteUrl()}/admin/match-reports/${encodeURIComponent(draftTarget(draft))}/?draft=1`;
+    await tellAdmins(`📋 ترکیب ${teams} از کانال خوانده شد.\nبررسی و ذخیره در پنل:\n${link}`);
+  } catch (e) {
+    const error = hide((e as Error).message);
+    saveState({ lastSheet: { at: new Date().toISOString(), error } });
+    await tellAdmins(`⚠️ پست #ترکیب کانال خوانده نشد: ${error}\nعکس را در پنل ← گزارش بازی‌ها دستی بدهید.`);
+  }
+}
+
+/** Kick-off of a Nassaji match within 5 hours ahead or 2 hours behind: the channel is checked every 5 minutes. */
+export function matchDayWindow(now = Date.now()) {
+  return getLeague().fixtures.some((f) => {
+    if (f.home !== HOME_TEAM && f.away !== HOME_TEAM) return false;
+    const t = Date.parse(f.date);
+    return t - 5 * 3_600_000 <= now && now <= t + 2 * 3_600_000;
+  });
+}
+
 let running = false;
 
-/** Called on page views: checks the channel every few minutes when switched on. */
+/** Called on page views and by the scheduler: checks the channel every few minutes when switched on. */
 export function maybeTelegramSync() {
   const s = telegramState();
   if (!s.enabled || !hasToken() || running) return;
-  if (s.lastSync && Date.now() - Date.parse(s.lastSync) < Math.max(5, s.every) * 60_000) return;
+  const every = matchDayWindow() ? 5 : Math.max(5, s.every);
+  if (s.lastSync && Date.now() - Date.parse(s.lastSync) < every * 60_000 - 10_000) return;
   running = true;
   saveState({ lastSync: new Date().toISOString() });
   syncTelegram()

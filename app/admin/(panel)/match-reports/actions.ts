@@ -7,7 +7,7 @@ import { getLeague } from "@/lib/league";
 import { forgetReport, getReports, reportId, saveReports, type MatchReport, type SheetPlayer } from "@/lib/match-reports";
 import { fixtureKey } from "@/lib/predict-score";
 import { MAX_UPLOAD_BYTES, saveUploadAsWebp } from "@/lib/media";
-import { draftFromSheet, saveDraft } from "@/lib/sheet-import";
+import { draftFromSheet, draftTarget, saveDraft } from "@/lib/sheet-import";
 import { ocrAvailable, readSheet } from "@/lib/sheet-ocr";
 import { parseLineupText } from "@/lib/squad";
 
@@ -116,13 +116,7 @@ export async function readSheetUpload(fd: FormData) {
     const raw = await readSheet(Buffer.from(await upload.arrayBuffer()));
     const draft = draftFromSheet(raw, sheetImage);
     saveDraft(draft);
-    const existing = draft.fixture
-      ? getReports().find((r) => {
-          const f = getLeague().fixtures.find((x) => fixtureKey(x) === draft.fixture);
-          return f && r.round === f.round && r.date.slice(0, 10) === f.date.slice(0, 10);
-        })
-      : undefined;
-    if (existing) target = existing.id;
+    target = draftTarget(draft);
   } catch (e) {
     redirect(withError(back, `خواندن برگه نشد: ${(e as Error).message}`));
   }

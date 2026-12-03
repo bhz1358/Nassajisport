@@ -4,7 +4,7 @@ import { Flash, PageHead } from "../../ui";
 import { requireAccess } from "@/lib/auth";
 import { faDate } from "@/lib/format";
 import { getReports } from "@/lib/match-reports";
-import { getDraft } from "@/lib/sheet-import";
+import { draftTarget, getDraft } from "@/lib/sheet-import";
 import { SubmitButton } from "../../ui-client";
 import { readSheetUpload } from "./actions";
 
@@ -27,12 +27,16 @@ export default async function ReportsAdmin({ searchParams }: { searchParams: Pro
           بازی را در برنامه پیدا می‌کند و فرم گزارش را پر می‌کند؛ شما فقط نگاه می‌کنید و ذخیره می‌زنید. عکس صاف و از روبه‌رو بهتر خوانده
           می‌شود. خواندن حدود ۱۰ تا ۳۰ ثانیه طول می‌کشد.
         </p>
+        <p className="a-hint">
+          از کانال تلگرام هم می‌شود: عکس برگه را با هشتگ <b>#ترکیب</b> در کانال بگذارید. روز بازی نساجی کانال هر ۵ دقیقه بررسی
+          می‌شود (از ۵ ساعت پیش از بازی تا ۲ ساعت بعد) و خواندن آماده‌شده به ادمین‌های پشتیبان در بله خبر داده می‌شود.
+        </p>
         <input type="file" name="sheet" accept="image/*" required />
         <SubmitButton pendingText="در حال خواندن برگه…">خواندن برگه</SubmitButton>
         {draft && (
           <p className="a-hint">
             یک خواندنِ ذخیره‌نشده هست:{" "}
-            <Link href="/admin/match-reports/new/?draft=1">ادامهٔ بررسی {draft.report.home.team} - {draft.report.away.team}</Link>
+            <Link href={`/admin/match-reports/${encodeURIComponent(draftTarget(draft))}/?draft=1`}>ادامهٔ بررسی {draft.report.home.team} - {draft.report.away.team}</Link>
           </p>
         )}
       </form>

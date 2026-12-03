@@ -4,6 +4,7 @@ import { maybeNightlyBackup } from "./backup";
 import { sendFinishedStories } from "./story-send";
 import { styleSquadPhotos } from "./player-photos";
 import { runReminders } from "./reminders";
+import { maybeTelegramSync } from "./telegram-sync";
 
 const EVERY_MS = 5 * 60_000;
 
@@ -15,6 +16,8 @@ export function startScheduler() {
     await runReminders().catch((e) => console.error("reminders:", (e as Error).message));
     await maybeNightlyBackup().catch((e) => console.error("backup:", (e as Error).message));
     await sendFinishedStories().catch((e) => console.error("story:", (e as Error).message));
+    // The channel (news, and #ترکیب on match days) is read even when nobody visits the site.
+    maybeTelegramSync();
     await styleSquadPhotos().catch((e) => console.error("player photos:", (e as Error).message));
   };
   setTimeout(tick, 30_000).unref();

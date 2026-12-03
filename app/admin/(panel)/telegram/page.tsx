@@ -136,6 +136,17 @@ export default async function TelegramPage({ searchParams }: { searchParams: Pro
             </p>
           )}
           {s.lastSeen && !s.lastError && <p className="a-hint">{seenText(s.lastSeen.posts, s.lastSeen.withoutMark, s.lastSeen.otherChats)}</p>}
+          <p className="a-hint">
+            پست‌های <b>#ترکیب</b> (عکس برگهٔ پیش از بازی) خوانده می‌شوند و پیش‌نویس گزارش بازی می‌شوند؛ روز بازی نساجی کانال هر ۵ دقیقه بررسی می‌شود.
+            {s.lastSheet &&
+              ` آخرین #ترکیب: ${faDate(s.lastSheet.at)} ساعت ${isoToJalaliParts(s.lastSheet.at).time} — ${s.lastSheet.error ? `خوانده نشد: ${s.lastSheet.error}` : s.lastSheet.teams}`}
+            {s.lastSheet && !s.lastSheet.error && (
+              <>
+                {" "}
+                <Link href="/admin/match-reports/">بررسی در گزارش بازی‌ها</Link>
+              </>
+            )}
+          </p>
           <p className="a-hint">ربات فقط پست‌هایی را می‌بیند که بعد از ادمین شدنش در کانال منتشر شده‌اند.</p>
           <div className="a-row">
             <form action={testConnection}>

@@ -57,41 +57,63 @@ export type CleanPage = { png: Buffer; raw: Buffer; width: number; height: numbe
 export async function cleanPage(input: Buffer): Promise<CleanPage> {
   const base = sharp(input, { failOn: "none" }).rotate().greyscale().resize({ width: WIDTH }).normalise();
   const { data: px, info } = await base.clone().raw().toBuffer({ resolveWithObject: true });
-  const { data: bg } = await base.clone().blur(12).raw().toBuffer({ resolveWithObject: true });
   const W = info.width;
   const H = info.height;
+  // The local background: a blur of the normalised pixels (sharp would normalise after blurring,
+  // which on a clean scan stretches the blur and darkens it until thin print falls below it).
+  const bg = await sharp(px, { raw: { width: W, height: H, channels: 1 } }).blur(12).raw().toBuffer();
   const ink = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) ink[i] = px[i] < bg[i] - 20 ? 1 : 0;
 
-  const line = new Uint8Array(W * H);
-  // Horizontal runs longer than 120 px are table lines.
-  for (let y = 0; y < H; y++) {
-    let start = -1;
-    for (let x = 0; x <= W; x++) {
-      const on = x < W && ink[y * W + x];
-      if (on && start < 0) start = x;
-      if (!on && start >= 0) {
-        if (x - start >= 120) for (let k = start; k < x; k++) line[y * W + k] = 1;
-        start = -1;
-      }
-    }
-  }
-  // Vertical runs longer than 60 px; also count them per column to find the middle divider.
-  const colRun = new Float64Array(W);
-  for (let x = 0; x < W; x++) {
-    let start = -1;
-    for (let y = 0; y <= H; y++) {
-      const on = y < H && ink[y * W + x];
-      if (on && start < 0) start = y;
-      if (!on && start >= 0) {
-        if (y - start >= 60) {
-          for (let k = start; k < y; k++) line[k * W + x] = 1;
-          colRun[x] += y - start;
+  // Table lines: runs of ink at least 120 px long (horizontal) or 60 px (vertical). The joined
+  // baseline of a Persian word in large print can be that long too, so a run only counts when,
+  // with its neighbours a few pixels across (a photographed line is slightly skewed) and gaps of up
+  // to 30 px bridged, it is part of a much longer line: 360 px across, 180 px down. A table's lines
+  // run through all its cells; a word never does.
+  const runs = (along: number, across: number, at: (a: number, b: number) => number, min: number, set: (a: number, b: number) => void) => {
+    for (let b = 0; b < across; b++) {
+      let start = -1;
+      for (let a = 0; a <= along; a++) {
+        const on = a < along && at(a, b);
+        if (on && start < 0) start = a;
+        if (!on && start >= 0) {
+          if (a - start >= min) for (let k = start; k < a; k++) set(k, b);
+          start = -1;
         }
-        start = -1;
       }
     }
-  }
+  };
+  const hc = new Uint8Array(W * H);
+  const vc = new Uint8Array(W * H);
+  runs(W, H, (x, y) => ink[y * W + x], 120, (x, y) => (hc[y * W + x] = 1));
+  runs(H, W, (y, x) => ink[y * W + x], 60, (y, x) => (vc[y * W + x] = 1));
+  const line = new Uint8Array(W * H);
+  const confirm = (c: Uint8Array, along: number, across: number, idx: (a: number, b: number) => number, long: number) => {
+    for (let b = 0; b < across; b++) {
+      const near = (a: number) => {
+        for (let d = -3; d <= 3; d++) if (b + d >= 0 && b + d < across && c[idx(a, b + d)]) return true;
+        return false;
+      };
+      let start = -1;
+      let last = -1;
+      for (let a = 0; a <= along; a++) {
+        const on = a < along && near(a);
+        if (on) {
+          if (start < 0 || a - last > 30) {
+            if (start >= 0 && last - start >= long) for (let k = start; k <= last; k++) if (c[idx(k, b)]) line[idx(k, b)] = 1;
+            start = a;
+          }
+          last = a;
+        }
+      }
+      if (start >= 0 && last - start >= long) for (let k = start; k <= last; k++) if (c[idx(k, b)]) line[idx(k, b)] = 1;
+    }
+  };
+  confirm(hc, W, H, (x, y) => y * W + x, 360);
+  confirm(vc, H, W, (y, x) => y * W + x, 180);
+  // Per column, how much vertical line it holds: to find the middle divider.
+  const colRun = new Float64Array(W);
+  for (let i = 0; i < W * H; i++) if (line[i] && vc[i]) colRun[i % W]++;
   // The divider: the column (35–65 % across) with the most vertical line, smoothed over 15 px.
   let splitX = Math.round(W / 2);
   let best = -1;
@@ -108,8 +130,14 @@ export async function cleanPage(input: Buffer): Promise<CleanPage> {
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       if (!ink[i]) continue;
-      // Ink next to a line pixel is part of the line (anti-aliased edges).
-      const near = line[i] || (x > 0 && line[i - 1]) || (x < W - 1 && line[i + 1]) || (y > 0 && line[i - W]) || (y < H - 1 && line[i + W]);
+      // Ink within 2 px of a line pixel is part of the line (anti-aliased, blurred edges).
+      let near = false;
+      for (let dy = -2; dy <= 2 && !near; dy++)
+        for (let dx = -2; dx <= 2 && !near; dx++) {
+          const yy = y + dy;
+          const xx = x + dx;
+          near = yy >= 0 && yy < H && xx >= 0 && xx < W && !!line[yy * W + xx];
+        }
       if (!near) out[i] = 0;
     }
   const png = await sharp(out, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer();
@@ -332,7 +360,9 @@ function readSide(rs: Row[]): RawTeam & { headingY?: number } {
       continue;
     }
     if (state === "staff") {
-      const s = staffOf(r);
+      // The full-width reading: a staff member's name can sit in the far column that the
+      // players' (number + name) reading leaves out.
+      const s = (r.full && staffOf(r.full)) || staffOf(r);
       if (s) team.staff.push(s);
     }
   }

@@ -26,6 +26,12 @@ const STORE = "match-report-draft";
 export const getDraft = () => readStore<SheetDraft | null>(STORE, () => null);
 export const saveDraft = (d: SheetDraft | null) => writeStore(STORE, d);
 
+/** The report the draft belongs to: the saved report of that match, else "new". */
+export function draftTarget(d: SheetDraft): string {
+  const f = d.fixture ? getLeague().fixtures.find((x) => fixtureKey(x) === d.fixture) : undefined;
+  return (f && getReports().find((r) => r.round === f.round && r.date.slice(0, 10) === f.date.slice(0, 10))?.id) || "new";
+}
+
 /**
  * The team whose earlier line-ups best match these names (for when the sheet's team name and
  * week weren't read): the most names at least 0.72 alike.
