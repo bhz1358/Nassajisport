@@ -6,6 +6,7 @@ import { faDate, faNum, faTime, faWeekday } from "@/lib/format";
 import { fixtureOf, getReport, siteTeam } from "@/lib/match-reports";
 import { getCommentary } from "@/lib/match-commentary";
 import { TeamSheetCard } from "../ui";
+import { LiveRefresher } from "../../client";
 import { fixtureKey } from "@/lib/predict-score";
 import { ldJson, siteOrigin } from "@/lib/seo-site";
 
@@ -28,6 +29,10 @@ export default async function ReportPage({ params }: Props) {
   const f = fixtureOf(r);
   const date = f?.date ?? r.date;
   const commentary = getCommentary(f);
+  // From kick-off to the final whistle the page reloads its data every 5 minutes, as often as the
+  // channel is read, so new #گزارش_متنی lines appear without reloading.
+  const kickoff = Date.parse(date);
+  const inPlay = f?.status === "live" || (f?.status !== "finished" && Date.now() >= kickoff && Date.now() <= kickoff + 2.5 * 3_600_000);
   const played = f && f.status !== "scheduled" && f.homeScore != null;
   const origin = await siteOrigin();
   const event = {
@@ -104,9 +109,12 @@ export default async function ReportPage({ params }: Props) {
           </dl>
         </section>
       )}
-      {commentary.length > 0 && (
+      {inPlay && <LiveRefresher every={300} />}
+      {(commentary.length > 0 || inPlay) && (
         <section className="panel report-commentary">
           <h2>گزارش متنی</h2>
+          {inPlay && <p className="report-commentary-note"><span className="live-dot" /> بازی در جریان است؛ گزارش هر ۵ دقیقه به‌روز می‌شود.</p>}
+          {!commentary.length && <p className="report-commentary-note">هنوز خطی نوشته نشده است.</p>}
           <ol>
             {commentary.map((l) => (
               <li key={l.id}>

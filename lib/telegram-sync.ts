@@ -330,12 +330,13 @@ async function readLineupPost(messages: TgMessage[]) {
   }
 }
 
-/** Kick-off of a Nassaji match within 5 hours ahead or 2 hours behind: the channel is checked every 2 minutes (on page views; the scheduler every 5). */
+/** Kick-off of a Nassaji match within 5 hours ahead or 2 hours behind: the channel is checked every 5 minutes (by the scheduler too, so even with no visitors). */
 export function matchDayWindow(now = Date.now()) {
   return getLeague().fixtures.some((f) => {
     if (f.home !== HOME_TEAM && f.away !== HOME_TEAM) return false;
     const t = Date.parse(f.date);
-    return t - 5 * 3_600_000 <= now && now <= t + 2 * 3_600_000;
+    // A match still being played past the 2 hours (stoppages, a delayed start) keeps the window open.
+    return (t - 5 * 3_600_000 <= now && now <= t + 2 * 3_600_000) || f.status === "live";
   });
 }
 
@@ -345,7 +346,7 @@ let running = false;
 export function maybeTelegramSync() {
   const s = telegramState();
   if (!s.enabled || !hasToken() || running) return;
-  const every = matchDayWindow() ? 2 : Math.max(5, s.every);
+  const every = matchDayWindow() ? 5 : Math.max(5, s.every);
   if (s.lastSync && Date.now() - Date.parse(s.lastSync) < every * 60_000 - 10_000) return;
   running = true;
   saveState({ lastSync: new Date().toISOString() });

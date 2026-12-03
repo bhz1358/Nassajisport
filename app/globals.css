@@ -1351,6 +1351,7 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 .report-commentary li { display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
 .report-commentary time { flex: none; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .report-commentary p { margin: 0; line-height: 1.8; overflow-wrap: anywhere; }
+.report-commentary .report-commentary-note { margin: 0 0 10px; color: var(--muted); font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
 .sheet-staff dd, .report-officials dd { margin: 0; font-weight: 700; color: var(--heading); }
 .report-officials { margin-top: 18px; }
 .report-officials h2, .report-image h2, .report-commentary h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--heading); }
