@@ -92,6 +92,10 @@ chmod 700 "$BACKUP_DIR"
 # The new version is built in a separate folder next to the running site and only
 # swapped in once the build has succeeded, so a failed update never breaks the site.
 STAGE_DIR="${APP_DIR}.new"
+# One install/update at a time: a second run (e.g. started again after an SSH session dropped)
+# would wipe the folder the first one is building and then switching to.
+exec 9>/run/nassaji-install.lock
+flock -n 9 || die "Another install/update is already running. Wait for it to finish (or check: ps aux | grep -E 'install.sh|next build')."
 NEED_MB="${NEED_MB:-1500}"
 FREE_MB=$(df -Pm "$(dirname "$APP_DIR")" | awk 'NR==2 {print $4}')
 if (( FREE_MB < NEED_MB )); then
@@ -129,6 +133,9 @@ if ! sudo --preserve-env="$KEEP_ENV" -u "$APP_USER" -H bash -c "cd '$STAGE_DIR' 
   rm -rf "$STAGE_DIR"
   die "Build failed; the site keeps running the current version. If npm downloads failed (ETIMEDOUT), try again later or with NPM_REGISTRY set to a mirror."
 fi
+
+# Never switch to a folder without a complete build (the site would not start).
+[[ -f "$STAGE_DIR/.next/BUILD_ID" ]] || { rm -rf "$STAGE_DIR"; die "The build left no .next/BUILD_ID; the site keeps running the current version. Run the update again."; }
 
 say "Switching to the new version"
 rm -rf "${APP_DIR}.old"
