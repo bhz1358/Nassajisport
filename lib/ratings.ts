@@ -1,4 +1,4 @@
-// Fans rate Nassaji's players and coach (1–10) after each match: a poll opens by itself when
+// Fans rate Nassaji's players (1–10) after each match: a poll opens by itself when
 // the match is over and closes 48 hours after kick-off. After that it stays on the site to be seen
 // (each fan's own scores and the averages) but can't be changed.
 
@@ -50,7 +50,7 @@ const norm = (s: string) => s.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(
 /**
  * Who can be rated: those who played — the starters of the lineup entered for this match and the
  * substitutes marked as having come on (an unused substitute can't be rated); without a lineup
- * the whole squad; and the head coach. Photos come from the squad.
+ * the whole squad. Not the coach or other staff. Photos come from the squad.
  */
 /** The match sheet (گزارش بازی) of this fixture: Nassaji's side of it, if entered. */
 function clubSheet(f: Fixture) {
@@ -84,12 +84,7 @@ export function candidatesFor(f: Fixture): Candidate[] {
   // The lineup editor doesn't record who came on: its starters only.
   else if (side && side.starters.length) for (const p of side.starters) add(p.name, p.number, p.slug);
   else for (const p of [...squad.players].sort((a, b) => a.number - b.number)) add(p.name, p.number, p.slug);
-  const staff = squad.staff.find((s) => /سرمربی/.test(s.role));
-  const coachName = sheet?.staff.find((s) => /سرمربی/.test(s.role))?.name || side?.coach || staff?.name;
-  if (coachName) {
-    const photo = staff && norm(staff.name) === norm(coachName) ? staff.photo : undefined;
-    list.push({ id: "coach", name: coachName, photo, role: "coach" });
-  }
+  // Players only: the head coach and the rest of the staff aren't rated.
   return list;
 }
 
@@ -113,6 +108,11 @@ export function openDuePolls(now = Date.now()): Poll[] {
   let changed = fresh.length > 0;
   const votes = getVotes();
   const next = polls.map((p) => {
+    // Polls made while the head coach was rated too lose him (open or closed).
+    if (p.candidates.some((c) => c.role !== "player")) {
+      changed = true;
+      p = { ...p, candidates: p.candidates.filter((c) => c.role === "player") };
+    }
     if (!isOpenPoll(p, now)) return p;
     const f = fixtures.find((x) => fixtureKey(x) === p.key);
     if (!f) return p;
@@ -121,11 +121,11 @@ export function openDuePolls(now = Date.now()): Poll[] {
     const now_ = candidatesFor(f).filter((c) => !gone.has(c.id));
     const ids = new Set(now_.map((c) => c.id));
     // With the official sheet saved, it alone decides: the starters, the substitutes marked as
-    // having come on, and the coach (even someone already rated goes, e.g. a squad player rated
+    // having come on (even someone already rated goes, e.g. a squad player rated
     // before the sheet was in). Without it, someone already rated stays when a correction of the
     // line-up drops them.
     const sheet = clubSheet(f);
-    const candidates = sheet?.starters.length ? now_ : [...now_, ...p.candidates.filter((c) => rated.has(c.id) && !ids.has(c.id))];
+    const candidates = sheet?.starters.length ? now_ : [...now_, ...p.candidates.filter((c) => c.role === "player" && rated.has(c.id) && !ids.has(c.id))];
     if (JSON.stringify(candidates) === JSON.stringify(p.candidates)) return p;
     changed = true;
     return { ...p, candidates };
