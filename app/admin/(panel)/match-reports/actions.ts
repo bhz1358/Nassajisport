@@ -14,8 +14,11 @@ import { rereadLastLineup } from "@/lib/telegram-sync";
 import { parseLineupText } from "@/lib/squad";
 
 const fa2en = (s: string) => s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-/** A substitute who came on: "(ورود)", "(بازی کرد)" or "(تعویضی)" anywhere in the line. */
-const CAME_ON = /\((ورود|بازی\s*کرد|تعویضی|وارد\s*شد)\)/;
+/**
+ * A substitute who came on: "(ورود)", "(ورودی)", "(بازی کرد)", "(تعویضی)", "(وارد شد)" anywhere in
+ * the line, or the same word at its end without brackets ("۱۰ احمدرضا محمدنژاد ورودی").
+ */
+const CAME_ON = /[(（[]\s*(?:ورودی?|بازی\s*کرده?|تعویضی|وارد\s*شده?)\s*[)）\]]|\s(?:ورودی?|بازی\s*کرده?|تعویضی|وارد\s*شده?)\s*$/;
 /** One player per line: "9 جواد آقایی پور (گل)", "(2 گل)" for two, "(c)" for the captain, "(ورود)" for a substitute who came on. */
 const players = (text: string): SheetPlayer[] =>
   text
@@ -24,7 +27,7 @@ const players = (text: string): SheetPlayer[] =>
       const m = fa2en(line).match(/\((\d+)?\s*گل\)/);
       const goals = m ? Number(m[1] ?? 1) : 0;
       const played = CAME_ON.test(line);
-      const [p] = parseLineupText(line.replace(/\(([\d۰-۹]+)?\s*گل\)/, "").replace(CAME_ON, "").replace(/\s+/g, " ").trim());
+      const [p] = parseLineupText(line.replace(/\(([\d۰-۹]+)?\s*گل\)/, "").replace(new RegExp(CAME_ON, "g"), "").replace(/\s+/g, " ").trim());
       return p
         ? { ...(p.number ? { number: p.number } : {}), name: p.name, ...(p.captain ? { captain: true } : {}), ...(goals ? { goals } : {}), ...(played ? { played: true } : {}) }
         : undefined;

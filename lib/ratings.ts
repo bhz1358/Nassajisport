@@ -62,15 +62,6 @@ function clubSheet(f: Fixture) {
   return report && [report.home, report.away].find((t) => isClub(t.team));
 }
 
-/** Candidate ids of substitutes on the sheet who didn't come on: never rateable. */
-function benchIds(f: Fixture): Set<string> {
-  const sheet = clubSheet(f);
-  const byName = new Map(getSquad().players.map((p) => [norm(p.name), p]));
-  return new Set(
-    (sheet?.subs ?? []).filter((s) => !s.played).map((s) => byName.get(norm(s.name))?.slug ?? `n-${crypto.createHash("sha1").update(norm(s.name)).digest("hex").slice(0, 8)}`),
-  );
-}
-
 export function candidatesFor(f: Fixture): Candidate[] {
   const squad = getSquad();
   const byName = new Map(squad.players.map((p) => [norm(p.name), p]));
@@ -129,10 +120,12 @@ export function openDuePolls(now = Date.now()): Poll[] {
     const gone = new Set(p.dropped ?? []);
     const now_ = candidatesFor(f).filter((c) => !gone.has(c.id));
     const ids = new Set(now_.map((c) => c.id));
-    // Someone already rated stays when a correction drops them, unless the sheet now says they
-    // sat on the bench the whole match.
-    const bench = benchIds(f);
-    const candidates = [...now_, ...p.candidates.filter((c) => rated.has(c.id) && !ids.has(c.id) && !bench.has(c.id))];
+    // With the official sheet saved, it alone decides: the starters, the substitutes marked as
+    // having come on, and the coach (even someone already rated goes, e.g. a squad player rated
+    // before the sheet was in). Without it, someone already rated stays when a correction of the
+    // line-up drops them.
+    const sheet = clubSheet(f);
+    const candidates = sheet?.starters.length ? now_ : [...now_, ...p.candidates.filter((c) => rated.has(c.id) && !ids.has(c.id))];
     if (JSON.stringify(candidates) === JSON.stringify(p.candidates)) return p;
     changed = true;
     return { ...p, candidates };
