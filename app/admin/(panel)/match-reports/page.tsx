@@ -6,7 +6,9 @@ import { faDate } from "@/lib/format";
 import { getReports } from "@/lib/match-reports";
 import { draftTarget, getDraft } from "@/lib/sheet-import";
 import { SubmitButton } from "../../ui-client";
-import { readSheetUpload } from "./actions";
+import { readSheetUpload, rereadChannelSheet } from "./actions";
+import { isoToJalaliParts } from "@/lib/jalali";
+import { telegramState } from "@/lib/telegram-sync";
 
 export const metadata: Metadata = { title: "گزارش بازی‌ها" };
 
@@ -14,6 +16,7 @@ export default async function ReportsAdmin({ searchParams }: { searchParams: Pro
   await requireAccess("squad");
   const reports = [...getReports()].sort((a, b) => b.date.localeCompare(a.date));
   const draft = getDraft();
+  const tg = telegramState();
   return (
     <>
       <PageHead title="گزارش بازی‌ها">
@@ -41,6 +44,19 @@ export default async function ReportsAdmin({ searchParams }: { searchParams: Pro
           </p>
         )}
       </form>
+      {tg.lastSheet && (
+        <form action={rereadChannelSheet} className="a-card">
+          <p className="a-hint">
+            آخرین پست #ترکیب کانال: {faDate(tg.lastSheet.at)} ساعت {isoToJalaliParts(tg.lastSheet.at).time} —{" "}
+            {tg.lastSheet.error ? `خوانده نشد: ${tg.lastSheet.error}` : `خوانده شد (${tg.lastSheet.teams})`}
+          </p>
+          {tg.lastSheet.files?.length ? (
+            <SubmitButton className="a-btn" pendingText="در حال خواندن دوباره…">خواندن دوباره از کانال</SubmitButton>
+          ) : (
+            tg.lastSheet.error && <p className="a-hint">برای خواندن دوباره، متن همان پست را در کانال کمی ویرایش کنید (مثلاً یک فاصله اضافه کنید)؛ چند دقیقه بعد دوباره خوانده می‌شود.</p>
+          )}
+        </form>
+      )}
       <div className="a-card">
         <p className="a-hint">
           ترکیب دو تیم، ذخیره‌ها، کادر فنی و داوران هر بازی (از برگهٔ رسمی گزارش مسابقه). در سایت: <a href="/match-reports/" target="_blank">/match-reports/</a> — برای منوی سایت از بخش «منوها»

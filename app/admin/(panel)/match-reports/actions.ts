@@ -10,6 +10,7 @@ import { MAX_UPLOAD_BYTES, saveUploadAsWebp } from "@/lib/media";
 import { getCommentary, saveCommentary, type CommentaryLine } from "@/lib/match-commentary";
 import { draftFromSheet, draftTarget, saveDraft } from "@/lib/sheet-import";
 import { ocrAvailable, readSheet } from "@/lib/sheet-ocr";
+import { rereadLastLineup } from "@/lib/telegram-sync";
 import { parseLineupText } from "@/lib/squad";
 
 const fa2en = (s: string) => s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
@@ -151,6 +152,14 @@ export async function readSheetUpload(fd: FormData) {
     redirect(withError(back, `خواندن برگه نشد: ${(e as Error).message}`));
   }
   redirect(`/admin/match-reports/${encodeURIComponent(target)}/?draft=1`);
+}
+
+/** «خواندن دوباره از کانال»: the last #ترکیب post's photos, read again (after a failed try). */
+export async function rereadChannelSheet() {
+  await requireAccess("squad");
+  const r = await rereadLastLineup();
+  if (!r.ok) redirect(withError("/admin/match-reports/", `خواندن دوباره نشد: ${r.error}`));
+  redirect(`/admin/match-reports/${encodeURIComponent(r.target)}/?draft=1`);
 }
 
 export async function dropDraft() {

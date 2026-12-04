@@ -41,9 +41,13 @@ export type TelegramState = {
   lastError?: string;
   /** What the last check saw, so the admin can tell the bot is reading the channel. */
   lastSeen?: { posts: number; withoutMark: number; otherChats: string[] };
-  /** Posts with #ترکیب already read as a match sheet ("chatId:messageId" → when). */
+  /**
+   * Posts with #ترکیب tried as a match sheet ("chatId:messageId" → when). "ok:<when>" once read; a
+   * post that failed is tried again when it is edited in the channel.
+   */
   sheets?: Record<string, string>;
-  lastSheet?: { at: string; teams?: string; error?: string };
+  /** The last #ترکیب: when, the teams read or why not, and its photos (to try again from the panel). */
+  lastSheet?: { at: string; teams?: string; error?: string; files?: string[] };
   log: { at: string; postId: number; title: string; action: "created" | "updated" }[];
 };
 
@@ -294,8 +298,8 @@ async function readLineupPost(messages: TgMessage[]) {
   const s = telegramState();
   const first = messages[0];
   const key = `${first.chat.id}:${first.media_group_id ?? first.message_id}`;
-  if (s.sheets?.[key]) return;
-  saveState({ sheets: { ...Object.fromEntries(Object.entries(s.sheets ?? {}).slice(-50)), [key]: new Date().toISOString() } });
+  if (s.sheets?.[key]?.startsWith("ok:")) return;
+  // An edit of a post already tried comes again only when the earlier try failed.
   // Photos (the largest size of each), and image files sent uncompressed.
   const files = messages.flatMap((m) =>
     m.photo?.length
@@ -304,6 +308,23 @@ async function readLineupPost(messages: TgMessage[]) {
         ? [m.document.file_id]
         : [],
   );
+  const mark = (v: string) =>
+    saveState({ sheets: { ...Object.fromEntries(Object.entries(telegramState().sheets ?? {}).filter(([k]) => k !== key).slice(-50)), [key]: v } });
+  mark(new Date().toISOString());
+  const r = await readLineupFiles(files);
+  if (r.ok) mark(`ok:${new Date().toISOString()}`);
+  if (r.ok) await tellAdmins(`📋 ترکیب ${r.teams} از کانال خوانده شد.\nبررسی و ذخیره در پنل:\n${r.link}`);
+  else await tellAdmins(`⚠️ پست #ترکیب کانال خوانده نشد: ${r.error}\nبرای خواندن دوباره، متن پست را در کانال ویرایش کنید یا در پنل ← گزارش بازی‌ها «خواندن دوباره از کانال» را بزنید.`);
+}
+
+type LineupResult = { ok: true; teams: string; target: string; link: string } | { ok: false; error: string };
+
+/**
+ * Reads the sheet photos (Telegram file ids) and leaves the result as the report draft (the
+ * admin checks and saves it in the panel; OCR is never published unchecked). Of several photos
+ * the one with the most players read wins.
+ */
+async function readLineupFiles(files: string[]): Promise<LineupResult> {
   try {
     if (!files.length) throw new Error("پست #ترکیب عکس نداشت.");
     if (!(await ocrAvailable())) throw new Error("برنامهٔ خواندن متن (tesseract) روی سرور نصب نیست؛ deploy/update.sh را اجرا کنید.");
@@ -320,14 +341,23 @@ async function readLineupPost(messages: TgMessage[]) {
     const draft = { ...best.draft, check: ["این خواندن از پست #ترکیب کانال تلگرام است", ...best.draft.check] };
     saveDraft(draft);
     const teams = `${draft.report.home.team} - ${draft.report.away.team}`;
-    saveState({ lastSheet: { at: new Date().toISOString(), teams } });
-    const link = `${siteUrl()}/admin/match-reports/${encodeURIComponent(draftTarget(draft))}/?draft=1`;
-    await tellAdmins(`📋 ترکیب ${teams} از کانال خوانده شد.\nبررسی و ذخیره در پنل:\n${link}`);
+    saveState({ lastSheet: { at: new Date().toISOString(), teams, files } });
+    const target = draftTarget(draft);
+    return { ok: true, teams, target, link: `${siteUrl()}/admin/match-reports/${encodeURIComponent(target)}/?draft=1` };
   } catch (e) {
     const error = hide((e as Error).message);
-    saveState({ lastSheet: { at: new Date().toISOString(), error } });
-    await tellAdmins(`⚠️ پست #ترکیب کانال خوانده نشد: ${error}\nعکس را در پنل ← گزارش بازی‌ها دستی بدهید.`);
+    saveState({ lastSheet: { at: new Date().toISOString(), error, files } });
+    return { ok: false, error };
   }
+}
+
+/** The panel's «خواندن دوباره از کانال»: the last #ترکیب post's photos, read again. */
+export async function rereadLastLineup(): Promise<LineupResult> {
+  if (!hasToken()) return { ok: false, error: "توکن ربات تلگرام تنظیم نشده است." };
+  const files = telegramState().lastSheet?.files;
+  if (!files?.length)
+    return { ok: false, error: "عکس آخرین پست #ترکیب نگه داشته نشده (پست قبل از این به‌روزرسانی بوده). متن همان پست را در کانال کمی ویرایش کنید تا دوباره خوانده شود، یا عکس را همین‌جا بدهید." };
+  return readLineupFiles(files);
 }
 
 /** Kick-off of a Nassaji match within 5 hours ahead or 2 hours behind: the channel is checked every 5 minutes (by the scheduler too, so even with no visitors). */
