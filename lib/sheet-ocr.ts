@@ -125,10 +125,13 @@ export async function cleanPage(input: Buffer): Promise<CleanPage> {
       splitX = x;
     }
   }
+  const bgFlat = await sharp(px, { raw: { width: W, height: H, channels: 1 } }).blur(25).raw().toBuffer();
   const out = Buffer.alloc(W * H, 255);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
+      // Grey, with uneven light evened out (pixel / local background); Tesseract binarises it.
+      out[i] = Math.max(0, Math.min(255, Math.round((px[i] / Math.max(1, bgFlat[i])) * 255)));
       if (!ink[i]) continue;
       // Ink within 2 px of a line pixel is part of the line (anti-aliased, blurred edges).
       let near = false;
@@ -138,7 +141,7 @@ export async function cleanPage(input: Buffer): Promise<CleanPage> {
           const xx = x + dx;
           near = yy >= 0 && yy < H && xx >= 0 && xx < W && !!line[yy * W + xx];
         }
-      if (!near) out[i] = 0;
+      if (near) out[i] = 255;
     }
   const png = await sharp(out, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer();
   // Table row lines on each half: rows where much of that half is horizontal line.
@@ -232,7 +235,7 @@ const num = (t: string) => {
   return m ? Number(m[0]) : undefined;
 };
 
-const COLORS = ["قرمز", "سفید", "آبی", "سرمه‌ای", "سرمه ای", "مشکی", "سیاه", "زرد", "سبز", "نارنجی", "زرشکی", "طوسی", "خاکستری", "بنفش", "آسمانی", "طلایی", "صورتی", "کرم", "جگری"];
+const COLORS = ["قرمز", "سفید", "آبی", "سرمه‌ای", "سرمه ای", "مشکی", "سیاه", "زرد", "سبز", "نارنجی", "زرشکی", "طوسی", "خاکستری", "بنفش", "آسمانی", "طلایی", "صورتی", "کرم", "جگری", "فیروزه‌ای", "لاجوردی", "سورمه‌ای", "قهوه‌ای", "یشمی"];
 const colorOf = (t: string) => {
   const f = fold(tidy(t));
   if (f.length < 3) return undefined;
@@ -272,15 +275,17 @@ function playerOf(r: Row): RawPlayer | undefined {
 function staffOf(r: Row): { role: string; name: string } | undefined {
   const t = r.words.map((w) => tidy(w.text)).filter((x) => x && PERSIAN_WORD.test(x) && !isNoise(x) && !HEADER_WORDS.test(x));
   if (!t.length) return undefined;
-  // The role is printed right-most (first); two-word roles ("مدیر تیم") are tried first.
-  for (const n of [3, 2, 1]) {
-    const head = t.slice(0, n).join(" ");
-    const role = STAFF_ROLES.find((s) => fold(s) === fold(head) || (n > 1 && similarity(fold(s), fold(head)) >= 0.8));
-    if (role) {
-      const name = t.slice(n, n + 4).join(" ");
-      return name ? { role, name } : undefined;
+  // The role is printed right-most (first), sometimes after a stray mark or two read off the
+  // margin; two-word roles ("مدیر تیم") are tried first.
+  for (let at = 0; at <= Math.min(2, t.length - 1); at++)
+    for (const n of [3, 2, 1]) {
+      const head = t.slice(at, at + n).join(" ");
+      const role = STAFF_ROLES.find((s) => fold(s) === fold(head) || (n > 1 && similarity(fold(s), fold(head)) >= 0.8));
+      if (role) {
+        const name = t.slice(at + n, at + n + 4).join(" ");
+        return name ? { role, name } : undefined;
+      }
     }
-  }
   return undefined;
 }
 
@@ -338,8 +343,20 @@ function readSide(rs: Row[]): RawTeam & { headingY?: number } {
       state = "subs";
       continue;
     }
+    // The kit colours row (before any player): the colours, never a player ("۲ قرمز قرمز").
+    const rowColors = (x: Row) => x.words.map((w) => colorOf(w.text)).filter((c): c is string => !!c);
+    if ((state === "kit" || state === "starters") && !team.starters.length && !has(r, RE.kitHead)) {
+      const colors = [r.full, r].map((x) => (x ? rowColors(x) : [])).sort((a, b) => b.length - a.length)[0];
+      if (colors.length) {
+        if (!team.kit.shirt) [team.kit.shirt, team.kit.shorts, team.kit.socks] = colors;
+        state = "starters";
+        continue;
+      }
+    }
+    // A staff role ("سرمربی", "مدیر تیم") starts the staff table even when «کادر فنی» wasn't read.
+    if (state === "subs" && !playerOf(r)?.number && (staffOf(r) || (r.full && staffOf(r.full)))) state = "staff";
     if (state === "kit") {
-      const colors = r.words.map((w) => colorOf(w.text)).filter((c): c is string => !!c);
+      const colors = rowColors(r);
       if (colors.length && !has(r, RE.kitHead)) {
         [team.kit.shirt, team.kit.shorts, team.kit.socks] = colors;
         state = "starters";

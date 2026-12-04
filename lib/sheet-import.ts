@@ -7,7 +7,7 @@ import { jalaliPartsToIso } from "./jalali";
 import { getLeague } from "./league";
 import { getReports, siteTeam, type MatchReport, type SheetPlayer, type TeamSheet } from "./match-reports";
 import { fixtureKey } from "./predict-score";
-import { matchName, matchPerson, type KnownPlayer, type RawSheet, type RawTeam } from "./sheet-ocr";
+import { fold, matchName, matchPerson, similarity, type KnownPlayer, type RawSheet, type RawTeam } from "./sheet-ocr";
 import { HOME_TEAM } from "./site";
 import { getSquad } from "./squad";
 import { readStore, writeStore } from "./store";
@@ -52,21 +52,44 @@ function guessTeam(raw: RawTeam, except?: string): string | undefined {
   return best?.team;
 }
 
+/** The team name read off the sheet's heading, when it is (close to) a team of the league. */
+function headingTeam(raw: RawTeam): string | undefined {
+  const name = raw.team?.replace(/^تیم\s+/, "").trim();
+  if (!name) return undefined;
+  const league = getLeague();
+  const teams = [...new Set([HOME_TEAM, ...league.standings.map((r) => r.team), ...league.fixtures.flatMap((f) => [f.home, f.away])])];
+  const t = siteTeam(name);
+  if (teams.includes(t)) return t;
+  const best = teams.map((k) => ({ k, s: similarity(fold(k), fold(name)) })).sort((a, b) => b.s - a.s)[0];
+  return best && best.s >= 0.75 ? best.k : undefined;
+}
+
+/** The two teams: the names read off the sheet when they are league teams, else guessed from the players. */
+function sheetTeams(raw: RawSheet) {
+  const home = headingTeam(raw.home) ?? guessTeam(raw.home);
+  const away = headingTeam(raw.away) ?? guessTeam(raw.away, home);
+  return { home, away };
+}
+
 function findFixture(raw: RawSheet): Fixture | undefined {
   const club = getLeague().fixtures.filter((f) => f.home === HOME_TEAM || f.away === HOME_TEAM);
+  const { home, away } = sheetTeams(raw);
+  // Teams read off the sheet that a fixture contradicts rule it out.
+  const fits = (f: Fixture) => (!home || f.home === home) && (!away || f.away === away);
   if (raw.round) {
-    const f = club.find((x) => x.round === raw.round);
+    const f = club.find((x) => x.round === raw.round && fits(x));
     if (f) return f;
   }
   const iso = raw.date ? jalaliPartsToIso(raw.date, raw.time) : undefined;
   if (iso) {
+    // Matches can be days apart: the nearest one to the sheet's date that fits its teams.
     const t = Date.parse(iso);
-    const f = club.find((x) => Math.abs(Date.parse(x.date) - t) < 3 * 86_400_000);
+    const f = club
+      .filter((x) => Math.abs(Date.parse(x.date) - t) < 3 * 86_400_000 && fits(x))
+      .sort((a, b) => Math.abs(Date.parse(a.date) - t) - Math.abs(Date.parse(b.date) - t))[0];
     if (f) return f;
   }
-  // Neither read: the teams, from the names, and of their matches the one nearest to now.
-  const home = guessTeam(raw.home);
-  const away = guessTeam(raw.away, home);
+  // Neither read: the teams (from the heading, or the players' names), and of their matches the one nearest to now.
   if (!home || !away) return undefined;
   return getLeague()
     .fixtures.filter((f) => f.home === home && f.away === away)
@@ -130,8 +153,9 @@ export function draftFromSheet(raw: RawSheet, sheetImage?: string): SheetDraft {
   const check: string[] = [];
   const f = findFixture(raw);
   if (!f) check.push("بازی در برنامهٔ بازی‌ها پیدا نشد؛ آن را از فهرست انتخاب کنید");
-  const home = f?.home ?? guessTeam(raw.home) ?? (raw.home.team ? siteTeam(raw.home.team) : HOME_TEAM);
-  const away = f?.away ?? guessTeam(raw.away, home) ?? (raw.away.team ? siteTeam(raw.away.team) : "");
+  const guessed = f ? undefined : sheetTeams(raw);
+  const home = f?.home ?? guessed?.home ?? (raw.home.team ? siteTeam(raw.home.team) : HOME_TEAM);
+  const away = f?.away ?? guessed?.away ?? (raw.away.team ? siteTeam(raw.away.team) : "");
   const officialsKnown = getReports().flatMap((r) => r.officials.map((o) => o.name));
   const officials = raw.officials.map((o) => {
     const m = matchPerson(o.name, officialsKnown);
