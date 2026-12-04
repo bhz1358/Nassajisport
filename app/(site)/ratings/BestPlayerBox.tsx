@@ -4,13 +4,17 @@ import { faScore } from "@/lib/ratings-calc";
 import { currentPoll, isOpenPoll, latestClosedPoll, openDuePolls, photoOf, pollBest, pollVotes } from "@/lib/ratings";
 import { PlayerPhoto } from "./PlayerPhoto";
 
-/** Home page: «بازیکن برتر هفته به انتخاب هواداران», and an invitation while a poll is open. */
+/**
+ * Home page: «بازیکن برتر هفته به انتخاب هواداران». While a poll is open and has votes, its
+ * leader so far (marked as such) with an invitation to rate; otherwise the last closed poll's best.
+ */
 export function BestPlayerBox() {
   openDuePolls();
   const open = currentPoll();
   const isOpen = open && isOpenPoll(open);
-  const done = latestClosedPoll();
-  const best = done ? pollBest(done) : undefined;
+  const live = isOpen ? pollBest(open!) : undefined;
+  const done = live ? open : latestClosedPoll();
+  const best = live ?? (done ? pollBest(done) : undefined);
   if (!best && !isOpen) return null;
   return (
     <section className="panel best-player">
@@ -23,6 +27,7 @@ export function BestPlayerBox() {
           </span>
           <strong>{best.name}</strong>
           <span className="muted">
+            {live ? "پیشتاز تا این لحظه · " : ""}
             {done.round ? `هفتهٔ ${faNum(done.round)} · ` : ""}مقابل {done.opponent} · {faNum(pollVotes(done.key).length)} رأی
           </span>
         </Link>
