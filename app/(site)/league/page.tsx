@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo-site";
 import { AdSlot } from "../ad-slot";
 import { FixtureRow, MatchHero, SampleNotice, SectionHeader, StandingsTable } from "../components";
 import { faNum } from "@/lib/format";
@@ -6,11 +7,11 @@ import { WeekSchedule } from "../week-schedule";
 import { getClubMatch, getLeague } from "@/lib/league";
 import { withResultForm } from "@/lib/results-table";
 
-export const metadata: Metadata = {
-  title: "جدول لیگ برتر فوتبال ایران، نتایج و برنامهٔ بازی‌ها",
-  description: "جدول رده‌بندی لیگ برتر فوتبال ایران، نتایج زنده، برنامهٔ هفته‌های لیگ و جایگاه نساجی مازندران، به‌روز بعد از هر بازی.",
-  alternates: { canonical: "/league/" },
-};
+export function generateMetadata(): Metadata {
+  const title = "جدول لیگ برتر فوتبال ایران، نتایج و برنامهٔ بازی‌ها";
+  const description = "جدول رده‌بندی لیگ برتر فوتبال ایران، نتایج زنده، برنامهٔ هفته‌های لیگ و جایگاه نساجی مازندران، به‌روز بعد از هر بازی.";
+  return { title, description, alternates: { canonical: "/league/" }, ...shareMeta({ title, description, url: "/league/" }) };
+}
 
 export default async function LeaguePage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const league = getLeague();

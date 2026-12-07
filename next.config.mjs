@@ -25,6 +25,13 @@ const nextConfig = {
         destination: "https://:apex/:path+/",
         permanent: true,
       },
+      // Old WordPress addresses that Google (and other sites) still link to.
+      // Images: /wp-content/uploads/… is served as /uploads/… now (Google Images keeps their ranking).
+      { source: "/wp-content/uploads/:file*", destination: "/uploads/:file*", permanent: true },
+      // AMP copies of posts (…/amp/) → the post itself.
+      { source: "/:path+/amp", destination: "/:path+/", permanent: true },
+      // Feeds of a category or a post → the site's feed.
+      { source: "/:path+/feed", destination: "/feed/", permanent: true },
     ];
   },
   async headers() {

@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo-site";
 import { AdSlot } from "../ad-slot";
 import { SampleNotice, SectionHeader } from "../components";
 import { BenchList, MatchPitch, PlayerCard } from "../squad-ui";
 import { faDate, faNum } from "@/lib/format";
 import { getSquad, POSITIONS } from "@/lib/squad";
 
-export const metadata: Metadata = {
-  title: "بازیکنان و کادر فنی نساجی مازندران",
-  description: "فهرست بازیکنان تیم فوتبال نساجی مازندران با شماره و پست، ترکیب بازی و کادر فنی؛ آمار و اخبار هر بازیکن.",
-  alternates: { canonical: "/team/" },
-};
+export function generateMetadata(): Metadata {
+  const title = "بازیکنان و کادر فنی نساجی مازندران";
+  const description = "فهرست بازیکنان تیم فوتبال نساجی مازندران با شماره و پست، ترکیب بازی و کادر فنی؛ آمار و اخبار هر بازیکن.";
+  return { title, description, alternates: { canonical: "/team/" }, ...shareMeta({ title, description, url: "/team/" }) };
+}
 
 export default function TeamPage() {
   const squad = getSquad();

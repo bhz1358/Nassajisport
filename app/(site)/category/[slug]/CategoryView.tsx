@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo-site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdSlot } from "../../ad-slot";
@@ -22,7 +23,7 @@ export function categoryMetadata(slugRaw: string, n: number): Metadata {
     title,
     description: `آخرین اخبار و مطالب «${cat.name}» دربارهٔ نساجی مازندران و فوتبال ایران${n > 1 ? `، صفحهٔ ${faNum(n)}` : ""}.`,
     alternates: { canonical: href(slug, n) },
-    openGraph: { title, url: href(slug, n) },
+    ...shareMeta({ title, description: `آخرین اخبار و مطالب «${cat.name}» دربارهٔ نساجی مازندران و فوتبال ایران${n > 1 ? `، صفحهٔ ${faNum(n)}` : ""}.`, url: href(slug, n) }),
   };
 }
 

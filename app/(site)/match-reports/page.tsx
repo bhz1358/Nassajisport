@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo-site";
 import Link from "next/link";
 import { Crest } from "../components";
 import { faDate, faNum } from "@/lib/format";
 import { fixtureOf, getReports, siteTeam } from "@/lib/match-reports";
 
-export const metadata: Metadata = {
-  title: "گزارش بازی‌ها",
-  description: "ترکیب دو تیم، ذخیره‌ها، کادر فنی و داوران بازی‌های نساجی مازندران در لیگ برتر، هفته به هفته.",
-  alternates: { canonical: "/match-reports/" },
-};
+export function generateMetadata(): Metadata {
+  const title = "گزارش بازی‌ها";
+  const description = "ترکیب دو تیم، ذخیره‌ها، کادر فنی و داوران بازی‌های نساجی مازندران در لیگ برتر، هفته به هفته.";
+  return { title, description, alternates: { canonical: "/match-reports/" }, ...shareMeta({ title, description, url: "/match-reports/" }) };
+}
 
 export default function ReportsPage() {
   const reports = [...getReports()].sort((a, b) => (b.round ?? 0) - (a.round ?? 0) || b.date.localeCompare(a.date));

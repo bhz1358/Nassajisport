@@ -12,7 +12,7 @@ import { sanitizeHtml } from "@/lib/sanitize";
 import { postImage, withImageFallbacks } from "@/lib/images";
 import { seoFor } from "@/lib/seo-auto";
 import { tagSlug } from "@/lib/tags";
-import { absUrl, ldJson, organization, siteOrigin } from "@/lib/seo-site";
+import { absUrl, ldJson, organization, shareMeta, siteOrigin } from "@/lib/seo-site";
 import { getSettings, logoUrl } from "@/lib/settings";
 
 type Props = { params: Promise<{ path: string[] }>; searchParams: Promise<Record<string, string>> };
@@ -55,19 +55,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Title and description come from the post unless the editor wrote their own.
   const { title, description } = seoFor(post);
   const image = postImage(post);
+  const share = shareMeta({ type: post.type === "post" ? "article" : "website", title, description, url: post.path, image, alt: post.title });
   return {
     title,
     description,
     keywords: post.tags.length ? post.tags : undefined,
     alternates: { canonical: post.path },
+    ...share,
     openGraph: {
-      type: post.type === "post" ? "article" : "website",
-      title,
-      description,
-      ...(image ? { images: [{ url: image, alt: post.title }] } : {}),
+      ...share.openGraph,
       ...(post.type === "post" ? { publishedTime: post.date, modifiedTime: post.modified ?? post.date, authors: post.author ? [post.author] : undefined, tags: post.tags } : {}),
     },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
   };
 }
 

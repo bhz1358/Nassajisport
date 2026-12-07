@@ -8,18 +8,23 @@ import { getCommentary } from "@/lib/match-commentary";
 import { TeamSheetCard } from "../ui";
 import { LiveRefresher } from "../../client";
 import { fixtureKey } from "@/lib/predict-score";
-import { ldJson, siteOrigin } from "@/lib/seo-site";
+import { ldJson, shareMeta, siteOrigin } from "@/lib/seo-site";
 
 type Props = { params: Promise<{ id: string }> };
+
+const reportTitle = (r: NonNullable<ReturnType<typeof getReport>>) => `ترکیب ${r.home.team} و ${r.away.team}${r.round ? ` (هفتهٔ ${faNum(r.round)})` : ""}`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = getReport(decodeURIComponent((await params).id));
   if (!r) return {};
-  const title = `ترکیب ${r.home.team} و ${r.away.team}${r.round ? ` (هفتهٔ ${faNum(r.round)})` : ""}`;
+  const title = reportTitle(r);
+  const description = `ترکیب اصلی، ذخیره‌ها، کادر فنی و داوران بازی ${r.home.team} - ${r.away.team} در ${r.venue ?? "لیگ برتر"}.`;
+  const url = `/match-reports/${encodeURIComponent(r.id)}/`;
   return {
     title,
-    description: `ترکیب اصلی، ذخیره‌ها، کادر فنی و داوران بازی ${r.home.team} - ${r.away.team} در ${r.venue ?? "لیگ برتر"}.`,
-    alternates: { canonical: `/match-reports/${encodeURIComponent(r.id)}/` },
+    description,
+    alternates: { canonical: url },
+    ...shareMeta({ type: "article", title, description, url }),
   };
 }
 
@@ -53,6 +58,7 @@ export default async function ReportPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(event) }} />
       <p className="panel-link report-back"><Link href="/match-reports/">→ همهٔ گزارش‌ها</Link></p>
       <header className="panel report-head">
+        <h1 className="sr-only">{reportTitle(r)}</h1>
         <p className="report-kicker">
           {r.competition ?? "لیگ برتر"}
           {r.round ? ` · هفتهٔ ${faNum(r.round)}` : ""}

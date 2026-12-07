@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo-site";
 import { faNum } from "@/lib/format";
 import { getSettings, logoUrl } from "@/lib/settings";
 import { CONTACT_PHONE, FOUNDED } from "@/lib/site";
@@ -7,7 +8,11 @@ import { SocialIcons } from "../social";
 const YEARS = 19;
 const DESCRIPTION = `نساجی اسپرت، قدیمی‌ترین سایت فوتبال مازندران؛ ${YEARS} سال فعالیت سالم و دلسوزانه در کنار نساجی. راه‌های ارتباط با ما.`;
 
-export const metadata: Metadata = { title: "ارتباط با ما", description: DESCRIPTION, alternates: { canonical: "/contact/" } };
+export function generateMetadata(): Metadata {
+  const title = "ارتباط با ما";
+  const description = DESCRIPTION;
+  return { title, description, alternates: { canonical: "/contact/" }, ...shareMeta({ title, description, url: "/contact/" }) };
+}
 
 /** 09391241001 -> 989391241001 (international form for WhatsApp links). */
 const intl = (phone: string) => `98${phone.replace(/\D/g, "").replace(/^0/, "")}`;

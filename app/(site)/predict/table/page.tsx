@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo-site";
 import Link from "next/link";
 import { faNum } from "@/lib/format";
 import { currentFan } from "@/lib/fans";
@@ -6,7 +7,11 @@ import { getLeague } from "@/lib/league";
 import { contestWeek, seasonTable, weekTable } from "@/lib/predictions";
 import { Leaders } from "../ui";
 
-export const metadata: Metadata = { title: "جدول مسابقهٔ پیش‌بینی", description: "رتبه‌بندی هواداران در مسابقهٔ پیش‌بینی لیگ برتر نساجی اسپرت، هر هفته و کل فصل.", alternates: { canonical: "/predict/table/" } };
+export function generateMetadata(): Metadata {
+  const title = "جدول مسابقهٔ پیش‌بینی";
+  const description = "رتبه‌بندی هواداران در مسابقهٔ پیش‌بینی لیگ برتر نساجی اسپرت، هر هفته و کل فصل.";
+  return { title, description, alternates: { canonical: "/predict/table/" }, ...shareMeta({ title, description, url: "/predict/table/" }) };
+}
 
 export default async function PredictTable({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;

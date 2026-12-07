@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo-site";
 import Link from "next/link";
 import { Crest, SectionHeader } from "../components";
 import { faNum, faTime, faWeekday } from "@/lib/format";
@@ -10,11 +11,11 @@ import { contestWeek, getPredictions, seasonTable, weekFixtures, weekTable } fro
 import { submitPredictions, logoutFan } from "./actions";
 import { FanAvatar, Leaders, Notice, Rules } from "./ui";
 
-export const metadata: Metadata = {
-  title: "مسابقهٔ پیش‌بینی لیگ برتر",
-  description: "نتیجهٔ بازی‌های هر هفتهٔ لیگ برتر را پیش‌بینی کنید، امتیاز بگیرید و در جدول هواداران نساجی اسپرت بالا بروید.",
-  alternates: { canonical: "/predict/" },
-};
+export function generateMetadata(): Metadata {
+  const title = "مسابقهٔ پیش‌بینی لیگ برتر";
+  const description = "نتیجهٔ بازی‌های هر هفتهٔ لیگ برتر را پیش‌بینی کنید، امتیاز بگیرید و در جدول هواداران نساجی اسپرت بالا بروید.";
+  return { title, description, alternates: { canonical: "/predict/" }, ...shareMeta({ title, description, url: "/predict/" }) };
+}
 
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Tehran" });
 

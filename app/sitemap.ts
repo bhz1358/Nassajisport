@@ -4,6 +4,7 @@ import { postImage } from "@/lib/images";
 import { getReports } from "@/lib/match-reports";
 import { absUrl, siteOrigin } from "@/lib/seo-site";
 import { getSquad } from "@/lib/squad";
+import { storeModified } from "@/lib/store";
 import { tagPages } from "@/lib/tags";
 
 export const dynamic = "force-dynamic";
@@ -14,16 +15,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const u = (p: string) => absUrl(origin, p);
   const posts = getPublished();
   const newest = posts.reduce((m, p) => ((p.modified ?? p.date) > m ? (p.modified ?? p.date) : m), "1970-01-01");
-  const now = new Date();
+  // The real time each page's data last changed (not "now": Google stops trusting lastmod that is always new).
+  const changed = (store: string) => { const d = storeModified(store); return d ? { lastModified: d } : {}; };
 
   const fixed: MetadataRoute.Sitemap = [
     { url: u("/"), lastModified: newest, changeFrequency: "hourly", priority: 1 },
-    { url: u("/league/"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
-    { url: u("/team/"), lastModified: now, changeFrequency: "weekly", priority: 0.8 },
-    { url: u("/match-reports/"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
-    { url: u("/predict/"), lastModified: now, changeFrequency: "daily", priority: 0.7 },
-    { url: u("/predict/table/"), lastModified: now, changeFrequency: "daily", priority: 0.5 },
-    { url: u("/ratings/"), lastModified: now, changeFrequency: "weekly", priority: 0.6 },
+    { url: u("/league/"), ...changed("league"), changeFrequency: "daily", priority: 0.9 },
+    { url: u("/team/"), ...changed("squad"), changeFrequency: "weekly", priority: 0.8 },
+    { url: u("/match-reports/"), ...changed("match-reports"), changeFrequency: "weekly", priority: 0.7 },
+    { url: u("/predict/"), ...changed("predictions"), changeFrequency: "daily", priority: 0.7 },
+    { url: u("/predict/table/"), ...changed("predictions"), changeFrequency: "daily", priority: 0.5 },
+    { url: u("/ratings/"), ...changed("rating-votes"), changeFrequency: "weekly", priority: 0.6 },
     { url: u("/contact/"), changeFrequency: "yearly", priority: 0.3 },
   ];
   const categories: MetadataRoute.Sitemap = getCategories()

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo-site";
 import Link from "next/link";
 import { SectionHeader } from "../components";
 import { faDate, faNum } from "@/lib/format";
@@ -10,11 +11,11 @@ import { Notice } from "../predict/ui";
 import { PlayerPhoto } from "./PlayerPhoto";
 import { submitRatings } from "./actions";
 
-export const metadata: Metadata = {
-  title: "نمرهٔ هواداران به بازیکنان نساجی",
-  description: "بعد از هر بازی به بازیکنان و سرمربی نساجی از ۱ تا ۱۰ نمره بدهید؛ بازیکن برتر هفته به انتخاب هواداران.",
-  alternates: { canonical: "/ratings/" },
-};
+export function generateMetadata(): Metadata {
+  const title = "نمرهٔ هواداران به بازیکنان نساجی";
+  const description = "بعد از هر بازی به بازیکنان نساجی از ۱ تا ۱۰ نمره بدهید و بازیکن برتر هفته را به انتخاب هواداران مشخص کنید.";
+  return { title, description, alternates: { canonical: "/ratings/" }, ...shareMeta({ title, description, url: "/ratings/" }) };
+}
 
 const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 

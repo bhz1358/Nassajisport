@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo-site";
 import { notFound } from "next/navigation";
 import { StoryCard } from "../../components";
 import { faNum } from "@/lib/format";
@@ -13,6 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t.name,
     description: `همهٔ اخبار و مطالب دربارهٔ «${t.name}» در نساجی اسپرت (${faNum(t.posts.length)} مطلب).`,
     alternates: { canonical: `/tag/${tagSlug(t.name)}/` },
+    ...shareMeta({ title: t.name, description: `همهٔ اخبار و مطالب دربارهٔ «${t.name}» در نساجی اسپرت.`, url: `/tag/${tagSlug(t.name)}/` }),
     // A tag with a single post is thin: kept for visitors, not for search engines.
     ...(t.posts.length < 2 ? { robots: { index: false, follow: true } } : {}),
   };

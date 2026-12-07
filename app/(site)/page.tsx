@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 import { AdSlot } from "./ad-slot";
 import { FitToColumn, HeroSlider, MediaRail, type HeroSlide } from "./client";
 import { WeekSchedule } from "./week-schedule";
@@ -18,24 +19,25 @@ import {
   StoryRow,
   VideoCard,
 } from "./components";
-import { categoryName, getNews, isSampleContent } from "@/lib/content";
+import { categoryName, getNews, getPublished, isSampleContent } from "@/lib/content";
 import { getLeague, getNextClubMatch } from "@/lib/league";
 import { postImage } from "@/lib/images";
 import { getSettings, logoUrl } from "@/lib/settings";
 import { OPINION_CATEGORIES, PRESS_CATEGORY, VIDEO_CATEGORY } from "@/lib/site";
 import type { Post } from "@/lib/types";
 import type { Metadata } from "next";
-import { ldJson, organization, siteOrigin } from "@/lib/seo-site";
+import { ldJson, organization, shareMeta, siteOrigin } from "@/lib/seo-site";
 import { HOME_TEAM } from "@/lib/site";
 
 /** The home page: a title with the words people search for, and the site's canonical address. */
 export async function generateMetadata(): Promise<Metadata> {
   const s = getSettings();
   const title = `${s.title} | اخبار نساجی مازندران، نتایج و جدول لیگ برتر`;
-  const description =
-    s.description ||
+  // The site's tagline alone (a few words) is too short for Google's snippet: the default follows it.
+  const fallback =
     "آخرین اخبار باشگاه نساجی مازندران قائمشهر: نتایج زنده، جدول لیگ برتر، ترکیب و بازیکنان، گزارش بازی‌ها، مسابقهٔ پیش‌بینی و نمرهٔ هواداران.";
-  return { title: { absolute: title }, description, alternates: { canonical: "/" }, openGraph: { title, description, url: "/" } };
+  const description = !s.description ? fallback : s.description.length < 80 ? `${s.description}؛ ${fallback}` : s.description;
+  return { title: { absolute: title }, description, alternates: { canonical: "/" }, ...shareMeta({ title, description, url: "/" }) };
 }
 
 /** WebSite (with the site search box in Google), the publisher, and the club. */
@@ -62,7 +64,14 @@ async function HomeJsonLd() {
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  const week = Number((await searchParams).week) || undefined;
+  const sp = await searchParams;
+  // Old WordPress short links (/?p=123, /?page_id=123) → the post's own address.
+  const wpId = Number(sp.p || sp.page_id);
+  if (wpId) {
+    const post = getPublished().find((x) => x.id === wpId);
+    if (post) permanentRedirect(post.path);
+  }
+  const week = Number(sp.week) || undefined;
   const isSample = isSampleContent();
   const news = getNews();
   const league = getLeague();

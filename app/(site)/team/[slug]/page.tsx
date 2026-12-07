@@ -6,7 +6,7 @@ import { SampleNotice, SectionHeader, StoryCard } from "../../components";
 import { PlayerCard, PlayerPhoto } from "../../squad-ui";
 import { faDate, faNum } from "@/lib/format";
 import { ageOn, getPlayer, getSquad, newsAboutPlayer, positionLabel } from "@/lib/squad";
-import { absUrl, ldJson, siteOrigin } from "@/lib/seo-site";
+import { absUrl, ldJson, shareMeta, siteOrigin } from "@/lib/seo-site";
 import { HOME_TEAM } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -17,13 +17,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!player) return {};
   const title = `${player.name}، ${positionLabel(player.position)} نساجی مازندران`;
   const description =
-    player.bio?.slice(0, 160) ||
+    (player.bio && player.bio.length >= 60 ? player.bio.slice(0, 160) : "") ||
     `${player.name}، ${positionLabel(player.position)} شمارهٔ ${faNum(player.number)} تیم فوتبال نساجی مازندران: آمار بازی‌ها، گل‌ها و اخبار.`;
   return {
     title,
     description,
     alternates: { canonical: `/team/${player.slug}/` },
-    openGraph: { type: "profile", title, description, url: `/team/${player.slug}/`, ...(player.photo ? { images: [{ url: player.photo, alt: player.name }] } : {}) },
+    ...shareMeta({ type: "profile", title, description, url: `/team/${player.slug}/`, image: player.photo, alt: player.name }),
   };
 }
 

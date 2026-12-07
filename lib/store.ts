@@ -53,3 +53,12 @@ export function seedFromContent<T>(...candidates: string[]): T {
   }
   throw new Error(`No seed file found: ${candidates.join(", ")}`);
 }
+
+/** When data/<name>.json last changed (for sitemap lastmod); undefined before it exists. */
+export function storeModified(name: string): Date | undefined {
+  try {
+    return fs.statSync(file(name)).mtime;
+  } catch {
+    return undefined;
+  }
+}
