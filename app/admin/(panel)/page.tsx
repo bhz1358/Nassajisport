@@ -5,6 +5,7 @@ import { can, canEditPost, sectionOfPath } from "@/lib/roles";
 import { getAllPosts, getCategories, isSampleContent } from "@/lib/content";
 import { faDate, faNum } from "@/lib/format";
 import { getLeague } from "@/lib/league";
+import { getAppSummary, onlineNow } from "@/lib/app-stats";
 import { listMedia } from "@/lib/media";
 import { getSquad } from "@/lib/squad";
 
@@ -46,6 +47,8 @@ export default async function Dashboard({
       href: "/admin/categories/",
     },
     { label: "فایل رسانه", value: listMedia().length, href: "/admin/media/" },
+    { label: "دانلود اپ", value: getAppSummary().downloads.total, href: "/admin/app/" },
+    { label: "کاربر آنلاین", value: onlineNow().total, href: "/admin/app/" },
     { label: "بازیکن", value: squad.players.length, href: "/admin/squad/" },
     {
       label: "بازی ثبت‌شده",

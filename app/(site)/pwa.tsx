@@ -2,8 +2,62 @@
 
 import { useEffect, useState } from "react";
 
-/** Registers the service worker (offline pages, files from the phone) once the page has loaded. */
+/** A random id for this phone, kept on it, so installs and active phones can be counted. */
+function deviceId() {
+  try {
+    let id = localStorage.getItem("ns-device");
+    if (!id || !/^[a-f0-9]{32}$/.test(id)) {
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      id = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("ns-device", id);
+    }
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
+function report(kind: "android" | "pwa" | "web", ev: "open" | "install" | "ping") {
+  const id = deviceId();
+  if (!id) return;
+  const body = JSON.stringify({ id, kind, ev });
+  try {
+    if (navigator.sendBeacon?.("/go/app/", body)) return;
+  } catch {}
+  fetch("/go/app/", { method: "POST", body, keepalive: true }).catch(() => {});
+}
+
+/**
+ * Registers the service worker (offline pages, files from the phone) once the page has
+ * loaded, and tells the site when the app is opened or the web app installed.
+ */
 export function ServiceWorker() {
+  useEffect(() => {
+    const kind = /NassajiSportApp/.test(navigator.userAgent)
+      ? "android"
+      : matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone
+        ? "pwa"
+        : undefined;
+    // Once per app start: the session ends when the app is closed.
+    try {
+      if (kind && !sessionStorage.getItem("ns-open")) {
+        sessionStorage.setItem("ns-open", "1");
+        report(kind, "open");
+      }
+    } catch {}
+    const installed = () => report("pwa", "install");
+    window.addEventListener("appinstalled", installed);
+    // "Still here", once a minute while the page is on screen: the panel's online count.
+    const ping = () => document.visibilityState === "visible" && report(kind ?? "web", "ping");
+    ping();
+    const timer = setInterval(ping, 60_000);
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      window.removeEventListener("appinstalled", installed);
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, []);
   useEffect(() => {
     if (!("serviceWorker" in navigator) || location.hostname === "localhost") return;
     const go = () => navigator.serviceWorker.register("/sw.js").catch(() => {});

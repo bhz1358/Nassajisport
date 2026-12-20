@@ -34,6 +34,7 @@ const GROUPS: { title: string; items: { href: string; label: string }[] }[] = [
     items: [
       { href: "/admin/menus/", label: "منوها" },
       { href: "/admin/ads/", label: "تبلیغات" },
+      { href: "/admin/app/", label: "آمار اپلیکیشن" },
       { href: "/admin/appearance/", label: "ظاهر و تم رنگی" },
       { href: "/admin/settings/", label: "تنظیمات" },
       { href: "/admin/backup/", label: "پشتیبان در بله" },

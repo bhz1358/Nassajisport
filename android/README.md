@@ -18,7 +18,7 @@
 cd android
 echo "sdk.dir=/path/to/android-sdk" > local.properties
 gradle assembleRelease
-cp app/build/outputs/apk/release/app-release.apk ../public/download/nassajisport.apk
+cp app/build/outputs/apk/release/app-release.apk ../app-files/nassajisport.apk
 ```
 
 ## کلید امضا (بسیار مهم)
