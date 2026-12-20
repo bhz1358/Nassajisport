@@ -1,48 +1,22 @@
-import { countImpression, isVideoFile, pickAd, type AdSlotId } from "@/lib/ads";
-import { AdMedia } from "./ad-media";
+import { countImpression, isVideoFile, isRunning, getAds, type AdSlotId } from "@/lib/ads";
+import { AdRotator, type ShownAd } from "./ad-rotator";
 
-/** Renders one running ad for the slot, or nothing when the slot is empty. */
-export function AdSlot({
-  slot,
-  className = "",
-}: {
-  slot: AdSlotId;
-  className?: string;
-}) {
-  const ad = pickAd(slot);
-  if (!ad) return null;
-  countImpression(ad.id);
-  const video = isVideoFile(ad.image) || isVideoFile(ad.mobileImage);
-  return (
-    <aside
-      className={`pbox pbox-${slot} ${video ? "pbox-video" : ""} ${ad.mobileImage ? "pbox-mobile" : ""} ${className}`}
-      aria-label="تبلیغات"
-    >
-      {/* A phone number is dialled straight away (a redirect to tel: would leave an empty tab). */}
-      <a {...(ad.url.startsWith("tel:") ? { href: ad.url } : { href: `/go/ad/${ad.id}/`, target: "_blank" })} rel="sponsored noopener">
-        {video ? (
-          <AdMedia
-            image={ad.image}
-            mobileImage={ad.mobileImage}
-            title={ad.title}
-            eager={slot === 1}
-          />
-        ) : (
-          <picture>
-            {ad.mobileImage && (
-              <source media="(max-width: 720px)" srcSet={ad.mobileImage} />
-            )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={ad.image}
-              alt={ad.title}
-              loading={slot === 1 ? "eager" : "lazy"}
-              decoding="async"
-            />
-          </picture>
-        )}
-      </a>
-      <span className="pbox-tag">تبلیغات</span>
-    </aside>
-  );
+/**
+ * The running ads of a slot, or nothing when it is empty. With several, they take turns every
+ * 10 seconds, starting from a random one (so each gets the first look on some visits).
+ */
+export function AdSlot({ slot, className = "" }: { slot: AdSlotId; className?: string }) {
+  const running = getAds().filter((a) => a.slot === slot && isRunning(a));
+  if (!running.length) return null;
+  const start = Math.floor(Math.random() * running.length);
+  countImpression(running[start].id);
+  const ads: ShownAd[] = running.map((a) => ({
+    id: a.id,
+    title: a.title,
+    image: a.image,
+    mobileImage: a.mobileImage,
+    tel: a.url.startsWith("tel:") ? a.url : undefined,
+    video: isVideoFile(a.image) || isVideoFile(a.mobileImage),
+  }));
+  return <AdRotator ads={ads} start={start} slot={slot} className={className} />;
 }
