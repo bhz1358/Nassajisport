@@ -108,7 +108,7 @@ say "Copying the new version to $STAGE_DIR"
 rm -rf "$STAGE_DIR"
 mkdir -p "$STAGE_DIR"
 rsync -a --delete \
-  --exclude node_modules --exclude .next --exclude data --exclude .git \
+  --exclude node_modules --exclude .next --exclude data --exclude .git --exclude android \
   "$SRC_DIR/" "$STAGE_DIR/"
 chown -R "$APP_USER:$APP_USER" /opt/nassaji "$DATA_DIR"
 chmod 750 "$DATA_DIR"

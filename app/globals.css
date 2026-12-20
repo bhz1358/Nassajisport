@@ -1697,3 +1697,34 @@ button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(-
 .pager a:hover { border-color: var(--acc-600); }
 .pager-gap { padding: 0 4px; color: var(--muted); }
 .tags a:hover { border-color: var(--acc-600); color: var(--heading); }
+
+/* ---------- App page (/app/) ---------- */
+.app-page { max-width: 640px; margin: 0 auto; padding-bottom: 32px; }
+.app-hero { text-align: center; padding: 24px 0 8px; }
+.app-hero img { display: block; margin: 0 auto; filter: drop-shadow(0 8px 24px rgb(0 0 0 / 0.35)); }
+.app-hero p { color: var(--text-2); line-height: 1.9; margin: 0; }
+.app-options { display: grid; gap: 16px; margin-top: 20px; }
+.app-option h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--heading); }
+.app-option p { margin: 0 0 14px; line-height: 1.9; color: var(--text-2); }
+.app-option .btn { width: 100%; }
+.app-steps { margin: 0; padding-inline-start: 20px; line-height: 2.1; }
+.app-note { text-align: center; margin-top: 20px; line-height: 1.9; }
+.footer-app { display: inline-block; margin-top: 14px; font-weight: 700; color: var(--acc-600); text-decoration: none; }
+
+/* ---------- Older browsers (Chrome before 88, e.g. the built-in WebView of phones that never
+   update it): no aspect-ratio or inset. Boxes get their height from padding instead. ---------- */
+@supports not (aspect-ratio: 1) {
+  .thumb > img, .hero-slide, .hero-media { top: 0; right: 0; bottom: 0; left: 0; }
+  .thumb > .thumb-empty { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+  .thumb::before { content: ""; display: block; }
+  .news-card-media::before, .story-media::before, .article-image::before { padding-top: 56.25%; }
+  .lead-media::before { padding-top: 50%; }
+  .video-media::before { padding-top: 62.5%; }
+  .story-row-media::before { padding-top: 75%; }
+  .news-card.is-featured .news-card-media::before { padding-top: 0; }
+  @media (max-width: 960px) { .hero-main { height: 56vw; } }
+  @media (max-width: 720px) {
+    .hero-main { height: 85vw; }
+    .news-card.is-featured .news-card-media::before { padding-top: 62.5%; }
+  }
+}

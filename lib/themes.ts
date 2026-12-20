@@ -41,8 +41,14 @@ export function readableOn(hex: string): string {
 /** The palette as CSS custom properties; every shade is mixed from the two theme colours. */
 export function themeVars(brand: string, accent: string): Record<string, string> {
   if (!isHex(brand) || !isHex(accent)) ({ brand, accent } = DEFAULT_THEME);
-  const shade = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, #000)`;
-  const tint = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, #fff)`;
+  // Mixed here as plain hex (what color-mix(in srgb …) would give), so older phone browsers and
+  // the Android app's WebView, which don't know color-mix, still get the theme colours.
+  const mix = (c: string, pct: number, to: number) => {
+    const n = parseInt(c.slice(1).replace(/^(.)(.)(.)$/, "$1$1$2$2$3$3"), 16);
+    return `#${[16, 8, 0].map((sh) => Math.round((((n >> sh) & 255) * pct + to * (100 - pct)) / 100).toString(16).padStart(2, "0")).join("")}`;
+  };
+  const shade = (c: string, pct: number) => mix(c, pct, 0);
+  const tint = (c: string, pct: number) => mix(c, pct, 255);
   return {
     "--brand-600": brand,
     "--brand-700": shade(brand, 82),

@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: u("/predict/table/"), ...changed("predictions"), changeFrequency: "daily", priority: 0.5 },
     { url: u("/ratings/"), ...changed("rating-votes"), changeFrequency: "weekly", priority: 0.6 },
     { url: u("/contact/"), changeFrequency: "yearly", priority: 0.3 },
+    { url: u("/app/"), changeFrequency: "monthly", priority: 0.5 },
   ];
   const categories: MetadataRoute.Sitemap = getCategories()
     .map((c) => ({ c, latest: getPostsInCategory(c.slug)[0] }))

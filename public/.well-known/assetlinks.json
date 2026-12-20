@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.nassajisport.app",
+      "sha256_cert_fingerprints": ["1F:5A:85:5D:1F:D3:54:F3:7A:61:63:F2:9C:B9:21:1F:A4:C2:01:AE:A4:5A:07:39:B6:E2:13:96:28:6F:AD:6A"]
+    }
+  }
+]

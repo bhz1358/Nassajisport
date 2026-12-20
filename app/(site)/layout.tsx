@@ -11,6 +11,7 @@ import { getSettings, logoUrl } from "@/lib/settings";
 import { getMenus, isExternal } from "@/lib/menus";
 import { FOUNDED } from "@/lib/site";
 import { SocialIcons } from "./social";
+import { ServiceWorker } from "./pwa";
 import { UserButton } from "./UserButton";
 import { currentFan } from "@/lib/fans";
 
@@ -98,6 +99,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               )}
             </nav>
             <SocialIcons links={social} className="footer-social" />
+            <Link href="/app/" className="footer-app">📱 نصب اپلیکیشن نساجی اسپرت</Link>
           </div>
           <div className="footer-copy">
             <p>© {settings.title}. تمامی حقوق محفوظ است.</p>
@@ -111,6 +113,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </div>
       </footer>
       <TabBar ticketsUrl={ticketsUrl} />
+      <ServiceWorker />
       {matchTime && <LiveRefresher every={Math.max(30, liveSet.every)} />}
     </>
   );

@@ -1,0 +1,8 @@
+.gradle/
+build/
+app/build/
+local.properties
+# The signing key and its passwords never go into git (keep them safe elsewhere).
+keystore.properties
+*.jks
+*.keystore

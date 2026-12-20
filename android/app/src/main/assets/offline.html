@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; text-align: center;
+    font-family: sans-serif; color: #f3e6d0;
+    background: radial-gradient(ellipse 80% 50% at 50% 25%, #8e1b2e 0%, transparent 70%), linear-gradient(170deg, #57111e, #120507 70%); }
+  .ico { font-size: 56px; }
+  h1 { font-size: 1.3rem; margin: 18px 0 8px; color: #fff; }
+  p { margin: 0 0 22px; line-height: 1.9; opacity: .85; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 99px; padding: 12px 34px; color: #2a080e;
+    background: linear-gradient(90deg, #c9a45c, #f1dca6, #c9a45c); }
+</style>
+</head>
+<body>
+<main>
+  <div class="ico">📡</div>
+  <h1>اتصال به اینترنت برقرار نیست</h1>
+  <p>اینترنت گوشی را بررسی کنید و دوباره تلاش کنید.</p>
+  <button type="button" id="retry">تلاش دوباره</button>
+</main>
+<script>
+  document.getElementById("retry").onclick = function () { location.href = "__URL__"; };
+</script>
+</body>
+</html>
