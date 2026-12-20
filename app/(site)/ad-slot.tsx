@@ -18,7 +18,8 @@ export function AdSlot({
       className={`pbox pbox-${slot} ${video ? "pbox-video" : ""} ${ad.mobileImage ? "pbox-mobile" : ""} ${className}`}
       aria-label="تبلیغات"
     >
-      <a href={`/go/ad/${ad.id}/`} target="_blank" rel="sponsored noopener">
+      {/* A phone number is dialled straight away (a redirect to tel: would leave an empty tab). */}
+      <a {...(ad.url.startsWith("tel:") ? { href: ad.url } : { href: `/go/ad/${ad.id}/`, target: "_blank" })} rel="sponsored noopener">
         {video ? (
           <AdMedia
             image={ad.image}

@@ -102,4 +102,5 @@ export function getAdStats(): Stats {
 /** Ad files can be an image or a short MP4/WebM video. */
 export const isVideoFile = (u?: string) => !!u && /\.(mp4|webm)(\?|#|$)/i.test(u);
 
-export const safeAdUrl = (u: string) => /^https?:\/\/[^\s]+$/i.test(u);
+/** A web address, or a phone number to call (tel:09121234567) for an advertiser without a site. */
+export const safeAdUrl = (u: string) => /^https?:\/\/[^\s]+$/i.test(u) || /^tel:\+?[0-9]{6,15}$/i.test(u);

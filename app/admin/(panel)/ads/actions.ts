@@ -30,7 +30,7 @@ export async function saveAd(fd: FormData) {
   const slot = Number(str(fd, "slot")) as AdSlotId;
   if (![1, 2, 3, 4].includes(slot)) redirect(withError(BACK, "جایگاه تبلیغ را انتخاب کنید."));
   const url = str(fd, "url");
-  if (!safeAdUrl(url)) redirect(withError(BACK, "لینک تبلیغ باید کامل و با https:// باشد.") + back);
+  if (!safeAdUrl(url)) redirect(withError(BACK, "لینک تبلیغ باید کامل و با https:// باشد، یا شمارهٔ تلفن به شکل tel:09121234567.") + back);
 
   const dates: Record<"start" | "end", string | undefined> = { start: undefined, end: undefined };
   for (const k of ["start", "end"] as const) {

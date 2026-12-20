@@ -978,6 +978,9 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 .pbox-2 :is(video, .pbox-ph) { aspect-ratio: 300 / 250; }
 .pbox-3 :is(video, .pbox-ph), .pbox-3.pbox-video img { aspect-ratio: 970 / 150; }
 .pbox-4 :is(video, .pbox-ph) { aspect-ratio: 300 / 600; }
+/* A tall sidebar video is shown whole, in its own proportions (a poster with text near the edges
+   would lose it to cropping). */
+.pbox.pbox-4 video { aspect-ratio: auto; height: auto; }
 /* The tall sidebar banner stays in view while the news column scrolls. */
 .pbox-sticky { position: sticky; top: calc(var(--header-h) + 28px); }
 
@@ -1095,7 +1098,8 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
   .prose { font-size: 1.08rem; line-height: 2.1; }
   .standings .form-col { display: none; }
   .pbox-sticky { position: relative; top: auto; }
-  .pbox-4 img, .pbox-4 :is(video, .pbox-ph) { aspect-ratio: 300 / 250; }
+  .pbox-4 img, .pbox-4 .pbox-ph { aspect-ratio: 300 / 250; }
+  .pbox-4.pbox-video { max-width: 360px; margin-inline: auto; }
   :is(.pbox-1, .pbox-3).pbox-mobile :is(video, img, .pbox-ph) { aspect-ratio: 320 / 100; }
 
   .team-tabs { width: 100%; }

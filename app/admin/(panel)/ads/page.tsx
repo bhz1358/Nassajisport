@@ -38,7 +38,7 @@ function AdForm({ ad }: { ad?: Ad }) {
         <Field label="نام آگهی‌دهنده / کمپین">
           <input name="title" defaultValue={ad?.title} required />
         </Field>
-        <Field label="لینک مقصد" wide>
+        <Field label="لینک مقصد" wide hint="آدرس سایت (https://…) یا شمارهٔ تماس به شکل tel:09121234567">
           <input name="url" defaultValue={ad?.url} dir="ltr" placeholder="https://" required />
         </Field>
         <Field label="تاریخ شروع" hint="شمسی، اختیاری">
