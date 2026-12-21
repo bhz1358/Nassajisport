@@ -1728,3 +1728,32 @@ button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(-
     .news-card.is-featured .news-card-media::before { padding-top: 62.5%; }
   }
 }
+
+/* ---------- App: header download button and the install invitation ---------- */
+.icon-btn.header-app { width: auto; padding: 0 11px; gap: 6px; display: inline-flex; align-items: center; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+@media (max-width: 1180px) and (min-width: 721px) { .header-app-label { display: none; } .icon-btn.header-app { width: 38px; padding: 0; justify-content: center; } }
+/* Phones: icon only, so the header keeps its height (the invitation card says the rest). */
+@media (max-width: 720px) { .header-app-label { display: none; } .icon-btn.header-app { width: 38px; padding: 0; justify-content: center; } }
+@media (display-mode: standalone) { .header-app, .footer-app, .app-invite { display: none !important; } }
+
+.app-invite {
+  position: fixed; z-index: 60; left: 20px; bottom: 20px; width: min(380px, calc(100% - 24px));
+  display: flex; gap: 12px; align-items: flex-start; padding: 16px 16px 14px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line-gold); border-radius: var(--radius);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.45); animation: app-invite-in 0.35s var(--ease) both;
+}
+.app-invite img { flex: none; border-radius: 14px; }
+.app-invite-body { min-width: 0; flex: 1; }
+.app-invite-body strong { display: block; font-size: 0.98rem; margin-bottom: 4px; padding-inline-end: 22px; }
+.app-invite-body p { margin: 0 0 12px; font-size: 0.86rem; line-height: 1.8; color: var(--text-2); }
+.app-invite-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.app-invite-actions .btn-ghost { color: var(--text); border-color: var(--border); background: transparent; }
+.app-invite-x {
+  position: absolute; top: 6px; left: 8px; width: 32px; height: 32px; border: 0; background: none;
+  color: var(--muted); font-size: 1.5rem; line-height: 1; cursor: pointer; border-radius: 8px;
+}
+.app-invite-x:hover { color: var(--text); }
+@keyframes app-invite-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1024px) { .app-invite { left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); animation-name: app-invite-in-c; } }
+@keyframes app-invite-in-c { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translateX(-50%); } }
+@media (max-width: 720px) { .app-invite { bottom: calc(70px + env(safe-area-inset-bottom)); } }

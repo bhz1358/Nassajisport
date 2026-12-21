@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 /** A random id for this phone, kept on it, so installs and active phones can be counted. */
 function deviceId() {
@@ -150,5 +151,88 @@ export function InstallOptions({ apk }: { apk?: string }) {
         )}
       </section>
     </div>
+  );
+}
+
+const INVITE_KEY = "ns-app-invite";
+const DAY = 86_400_000;
+
+/**
+ * A card that asks visitors to install the app: a few seconds after the page opens, not
+ * on the app page, and not again for a few days once closed (a month after "install").
+ * Inside the Android app the layout does not render it; the installed web app skips it here.
+ */
+export function AppInvite({ apk }: { apk?: string }) {
+  const pathname = usePathname();
+  const device = useDevice();
+  const [show, setShow] = useState(false);
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (!device || device === "app" || device === "standalone" || pathname.startsWith("/app/")) return;
+    try {
+      if (Number(localStorage.getItem(INVITE_KEY) ?? 0) > Date.now()) return;
+    } catch {
+      return;
+    }
+    const t = setTimeout(() => setShow(true), 4000);
+    return () => clearTimeout(t);
+  }, [device, pathname]);
+  if (!show) return null;
+  const later = (days: number) => {
+    try {
+      localStorage.setItem(INVITE_KEY, String(Date.now() + days * DAY));
+    } catch {}
+  };
+  const close = () => {
+    later(3);
+    setShow(false);
+  };
+  const direct = apk && device === "android";
+  return (
+    <aside className="app-invite" role="dialog" aria-labelledby="app-invite-title">
+      <button type="button" className="app-invite-x" aria-label="بستن" onClick={close}>
+        ×
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/icons/icon-192.png" alt="" width={56} height={56} />
+      <div className="app-invite-body">
+        <strong id="app-invite-title">اپلیکیشن نساجی اسپرت</strong>
+        {started ? (
+          <p>دانلود شروع شد؛ فایل را از اعلان‌های گوشی باز کنید و «نصب» را بزنید.</p>
+        ) : (
+          <p>اپلیکیشن را نصب کنید تا از اخبار لحظه‌ای نساجی باخبر شوید.</p>
+        )}
+        <div className="app-invite-actions">
+          {started ? (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShow(false)}>
+              باشه
+            </button>
+          ) : (
+            <>
+              {direct ? (
+                <a
+                  className="btn btn-primary btn-sm"
+                  href={apk}
+                  download
+                  onClick={() => {
+                    later(30);
+                    setStarted(true);
+                  }}
+                >
+                  دانلود و نصب اپ
+                </a>
+              ) : (
+                <a className="btn btn-primary btn-sm" href="/app/" onClick={() => later(30)}>
+                  نصب اپلیکیشن
+                </a>
+              )}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
+                بعداً
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </aside>
   );
 }

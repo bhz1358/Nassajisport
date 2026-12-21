@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { HeaderAutoHide, LiveRefresher, MainNav, TabBar } from "./client";
 import { LiveButton } from "./components";
@@ -11,7 +13,8 @@ import { getSettings, logoUrl } from "@/lib/settings";
 import { getMenus, isExternal } from "@/lib/menus";
 import { FOUNDED } from "@/lib/site";
 import { SocialIcons } from "./social";
-import { ServiceWorker } from "./pwa";
+import { AppInvite, ServiceWorker } from "./pwa";
+import { APK_FILE, APK_URL } from "@/lib/app-stats";
 import { UserButton } from "./UserButton";
 import { currentFan } from "@/lib/fans";
 
@@ -31,6 +34,12 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const menus = getMenus();
   const logo = logoUrl(settings);
   const fan = await currentFan();
+  // Inside the Android app there is nothing to install; on other Android phones the
+  // header button downloads the app file at once, elsewhere it opens the app page.
+  const ua = (await headers()).get("user-agent") ?? "";
+  const inApp = ua.includes("NassajiSportApp");
+  const apk = fs.existsSync(APK_FILE) ? APK_URL : undefined;
+  const appHref = apk && /Android/i.test(ua) ? apk : "/app/";
 
   return (
     <>
@@ -60,6 +69,15 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
                 </a>
               )}
               <SocialIcons links={social} className="header-social" max={4} />
+              {!inApp && (
+                <a href={appHref} className="icon-btn header-app" aria-label="دانلود اپلیکیشن" {...(appHref === apk ? { download: "" } : {})}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                    <path d="M12 7v7m-3-3 3 3 3-3M10.5 18.5h3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="header-app-label">دانلود اپ</span>
+                </a>
+              )}
               <UserButton fan={fan ? { name: fan.name, avatar: fan.avatar } : null} />
               <Link href="/search/" className="icon-btn" aria-label="جست‌وجو">
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -114,6 +132,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       </footer>
       <TabBar ticketsUrl={ticketsUrl} />
       <ServiceWorker />
+      {!inApp && <AppInvite apk={apk} />}
       {matchTime && <LiveRefresher every={Math.max(30, liveSet.every)} />}
     </>
   );
