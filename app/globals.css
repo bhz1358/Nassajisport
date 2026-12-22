@@ -1757,3 +1757,4 @@ button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(-
 @media (max-width: 1024px) { .app-invite { left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); animation-name: app-invite-in-c; } }
 @keyframes app-invite-in-c { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translateX(-50%); } }
 @media (max-width: 720px) { .app-invite { bottom: calc(70px + env(safe-area-inset-bottom)); } }
+.join-invite-icon { flex: none; width: 56px; height: 56px; display: grid; place-items: center; font-size: 1.9rem; border-radius: 14px; background: var(--gold-grad); }

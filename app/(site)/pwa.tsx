@@ -155,6 +155,14 @@ export function InstallOptions({ apk }: { apk?: string }) {
 }
 
 const INVITE_KEY = "ns-app-invite";
+
+/** One invitation card per page: the first that asks gets the turn. */
+function takeTurn() {
+  const w = window as { __nsCard?: string };
+  if (w.__nsCard === location.pathname) return false;
+  w.__nsCard = location.pathname;
+  return true;
+}
 const DAY = 86_400_000;
 
 /**
@@ -175,7 +183,7 @@ export function AppInvite({ apk, update }: { apk?: string; update?: boolean }) {
     } catch {
       return;
     }
-    const t = setTimeout(() => setShow(true), 4000);
+    const t = setTimeout(() => takeTurn() && setShow(true), 6000);
     return () => clearTimeout(t);
   }, [device, pathname, key, update]);
   if (!show) return null;
@@ -234,6 +242,62 @@ export function AppInvite({ apk, update }: { apk?: string; update?: boolean }) {
               </button>
             </>
           )}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+const JOIN_KEY = "ns-join-invite";
+
+/**
+ * Visitors who are not members: join, and play the prediction game. Shown a few seconds
+ * after the page opens (also inside the app), not on the sign-in and game pages, and not
+ * again for 3 days once closed (a week after "join").
+ */
+export function JoinInvite() {
+  const pathname = usePathname();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (/^\/(predict|story)\//.test(pathname)) return;
+    try {
+      if (Number(localStorage.getItem(JOIN_KEY) ?? 0) > Date.now()) return;
+    } catch {
+      return;
+    }
+    const t = setTimeout(() => takeTurn() && setShow(true), 4000);
+    return () => clearTimeout(t);
+  }, [pathname]);
+  if (!show) return null;
+  const later = (days: number) => {
+    try {
+      localStorage.setItem(JOIN_KEY, String(Date.now() + days * DAY));
+    } catch {}
+  };
+  const close = () => {
+    later(3);
+    setShow(false);
+  };
+  return (
+    <aside className="app-invite join-invite" role="dialog" aria-labelledby="join-invite-title">
+      <button type="button" className="app-invite-x" aria-label="بستن" onClick={close}>
+        ×
+      </button>
+      <span className="join-invite-icon" aria-hidden>
+        🏆
+      </span>
+      <div className="app-invite-body">
+        <strong id="join-invite-title">عضو سایت شوید و پیش‌بینی کنید</strong>
+        <p>
+          در مسابقهٔ پیش‌بینی نساجی اسپرت شرکت کنید. به‌زودی این بخش جوایز نفیسی خواهد داشت و تصویر نفرات برتر در استوری اینستاگرام منتشر می‌شود.
+        </p>
+        <div className="app-invite-actions">
+          <a className="btn btn-primary btn-sm" href={`/predict/login/?next=${encodeURIComponent("/predict/")}`} onClick={() => later(7)}>
+            ثبت‌نام رایگان
+          </a>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
+            بعداً
+          </button>
         </div>
       </div>
     </aside>

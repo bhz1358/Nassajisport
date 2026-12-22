@@ -13,7 +13,7 @@ import { getSettings, logoUrl } from "@/lib/settings";
 import { getMenus, isExternal } from "@/lib/menus";
 import { FOUNDED } from "@/lib/site";
 import { SocialIcons } from "./social";
-import { AppInvite, ServiceWorker } from "./pwa";
+import { AppInvite, JoinInvite, ServiceWorker } from "./pwa";
 import { APK_FILE, APK_URL } from "@/lib/app-stats";
 import { UserButton } from "./UserButton";
 import { currentFan } from "@/lib/fans";
@@ -138,6 +138,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       </footer>
       <TabBar ticketsUrl={ticketsUrl} />
       <ServiceWorker />
+      {!fan && <JoinInvite />}
       {(!inApp || (oldApp && apk)) && <AppInvite apk={apk} update={inApp} />}
       {matchTime && <LiveRefresher every={Math.max(30, liveSet.every)} />}
     </>
