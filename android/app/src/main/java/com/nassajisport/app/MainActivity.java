@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -106,6 +107,22 @@ public class MainActivity extends Activity {
 
         if (state != null) web.restoreState(state);
         else web.loadUrl(startUrl(getIntent()));
+
+        // Notifications: ask once on Android 13+, keep the 15-minute check scheduled, and
+        // check right away (the first check only notes the newest message).
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                && !getSharedPreferences("notices", MODE_PRIVATE).getBoolean("asked", false)) {
+            getSharedPreferences("notices", MODE_PRIVATE).edit().putBoolean("asked", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3);
+        }
+        NoticeJob.schedule(this);
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            try {
+                NoticeJob.check(app);
+            } catch (Exception ignored) {
+            }
+        }).start();
     }
 
     /** The site's home, or the site link the app was opened with. */

@@ -162,32 +162,33 @@ const DAY = 86_400_000;
  * on the app page, and not again for a few days once closed (a month after "install").
  * Inside the Android app the layout does not render it; the installed web app skips it here.
  */
-export function AppInvite({ apk }: { apk?: string }) {
+export function AppInvite({ apk, update }: { apk?: string; update?: boolean }) {
   const pathname = usePathname();
   const device = useDevice();
   const [show, setShow] = useState(false);
   const [started, setStarted] = useState(false);
+  const key = update ? `${INVITE_KEY}-update` : INVITE_KEY;
   useEffect(() => {
-    if (!device || device === "app" || device === "standalone" || pathname.startsWith("/app/")) return;
+    if (!device || (!update && (device === "app" || device === "standalone" || pathname.startsWith("/app/")))) return;
     try {
-      if (Number(localStorage.getItem(INVITE_KEY) ?? 0) > Date.now()) return;
+      if (Number(localStorage.getItem(key) ?? 0) > Date.now()) return;
     } catch {
       return;
     }
     const t = setTimeout(() => setShow(true), 4000);
     return () => clearTimeout(t);
-  }, [device, pathname]);
+  }, [device, pathname, key, update]);
   if (!show) return null;
   const later = (days: number) => {
     try {
-      localStorage.setItem(INVITE_KEY, String(Date.now() + days * DAY));
+      localStorage.setItem(key, String(Date.now() + days * DAY));
     } catch {}
   };
   const close = () => {
     later(3);
     setShow(false);
   };
-  const direct = apk && device === "android";
+  const direct = apk && (update || device === "android");
   return (
     <aside className="app-invite" role="dialog" aria-labelledby="app-invite-title">
       <button type="button" className="app-invite-x" aria-label="بستن" onClick={close}>
@@ -196,9 +197,11 @@ export function AppInvite({ apk }: { apk?: string }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192.png" alt="" width={56} height={56} />
       <div className="app-invite-body">
-        <strong id="app-invite-title">اپلیکیشن نساجی اسپرت</strong>
+        <strong id="app-invite-title">{update ? "نسخهٔ جدید اپ نساجی اسپرت" : "اپلیکیشن نساجی اسپرت"}</strong>
         {started ? (
           <p>دانلود شروع شد؛ فایل را از اعلان‌های گوشی باز کنید و «نصب» را بزنید.</p>
+        ) : update ? (
+          <p>با نسخهٔ جدید، خبرهای فوری مثل شروع بلیت‌فروشی و تغییر زمان بازی را به شکل اعلان روی گوشی می‌گیرید.</p>
         ) : (
           <p>اپلیکیشن را نصب کنید تا از اخبار لحظه‌ای نساجی باخبر شوید.</p>
         )}
@@ -219,7 +222,7 @@ export function AppInvite({ apk }: { apk?: string }) {
                     setStarted(true);
                   }}
                 >
-                  دانلود و نصب اپ
+                  {update ? "دانلود نسخهٔ جدید" : "دانلود و نصب اپ"}
                 </a>
               ) : (
                 <a className="btn btn-primary btn-sm" href="/app/" onClick={() => later(30)}>
