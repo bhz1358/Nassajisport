@@ -19,7 +19,7 @@ import { UserButton } from "./UserButton";
 import { currentFan } from "@/lib/fans";
 
 /** The newest Android app version (android/app/build.gradle versionName). */
-const LATEST_APP = [1, 1];
+const LATEST_APP = [1, 2];
 
 /** The header shows just the name: «پایگاه خبری تحلیلی نساجی اسپرت» → «نساجی اسپرت» (the full title stays for Google and tabs). */
 const shortName = (title: string) => title.replace(/^\s*(پایگاه|سایت)\s+(خبری|تحلیلی|ورزشی|و|\s)+/, "").trim() || title;

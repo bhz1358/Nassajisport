@@ -15,6 +15,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.webkit.CookieManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -80,6 +81,13 @@ public class NoticeJob extends JobService {
         con.setConnectTimeout(15000);
         con.setReadTimeout(15000);
         con.setRequestProperty("User-Agent", "NassajiSportApp/" + BuildConfig.VERSION_NAME);
+        // Signed in on the site inside the app: the fan's own reminders (prediction contest).
+        try {
+            String cookie = CookieManager.getInstance().getCookie(BuildConfig.SITE);
+            if (cookie != null) con.setRequestProperty("Cookie", cookie);
+        } catch (Exception ignored) {
+            // No WebView on this phone right now: messages for everyone still come.
+        }
         if (con.getResponseCode() != 200) return;
         String body;
         try (InputStream in = con.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {

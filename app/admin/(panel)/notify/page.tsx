@@ -3,6 +3,8 @@ import { requireAccess } from "@/lib/auth";
 import { getAppSummary } from "@/lib/app-stats";
 import { faDate, faNum, faTime } from "@/lib/format";
 import { getNotices, noticeCounts } from "@/lib/notices";
+import { appRemindersOn } from "@/lib/app-reminders";
+import { tehranDay } from "@/lib/reminder-plan";
 import { Field, Flash, PageHead } from "../../ui";
 import { SubmitButton } from "../../ui-client";
 import { removeNotice, sendNotice } from "./actions";
@@ -26,6 +28,11 @@ export default async function NotifyPage({ searchParams }: { searchParams: Promi
         نمی‌گیرد. حدود {faNum(phones)} گوشی در ۳۰ روز اخیر اپ اندروید را باز کرده‌اند. کنار هر اعلان: «رسیده» یعنی چند گوشی آن را گرفته‌اند و
         نوتیفیکیشن روی آن‌ها نشان داده شده (مگر کاربر اعلان‌های اپ را خاموش کرده باشد)، و «باز شده» یعنی چند نفر روی آن زده‌اند. شمارش از این نسخه به
         بعد است و اعلان‌های قبلی صفر نشان می‌دهند.
+      </p>
+      <p className="a-hint">
+        ⏰ یادآوری مسابقهٔ پیش‌بینی هم خودکار به شکل اعلان فرستاده می‌شود: هوادار عضوی که داخل اپ (نسخهٔ ۱٫۲ به بعد) وارد حسابش شده، حدود ۲ ساعت قبل از
+        اولین بازیِ پیش‌بینی‌نشدهٔ روز یک یادآوری می‌گیرد؛ روزی یک بار، مثل یادآوری بله. امروز {faNum(appRemindersOn(tehranDay(Date.now())))} نفر این
+        یادآوری را در اپ گرفته‌اند. خاموش کردن یادآوری‌ها در بخش «مسابقهٔ پیش‌بینی» هر دو را خاموش می‌کند.
       </p>
 
       <form action={sendNotice} className="a-card">
