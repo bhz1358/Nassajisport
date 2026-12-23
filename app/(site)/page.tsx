@@ -2,7 +2,7 @@ import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import { AdSlot } from "./ad-slot";
 import { FitToColumn, HeroSlider, MediaRail, type HeroSlide } from "./client";
-import { WeekSchedule } from "./week-schedule";
+import { LiveNow, WeekSchedule } from "./week-schedule";
 import { HomeBanner } from "./HomeBanner";
 import { PredictBox } from "./predict/PredictBox";
 import { TopFans } from "./predict/TopFans";
@@ -91,7 +91,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   };
   const inCat = (...slugs: string[]) => news.filter((p) => p.categories.some((c) => slugs.includes(c)));
 
-  const heroPosts = take([...news.filter((p) => p.sticky), ...news], 5);
+  // Daily news: the newest stories in order of their date, even when the slider shows them too.
+  const notVideo = news.filter((p) => !p.categories.includes(VIDEO_CATEGORY));
+  const daily = take(notVideo, 5);
+  // More news under the cards; FitToColumn shows as many as fit beside the sidebar.
+  const dailyMore = take(notVideo, 24);
+  const heroPosts = [...news.filter((p) => p.sticky), ...news].filter((p, i, all) => all.indexOf(p) === i).slice(0, 5);
+  heroPosts.forEach((p) => used.add(p.id));
   const slides: HeroSlide[] = heroPosts.map((p) => ({
     id: p.id,
     path: p.path,
@@ -102,11 +108,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     isVideo: p.categories.includes(VIDEO_CATEGORY),
   }));
   const breaking = news.slice(0, 6);
-  // With only a handful of posts the hero uses them all; repeat rather than leave the section empty.
-  const freshDaily = take(news.filter((p) => !p.categories.includes(VIDEO_CATEGORY)), 5);
-  const daily = freshDaily.length ? freshDaily : news.slice(0, 5);
-  // More news under the cards; FitToColumn shows as many as fit beside the sidebar.
-  const dailyMore = take(news.filter((p) => !p.categories.includes(VIDEO_CATEGORY)), 24);
   const videos = take(inCat(VIDEO_CATEGORY), 8);
   const opinions = take(inCat(...OPINION_CATEGORIES), 3);
   const press = take(inCat(PRESS_CATEGORY), 2);
@@ -118,6 +119,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     <>
       <HomeJsonLd />
       <h1 className="sr-only">{getSettings().title}: اخبار نساجی مازندران، نتایج زنده و جدول لیگ برتر</h1>
+      <LiveNow fixtures={league.fixtures} />
       <HomeBanner />
       <HeroSlider slides={slides} logo={logo} />
       <BreakingBar posts={breaking} />

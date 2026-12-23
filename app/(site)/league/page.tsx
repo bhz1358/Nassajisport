@@ -3,7 +3,7 @@ import { shareMeta } from "@/lib/seo-site";
 import { AdSlot } from "../ad-slot";
 import { FixtureRow, MatchHero, SampleNotice, SectionHeader, StandingsTable } from "../components";
 import { faNum } from "@/lib/format";
-import { WeekSchedule } from "../week-schedule";
+import { LiveNow, WeekSchedule } from "../week-schedule";
 import { getClubMatch, getLeague } from "@/lib/league";
 import { withResultForm } from "@/lib/results-table";
 
@@ -23,6 +23,7 @@ export default async function LeaguePage({ searchParams }: { searchParams: Promi
 
   return (
     <>
+      <LiveNow fixtures={league.fixtures} />
       <AdSlot slot={1} className="pbox-top" />
       {league.isSample && (
         <SampleNotice>نتایج و جدول این صفحه نمونه است. بعد از انتخاب سرویس نتایج زنده، این صفحه خودکار به‌روز می‌شود.</SampleNotice>
