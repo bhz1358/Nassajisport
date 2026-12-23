@@ -52,3 +52,44 @@ export function noticesAfter(list: Notice[], after: number, now = Date.now()) {
     .map(({ id, title, body, url }) => ({ id, title, body, url }));
   return { latest, notices };
 }
+
+// How many phones got each message and how many opened it (tapped the notification).
+// Phones ask in bursts, so counts wait in memory (shared by the routes, which are
+// separate bundles of this module) and are written once every half minute.
+type Counts = Record<string, { d: number; o: number }>;
+const COUNTS = "app-notice-stats";
+type Shared = { pending: Counts; timer?: NodeJS.Timeout };
+const g = globalThis as { __nsNoticeStats?: Shared };
+const shared: Shared = (g.__nsNoticeStats ??= { pending: {} });
+
+function flushNoticeCounts() {
+  shared.timer = undefined;
+  const ids = Object.keys(shared.pending);
+  if (!ids.length) return;
+  const saved = { ...readStore<Counts>(COUNTS, () => ({})) };
+  for (const id of ids) {
+    const cur = saved[id] ?? { d: 0, o: 0 };
+    saved[id] = { d: cur.d + shared.pending[id].d, o: cur.o + shared.pending[id].o };
+    delete shared.pending[id];
+  }
+  writeStore(COUNTS, saved);
+}
+
+export function countNotice(id: number, field: "d" | "o") {
+  const p = (shared.pending[id] ??= { d: 0, o: 0 });
+  p[field]++;
+  if (!shared.timer) {
+    shared.timer = setTimeout(flushNoticeCounts, 30_000);
+    shared.timer.unref?.();
+  }
+}
+
+/** Saved counts plus those not written yet. */
+export function noticeCounts(): Counts {
+  const out = { ...readStore<Counts>(COUNTS, () => ({})) };
+  for (const [id, p] of Object.entries(shared.pending)) {
+    const cur = out[id] ?? { d: 0, o: 0 };
+    out[id] = { d: cur.d + p.d, o: cur.o + p.o };
+  }
+  return out;
+}

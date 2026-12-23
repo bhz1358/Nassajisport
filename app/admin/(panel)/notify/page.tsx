@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireAccess } from "@/lib/auth";
 import { getAppSummary } from "@/lib/app-stats";
 import { faDate, faNum, faTime } from "@/lib/format";
-import { getNotices } from "@/lib/notices";
+import { getNotices, noticeCounts } from "@/lib/notices";
 import { Field, Flash, PageHead } from "../../ui";
 import { SubmitButton } from "../../ui-client";
 import { removeNotice, sendNotice } from "./actions";
@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function NotifyPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireAccess("publish");
   const notices = getNotices();
+  const counts = noticeCounts();
   const phones = getAppSummary().active.month.android;
   return (
     <>
@@ -22,7 +23,9 @@ export default async function NotifyPage({ searchParams }: { searchParams: Promi
         پیام کوتاهی که روی گوشی کاربران اپ اندروید نساجی اسپرت به شکل نوتیفیکیشن نشان داده می‌شود؛ مثل شروع بلیت‌فروشی یا تغییر زمان بازی. گوشی‌ها
         هر حدود ۱۵ دقیقه یک بار پیام تازه را می‌گیرند (گاهی، وقتی گوشی در حالت صرفه‌جویی باتری است، کمی دیرتر). فقط اپ نسخهٔ ۱٫۱ به بعد اعلان می‌گیرد؛
         کاربرانی که نسخهٔ قدیمی دارند داخل اپ پیغام به‌روزرسانی می‌بینند. گوشی‌ای که بیش از دو روز خاموش یا بی‌اینترنت بوده، پیام‌های قدیمی‌تر را
-        نمی‌گیرد. حدود {faNum(phones)} گوشی در ۳۰ روز اخیر اپ اندروید را باز کرده‌اند.
+        نمی‌گیرد. حدود {faNum(phones)} گوشی در ۳۰ روز اخیر اپ اندروید را باز کرده‌اند. کنار هر اعلان: «رسیده» یعنی چند گوشی آن را گرفته‌اند و
+        نوتیفیکیشن روی آن‌ها نشان داده شده (مگر کاربر اعلان‌های اپ را خاموش کرده باشد)، و «باز شده» یعنی چند نفر روی آن زده‌اند. شمارش از این نسخه به
+        بعد است و اعلان‌های قبلی صفر نشان می‌دهند.
       </p>
 
       <form action={sendNotice} className="a-card">
@@ -55,6 +58,15 @@ export default async function NotifyPage({ searchParams }: { searchParams: Promi
                         {n.url}
                       </div>
                     )}
+                  </td>
+                  <td className="a-notice-stats">
+                    <span>
+                      📲 رسیده به <b>{faNum(counts[n.id]?.d ?? 0)}</b> گوشی
+                    </span>
+                    <span>
+                      👆 باز شده: <b>{faNum(counts[n.id]?.o ?? 0)}</b>
+                      {(counts[n.id]?.d ?? 0) > 0 && ` (٪${faNum(Math.round(((counts[n.id]?.o ?? 0) / counts[n.id]!.d) * 100))})`}
+                    </span>
                   </td>
                   <td className="muted">
                     {faDate(n.at)} {faTime(n.at)}
