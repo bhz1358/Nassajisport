@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Field, Flash, PageHead } from "../../ui";
 import { ImageField, SubmitButton } from "../../ui-client";
+import { cleanDoor, getDoor, saveDoor, suggestDoor } from "@/lib/admin-door";
 import { requireAccess } from "@/lib/auth";
+import { siteUrl } from "@/lib/bale-login";
 import { file, str, withError } from "@/lib/form";
 import { saveUploadAsWebp } from "@/lib/media";
 import { bannerUrl, DEFAULT_BANNER, DEFAULT_LOGO, getSettings, logoUrl, saveSettings } from "@/lib/settings";
@@ -58,6 +60,56 @@ async function save(fd: FormData) {
   redirect("/admin/settings/?ok=saved");
 }
 
+async function changeDoor(fd: FormData) {
+  "use server";
+  await requireAccess("settings");
+  if (fd.get("do") === "off") saveDoor(undefined);
+  else {
+    const r = cleanDoor(str(fd, "door"));
+    if ("error" in r) redirect(withError("/admin/settings/", r.error));
+    saveDoor(r.name);
+  }
+  redirect(`/admin/settings/?ok=${encodeURIComponent("آدرس ورود پنل عوض شد؛ آدرس تازه را در کادر «آدرس ورود به پنل» ببینید و ذخیره کنید.")}`);
+}
+
+/** Moves the panel's sign-in page away from /admin/ (lib/admin-door.ts). */
+function DoorCard() {
+  const door = getDoor();
+  const base = `${siteUrl()}/panel/`;
+  // The panel's font draws 27 as ۲۷; an address must show its real letters.
+  const mono = { fontFamily: "ui-monospace, Consolas, monospace" };
+  return (
+    <form action={changeDoor} className="a-card a-form-narrow" id="door">
+      <strong>آدرس ورود به پنل</strong>
+      {door ? (
+        <p className="a-hint">
+          ✅ ورود پنل فقط از این آدرس است: <a href={`${base}${door}/`} dir="ltr" style={mono}>{`${base}${door}/`}</a>
+          <br />
+          آن را در مرورگر خود ذخیره (Bookmark) کنید و فقط به همکاران پنل بدهید. آدرس /admin/ برای کسی که وارد نشده «صفحه پیدا نشد» نشان می‌دهد.
+        </p>
+      ) : (
+        <p className="a-hint">
+          الان ورود پنل در آدرس معمول /admin/ است. یک نام انتخاب کنید (یا همین پیشنهاد را نگه دارید) و ذخیره کنید؛ از آن به بعد ورود فقط از آدرس تازه ممکن است و /admin/
+          برای کسی که وارد نشده «صفحه پیدا نشد» نشان می‌دهد.
+        </p>
+      )}
+      <Field label="نام آدرس" hint={`آدرس کامل: ${base}نام/ — ۶ تا ۴۰ حرف انگلیسی، عدد یا خط تیره`}>
+        <input name="door" defaultValue={door ?? suggestDoor()} dir="ltr" style={mono} maxLength={100} autoComplete="off" />
+      </Field>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+        <SubmitButton name="do" value="save" confirm="آدرس ورود پنل عوض شود؟ آدرس قبلی دیگر کار نمی‌کند.">
+          ذخیرهٔ آدرس ورود
+        </SubmitButton>
+        {door && (
+          <SubmitButton name="do" value="off" className="a-btn" confirm="ورود پنل به آدرس معمول /admin/ برگردد؟">
+            برگشت به /admin/
+          </SubmitButton>
+        )}
+      </div>
+    </form>
+  );
+}
+
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireAccess("settings");
   const s = getSettings();
@@ -99,6 +151,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </fieldset>
         <SubmitButton>ذخیره</SubmitButton>
       </form>
+      <DoorCard />
     </>
   );
 }

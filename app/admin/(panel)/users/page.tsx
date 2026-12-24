@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { loginPath } from "@/lib/admin-door";
 import { Field, Flash, PageHead } from "../../ui";
 import { SubmitButton } from "../../ui-client";
 import { createSession, destroySession, getUsers, hashPassword, requireAccess, saveUsers } from "@/lib/auth";
@@ -66,7 +67,7 @@ async function removeUser(fd: FormData) {
   saveUsers(users.filter((u) => u.username !== username));
   if (username === me.username) {
     await destroySession();
-    redirect("/admin/login/");
+    redirect(loginPath());
   }
   redirect(`${BACK}?ok=deleted`);
 }

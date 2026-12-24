@@ -2,7 +2,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getDoor, loginPath } from "./admin-door";
 import { DATA_DIR, readStore, writeStore } from "./store";
 import { can, roleOf, type Role, type Section } from "./roles";
 import type { AdminUser } from "./types";
@@ -152,7 +153,10 @@ export async function getPanelUser(): Promise<PanelUser | null> {
  */
 export async function requireAccess(section?: Section): Promise<PanelUser> {
   const user = await getPanelUser();
-  if (!user) redirect("/admin/login/");
+  if (!user) {
+    if (getDoor()) notFound(); // the sign-in address is not given away
+    redirect(loginPath());
+  }
   if (section && !can(user.role, section)) redirect(`/admin/?error=${encodeURIComponent("به این بخش دسترسی ندارید.")}`);
   return user;
 }

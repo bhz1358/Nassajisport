@@ -35,4 +35,5 @@ rm -f "$USERS.before-reset"
 # Also clears the per-address brake on wrong passwords (kept in memory).
 systemctl restart nassaji
 echo "New password: $PASSWORD"
-echo "Sign in at /admin/ and change it right away (panel → «حساب من»)."
+bash "$(dirname "${BASH_SOURCE[0]}")/admin-address.sh"
+echo "Sign in there and change it right away (panel → «حساب من»)."

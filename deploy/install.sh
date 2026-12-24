@@ -233,6 +233,10 @@ if [[ -f /etc/nginx/snippets/nassaji-security.conf ]] && ! grep -q "snippets/nas
   sed -i '/^\s*server_name /a\    include snippets/nassaji-security.conf;' $SITE_CONF
   grep -q "zone=ns_site" $SITE_CONF || sed -i '0,/^\s*location \/ {/s//    location \/ {\n        limit_req zone=ns_site burst=200 nodelay;/' $SITE_CONF
 fi
+# The strict sign-in limit also covers the panel's own sign-in address (/panel/<name>/).
+if [[ -f /etc/nginx/snippets/nassaji-security.conf ]]; then
+  sed -i 's#\^/(admin/login|predict/login)/#^/(admin/login|panel|predict/login)/#' /etc/nginx/snippets/nassaji-security.conf
+fi
 # Videos for the post editor: one address takes uploads of any size, streamed to the site as they
 # arrive (not held by nginx), with up to an hour per upload.
 cat > /etc/nginx/snippets/nassaji-upload.conf <<EOF
@@ -333,7 +337,7 @@ URL="http://${DOMAIN:-$IP}"
 echo
 echo "------------------------------------------------------------"
 echo " Site:        $URL/"
-echo " Admin panel: $URL/admin/"
+echo " Admin panel: $URL/admin/ (sign-in address lost? sudo bash deploy/admin-address.sh)"
 # Until the first admin login, the password from the settings file is still the one to use.
 if [[ ! -s "$DATA_DIR/users.json" ]] || grep -q '^\[\]' "$DATA_DIR/users.json"; then
   echo " Username:    $(grep '^ADMIN_USERNAME=' "$ENV_FILE" | cut -d= -f2-)"

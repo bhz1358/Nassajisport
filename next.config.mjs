@@ -74,7 +74,10 @@ const nextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),
       // The panel and sign-in pages are never stored by browsers or proxies, nor indexed.
-      { source: "/admin/:path*", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      ...["/admin/:path*", "/panel/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
 };
