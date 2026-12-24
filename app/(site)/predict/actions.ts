@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headerUrl } from "@/lib/form";
 import { currentFan, getFans, isRegistered, nameProblem, personNameProblem, saveFans, signOutFan } from "@/lib/fans";
 import { savePredictions } from "@/lib/predictions";
 import { removeAvatar, setAvatar } from "@/lib/fan-avatar";
@@ -54,7 +55,7 @@ export async function saveProfile(fd: FormData) {
   const now = new Date().toISOString();
   saveFans(getFans().map((f) => (f.id === fan.id ? { ...f, firstName, lastName, name, named: true, registeredAt: f.registeredAt ?? now } : f)));
   // Back to the page the fan signed in from (any page of this site, never another site or the panel).
-  const to = /^\/(?!\/)/.test(next) && !next.includes("//") && !next.startsWith("/admin") ? next : "/predict/";
+  const to = /^\/(?!\/)/.test(next) && !next.includes("//") && !next.startsWith("/admin") ? headerUrl(next) : "/predict/";
   redirect(`${to}${to.includes("?") ? "&" : "?"}ok=${encodeURIComponent(isRegistered(fan) ? "مشخصات شما ذخیره شد." : `ثبت‌نام شما کامل شد؛ خوش آمدید ${firstName}!`)}`);
 }
 

@@ -1,4 +1,4 @@
-import { toLatinDigits } from "./jalali";
+import { toLatinDigits } from "./jalali.ts";
 
 export const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 
@@ -19,5 +19,12 @@ export function file(fd: FormData, key: string): File | null {
 
 /** Builds "/admin/x/?error=..." so a failed action can show its message. */
 export function withError(path: string, message: string) {
-  return `${path}?error=${encodeURIComponent(message)}`;
+  const [page, hash] = path.split("#");
+  return `${page}?error=${encodeURIComponent(message)}${hash ? `#${hash}` : ""}`;
 }
+
+/**
+ * An address that can go in a redirect: headers take only ASCII, so the Persian letters of a
+ * post's address must be percent-encoded (what is already encoded stays as it is).
+ */
+export const headerUrl = (u: string) => u.toWellFormed().replace(/[^\x21-\x7e]+/g, encodeURIComponent);

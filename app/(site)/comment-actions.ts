@@ -4,13 +4,14 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getComments, getNews } from "@/lib/content";
 import { clientIp, isSharedIp } from "@/lib/client-ip";
+import { headerUrl } from "@/lib/form";
 import { hashIp, MAX_COMMENT, MAX_NAME, nextCommentId, saveComments, tokenProblem, tooMany } from "@/lib/comments";
 
 export async function submitComment(fd: FormData) {
   // Only published news posts take comments (the same list the site shows).
   const post = getNews().find((p) => p.id === Number(fd.get("postId")));
   if (!post) redirect("/");
-  const back = (q: string) => `${post.path}?${q}#comments`;
+  const back = (q: string) => `${headerUrl(post.path)}?${q}#comments`;
   // A field people don't see: bots fill it in. Pretend it worked.
   if (String(fd.get("website") ?? "")) redirect(back("comment=sent"));
   const problem = tokenProblem(String(fd.get("token") ?? ""));

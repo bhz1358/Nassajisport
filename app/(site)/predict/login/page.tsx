@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { headerUrl } from "@/lib/form";
 import { currentFan } from "@/lib/fans";
 import { hasBaleToken } from "@/lib/bale-login";
 import { telegramLoginUsable } from "@/lib/telegram-login";
@@ -11,7 +12,7 @@ export default async function PredictLogin({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const raw = sp.next ?? "/predict/";
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/predict/";
-  if (await currentFan()) redirect(next);
+  if (await currentFan()) redirect(headerUrl(next));
   const tg = telegramLoginUsable();
   // Bale stays the default; Telegram is added when its bot is set up.
   const via: ("bale" | "telegram")[] = tg && !hasBaleToken() ? ["telegram"] : tg ? ["bale", "telegram"] : ["bale"];
