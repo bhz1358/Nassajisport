@@ -200,6 +200,7 @@ public class MainActivity extends Activity {
             if (shown) return;
             shown = true;
             web.setVisibility(View.VISIBLE);
+            findViewById(R.id.splash).setVisibility(View.GONE);
             getWindow().setBackgroundDrawable(null);
         }
 

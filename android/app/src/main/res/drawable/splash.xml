@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The screen while the first page loads: the logo on the site's dark red. -->
+<!-- The window behind the first frame: only the site's dark red (the logo and name come with the layout). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape><gradient android:angle="270" android:startColor="#57111e" android:endColor="@color/splash" /></shape>
     </item>
-    <item android:gravity="center" android:width="140dp" android:height="140dp" android:drawable="@drawable/logo" />
 </layer-list>

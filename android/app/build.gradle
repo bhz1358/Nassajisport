@@ -15,8 +15,8 @@ android {
         applicationId "com.nassajisport.app"
         minSdk 23
         targetSdk 35
-        versionCode 3
-        versionName "1.2"
+        versionCode 4
+        versionName "1.3"
         // The site the app shows; links elsewhere open in their own app or the browser.
         // (gradle -Psite=http://10.0.2.2:3000 builds a copy for testing against a local server.)
         def site = project.findProperty("site") ?: "https://nassajisport.com"

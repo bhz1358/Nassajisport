@@ -6,4 +6,6 @@
     <string name="press_back_again">برای خروج دوباره «بازگشت» را بزنید</string>
     <string name="notice_channel">اطلاعیه‌های نساجی اسپرت</string>
     <string name="notice_channel_desc">پیام‌های مهم: بلیت‌فروشی، تغییر زمان بازی و خبرهای فوری</string>
+    <string name="splash_title">پایگاه خبری تحلیلی نساجی اسپرت</string>
+    <string name="splash_since">با شما از سال ۱۳۸۶</string>
 </resources>
