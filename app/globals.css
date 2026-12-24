@@ -1678,7 +1678,7 @@ button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(-
   .header-bar.is-snug .logo-img { width: 58px; height: 58px; }
 }
 
-/* Relegation zone: the last three teams */
+/* Relegation zone: the last four teams */
 .standings .releg-arrow { color: #ff2d2d; font-weight: 900; font-size: 0.95em; margin-inline-end: 4px; text-shadow: 0 0 8px rgb(255 45 45 / 0.55); }
 .standings tr.is-relegation td { background: color-mix(in srgb, #ff2d2d 13%, var(--surface-2)); }
 .standings tr.is-relegation .pos { color: #ff5a5a; font-weight: 900; white-space: nowrap; }

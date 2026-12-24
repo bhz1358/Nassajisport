@@ -395,8 +395,8 @@ export function FormDots({ form }: { form?: StandingRow["form"] }) {
 /** A dash for columns the source table did not give (see StandingRow.partial). */
 const known = (r: StandingRow, n: number) => (r.partial ? "—" : faNum(n));
 
-/** The last three teams of the league go down (سقوط): a red arrow and tint. */
-export const RELEGATED = 3;
+/** The last four teams of the league go down this season (سقوط): a red arrow and tint. */
+export const RELEGATED = 4;
 const relegationClass = (index: number, total: number) =>
   total > RELEGATED * 2 && index >= total - RELEGATED ? ` is-relegation${index === total - RELEGATED ? " is-relegation-first" : ""}` : "";
 function Pos({ n, down }: { n: number; down: boolean }) {
