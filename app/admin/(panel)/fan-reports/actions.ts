@@ -3,13 +3,15 @@
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/auth";
 import { sendBale, siteUrl } from "@/lib/bale-login";
+import { flushReportNotices } from "@/lib/fan-report-notice";
 import { getAllPosts, getCategories, nextPostId, normalizePath, saveCategories, savePosts } from "@/lib/content";
 import { FAN_CATEGORY, getFanReports, publishFiles, removePendingFiles, reportHtml, saveFanReports, textToHtml, type FanReport } from "@/lib/fan-reports";
 import { fanReach, getFans } from "@/lib/fans";
 import { str, withError } from "@/lib/form";
+import { ownerState, saveOwner } from "@/lib/owner-chat";
 import { autoExcerpt } from "@/lib/seo-auto";
 import { slugify } from "@/lib/slug";
-import { sendTelegram } from "@/lib/telegram-login";
+import { pollTelegramLogin, sendTelegram, telegramLoginState } from "@/lib/telegram-login";
 import type { Post } from "@/lib/types";
 
 const BACK = "/admin/fan-reports/";
@@ -112,4 +114,25 @@ export async function reviewReport(fd: FormData) {
   if (act === "reject") return rejectReport(fd);
   if (act === "delete") return deleteReport(fd);
   return saveReport(fd);
+}
+
+/** Admins: reads the bot now, links the owner's chat if they wrote to it, and sends a test message. */
+export async function checkOwnerChat() {
+  await requireAccess("settings");
+  await pollTelegramLogin(true);
+  const chat = ownerState().chatId;
+  if (!chat) redirect(withError(BACK, telegramLoginState().lastError || "هنوز پیامی از حساب شما به ربات نرسیده است. اول در ربات Start را بزنید و دوباره امتحان کنید."));
+  try {
+    await sendTelegram(chat, "🔔 پیام آزمایشی: خبر گزارش‌های «خبرنگار هوادار» به همین‌جا می‌رسد.");
+  } catch (e) {
+    redirect(withError(BACK, (e as Error).message));
+  }
+  await flushReportNotices();
+  redirect(`${BACK}?ok=${encodeURIComponent("پیام آزمایشی به تلگرام شما فرستاده شد.")}`);
+}
+
+export async function unlinkOwnerChat() {
+  await requireAccess("settings");
+  saveOwner({ chatId: undefined, linkedAt: undefined });
+  redirect(`${BACK}?ok=saved`);
 }

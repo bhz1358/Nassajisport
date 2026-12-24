@@ -1,3 +1,4 @@
+import { noticeReport } from "@/lib/fan-report-notice";
 import { createFanReport } from "@/lib/fan-reports";
 import { currentFan, isRegistered } from "@/lib/fans";
 
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   const files = (k: string) => fd.getAll(k).filter((v): v is File => v instanceof File);
   if (fd.get("own") !== "on") return Response.json({ error: "تأیید کنید که عکس‌ها و ویدیو را خودتان گرفته‌اید." }, { status: 400 });
   try {
-    await createFanReport({
+    const report = await createFanReport({
       fanId: fan.id,
       fanName: fan.name || `${fan.firstName} ${fan.lastName}`,
       title: String(fd.get("title") ?? ""),
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
       photos: files("photos"),
       video: files("video")[0],
     });
+    noticeReport(report.id);
     return Response.json({ ok: true });
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 400 });

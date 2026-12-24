@@ -5,9 +5,12 @@ import { getAllPosts } from "@/lib/content";
 import { getFanReports, type FanReport } from "@/lib/fan-reports";
 import { getFans } from "@/lib/fans";
 import { faDate, faNum, faTime } from "@/lib/format";
+import { OWNER_USERNAME, ownerState } from "@/lib/owner-chat";
+import { can } from "@/lib/roles";
+import { hasTelegramLogin, telegramLoginState } from "@/lib/telegram-login";
 import { Flash, PageHead } from "../../ui";
 import { SubmitButton } from "../../ui-client";
-import { reviewReport } from "./actions";
+import { checkOwnerChat, reviewReport, unlinkOwnerChat } from "./actions";
 
 export const metadata: Metadata = { title: "خبرنگار هوادار" };
 export const dynamic = "force-dynamic";
@@ -19,7 +22,8 @@ const TABS = [
 ] as const;
 
 export default async function FanReportsPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  await requireAccess("publish");
+  const me = await requireAccess("publish");
+  const showPhones = can(me.role, "users");
   const sp = await searchParams;
   const tab = TABS.find((t) => t.id === sp.tab)?.id ?? "pending";
   const all = getFanReports();
@@ -39,6 +43,7 @@ export default async function FanReportsPage({ searchParams }: { searchParams: P
         عنوان، متن و نام خبرنگار را ویرایش کنید و عکس‌هایی را که نمی‌خواهید بردارید. با «انتشار» یک خبر با نام هوادار در دستهٔ «خبرنگار هوادار» ساخته
         می‌شود و بعد از آن هم مثل هر خبر دیگری از «ویرایش خبر» قابل تغییر است. به هوادار در بله یا تلگرام خبر داده می‌شود.
       </p>
+      {can(me.role, "settings") && <OwnerNotice />}
       <nav className="a-tabs">
         {TABS.map((t) => (
           <Link key={t.id} href={`?tab=${t.id}`} className={t.id === tab ? "is-active" : ""}>
@@ -48,9 +53,55 @@ export default async function FanReportsPage({ searchParams }: { searchParams: P
       </nav>
       {!list.length && <p className="a-empty">گزارشی در این بخش نیست.</p>}
       {list.map((r) => (
-        <Report key={r.id} r={r} phone={fans.get(r.fanId)?.phone} fullName={fanFull(fans.get(r.fanId))} post={r.postId ? posts.get(r.postId) : undefined} />
+        <Report key={r.id} r={r} phone={showPhones ? fans.get(r.fanId)?.phone : undefined} fullName={fanFull(fans.get(r.fanId))} post={r.postId ? posts.get(r.postId) : undefined} />
       ))}
     </>
+  );
+}
+
+/** Where the owner's Telegram messages about new reports stand. */
+function OwnerNotice() {
+  const s = ownerState();
+  const bot = telegramLoginState().botUsername;
+  return (
+    <div className="a-card">
+      <strong>خبر دادن گزارش تازه در تلگرام</strong>
+      {!hasTelegramLogin() ? (
+        <p className="a-hint">توکن ربات تلگرام روی سرور تنظیم نشده است (TELEGRAM_LOGIN_BOT_TOKEN در /etc/nassaji.env).</p>
+      ) : s.chatId ? (
+        <p className="a-hint">
+          ✅ وصل است: هر گزارش تازه با مشخصات فرستنده به تلگرام <span dir="ltr">@{OWNER_USERNAME}</span> فرستاده می‌شود.
+        </p>
+      ) : (
+        <p className="a-hint">
+          هنوز وصل نیست. با حساب <span dir="ltr">@{OWNER_USERNAME}</span> در ربات{" "}
+          {bot ? (
+            <a href={`https://t.me/${bot}`} target="_blank" rel="noreferrer" dir="ltr">
+              @{bot}
+            </a>
+          ) : (
+            "ورود تلگرام"
+          )}{" "}
+          دکمهٔ Start را بزنید (یا یک «سلام» بفرستید) و بعد دکمهٔ زیر را بزنید.
+        </p>
+      )}
+      {s.queue.length > 0 && <p className="a-hint">{faNum(s.queue.length)} گزارش در صف خبر دادن است.</p>}
+      {s.lastError && <p className="a-hint">آخرین خطا: {s.lastError}</p>}
+      {hasTelegramLogin() && (
+        <div className="a-row" style={{ gap: 8 }}>
+          <form action={checkOwnerChat}>
+            <SubmitButton className="a-btn a-btn-small">بررسی و ارسال پیام آزمایشی</SubmitButton>
+          </form>
+          {s.chatId && (
+            <form action={unlinkOwnerChat}>
+              <SubmitButton className="a-btn a-btn-small" confirm="اتصال تلگرام برداشته شود؟">
+                قطع اتصال
+              </SubmitButton>
+            </form>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -65,7 +116,12 @@ function Report({ r, phone, fullName, post }: { r: FanReport; phone?: string; fu
         <strong>{r.fanName}</strong>
         <span className="a-muted">
           {fullName && `${fullName} · `}
-          {phone && <span dir="ltr">{phone}</span>} · {faDate(r.at)} ساعت {faTime(r.at)}
+          {phone && (
+            <>
+              <span dir="ltr">{phone}</span> ·{" "}
+            </>
+          )}
+          {faDate(r.at)} ساعت {faTime(r.at)}
         </span>
       </div>
       {pending ? (

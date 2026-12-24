@@ -1,6 +1,7 @@
 // Jobs that run on their own while the server is up (started once from instrumentation.ts).
 
 import { maybeNightlyBackup } from "./backup";
+import { flushReportNotices } from "./fan-report-notice";
 import { sendFinishedStories } from "./story-send";
 import { styleSquadPhotos } from "./player-photos";
 import { runReminders } from "./reminders";
@@ -14,6 +15,7 @@ export function startScheduler() {
   g.__nassajiScheduler = true;
   const tick = async () => {
     await runReminders().catch((e) => console.error("reminders:", (e as Error).message));
+    await flushReportNotices().catch((e) => console.error("report notices:", (e as Error).message));
     await maybeNightlyBackup().catch((e) => console.error("backup:", (e as Error).message));
     await sendFinishedStories().catch((e) => console.error("story:", (e as Error).message));
     // The channel (news, and #ترکیب on match days) is read even when nobody visits the site.
