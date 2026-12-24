@@ -26,7 +26,7 @@ export type FanReport = {
   note?: string;
   postId?: number;
   /** Its files as Telegram knows them, once sent to an admin (`src`: the file here). */
-  tg?: { src: string; kind: "photo" | "video"; fileId: string; uid: string }[];
+  tg?: { src: string; kind: "photo" | "video"; fileId: string; uid: string; /** Went in a message of its own. */ apart?: boolean }[];
 };
 
 export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;

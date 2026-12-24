@@ -11,7 +11,8 @@ export type Recipient = {
   linkedAt?: string;
   /**
    * Fan reports this person hasn't been told about yet (Telegram unreachable, or not linked).
-   * «id#media»: the details arrived, the message with the photos and video hasn't.
+   * «id#media»: the details arrived, the message with the photos and video hasn't. «id#video»: only
+   * the video is left (it goes on its own after the whole message failed).
    */
   queue: string[];
   /** Failed tries of the first one's files. */
@@ -46,6 +47,10 @@ export function addRecipient(username: string) {
 export const removeRecipient = (username: string) => save(getRecipients().filter((p) => p.username !== username));
 
 export const queueReport = (id: string) => save(getRecipients().map((p) => ({ ...p, queue: [...p.queue, id] })));
+
+/** Sends a report's files again to everyone (their details came before). */
+export const requeueReport = (id: string) =>
+  save(getRecipients().map((p) => ({ ...p, tries: undefined, queue: [...p.queue.filter((x) => x.split("#")[0] !== id), `${id}#media`] })));
 
 /** Remembers the chat when the message is from a chosen account; true only the first time. */
 export function linkRecipient(from: string | undefined, chatId: number): boolean {

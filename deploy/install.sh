@@ -48,6 +48,9 @@ apt-get install -y curl ca-certificates rsync nginx xz-utils tar
 # Reads uploaded match sheets in the panel (Persian OCR). The site works without it.
 apt-get install -y tesseract-ocr tesseract-ocr-fas || echo "tesseract (match-sheet reading) could not be installed; the panel's sheet reader stays off."
 
+# Makes a light copy of fans' videos for Telegram. The site works without it.
+command -v ffmpeg >/dev/null || apt-get install -y --no-install-recommends ffmpeg || echo "ffmpeg could not be installed; fans' videos go to Telegram in full size."
+
 # ---------------------------------------------------------------- Node.js
 node_ok() { command -v node >/dev/null && [[ "$(node -p 'process.versions.node.split(".")[0]')" -ge $NODE_MAJOR ]]; }
 

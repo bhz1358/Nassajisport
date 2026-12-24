@@ -6,7 +6,7 @@ import { flushReportNotices } from "@/lib/fan-report-notice";
 import { publishFanReport, saveReport, tellFan } from "@/lib/fan-publish";
 import { getFanReports, removePendingFiles, saveFanReports, type FanReport } from "@/lib/fan-reports";
 import { str, withError } from "@/lib/form";
-import { addRecipient, cleanUsername, getRecipients, removeRecipient } from "@/lib/owner-chat";
+import { addRecipient, cleanUsername, getRecipients, removeRecipient, requeueReport } from "@/lib/owner-chat";
 import { pollTelegramLogin, sendTelegram, telegramLoginState } from "@/lib/telegram-login";
 
 const BACK = "/admin/fan-reports/";
@@ -65,6 +65,12 @@ export async function reviewReport(fd: FormData) {
   const act = str(fd, "do");
   if (act === "publish") return publishReport(fd);
   if (act === "reject") return rejectReport(fd);
+  if (act === "resend") {
+    await requireAccess("publish");
+    requeueReport(str(fd, "id"));
+    void flushReportNotices();
+    redirect(`${BACK}?ok=${encodeURIComponent("در حال ارسال به تلگرام است؛ برای ویدیو چند دقیقه صبر کنید.")}`);
+  }
   if (act === "delete") return deleteReport(fd);
   return saveEdits(fd);
 }

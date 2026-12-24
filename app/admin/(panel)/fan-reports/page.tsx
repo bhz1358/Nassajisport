@@ -173,6 +173,11 @@ function Report({ r, phone, fullName, post }: { r: FanReport; phone?: string; fu
             <SubmitButton name="do" value="save" className="a-btn">
               ذخیرهٔ ویرایش
             </SubmitButton>
+            {hasTelegramLogin() && (
+              <SubmitButton name="do" value="resend" className="a-btn">
+                ارسال دوباره به تلگرام
+              </SubmitButton>
+            )}
             <input name="note" placeholder="علت رد (به هوادار گفته می‌شود؛ دلخواه)" maxLength={200} className="a-fanreport-note" />
             <SubmitButton name="do" value="reject" className="a-btn a-btn-danger" confirm="این گزارش رد شود؟ عکس‌ها و ویدیوی آن پاک می‌شود.">
               رد

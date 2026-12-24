@@ -230,7 +230,7 @@ async function publishFromChannel(r: FanReport, messages: TgMessage[], text: str
   const sent = r.tg ?? [];
   const byFile = sent.some((f) => uids.includes(f.uid));
   // Left out in the channel = left out on the site; a file Telegram never had stays in.
-  const keep = (src: string) => !byFile || !sent.some((f) => f.src === src && !uids.includes(f.uid));
+  const keep = (src: string) => !byFile || !sent.some((f) => f.src === src && !f.apart && !uids.includes(f.uid));
   const title = parsed.title || r.title;
   const added = byFile ? messages.filter((m) => !uidsOf(m).some((u) => sent.some((f) => f.uid === u))) : [];
   return publishFanReport(

@@ -14,6 +14,7 @@ import { readStore, writeStore } from "./store";
 import { getFans, saveFans } from "./fans";
 import { siteUrl } from "./bale-login";
 import { linkRecipient } from "./owner-chat";
+import { postForm } from "./upload-form.ts";
 
 const token = () => (process.env.TELEGRAM_LOGIN_BOT_TOKEN || "").trim();
 const api = () => (process.env.TELEGRAM_API || "https://api.telegram.org").replace(/\/$/, "");
@@ -367,14 +368,19 @@ export async function sendTelegramFiles(chatId: number, files: TgFile[], caption
   } else {
     fd.set("media", JSON.stringify(files.map((f, i) => ({ type: f.kind, media: ref(f, i), ...(i === 0 ? { caption } : {}), ...(f.kind === "video" ? { supports_streaming: true } : {}) }))));
   }
-  let res: Response;
+  let res: { status: number; body: string };
   try {
     // One try: a second upload of the same album could arrive twice. The queue tries again later.
-    res = await fetchRetry(`${api()}/bot${token()}/${method}`, { method: "POST", body: fd, cache: "no-store", timeoutMs: 10 * 60_000 }, 1);
+    res = await postForm(`${api()}/bot${token()}/${method}`, fd);
   } catch (e) {
     throw new Error(hide(`فرستادن عکس و ویدیو به تلگرام انجام نشد (${networkReason(e)}).`));
   }
-  const out = (await res.json().catch(() => ({}))) as { ok?: boolean; result?: SentMessage | SentMessage[]; description?: string };
+  let out: { ok?: boolean; result?: SentMessage | SentMessage[]; description?: string } = {};
+  try {
+    out = JSON.parse(res.body);
+  } catch {
+    /* an error page, not Telegram's answer */
+  }
   if (!out.ok) throw new Error(hide(`تلگرام فایل را نپذیرفت: ${out.description ?? `HTTP ${res.status}`}`));
   return [out.result!].flat().map((m) => {
     const f = m.video ?? m.animation ?? m.document ?? [...(m.photo ?? [])].sort((a, b) => b.width - a.width)[0];

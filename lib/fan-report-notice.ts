@@ -11,6 +11,7 @@ import { getFans, type Fan } from "./fans";
 import { faDate, faNum, faTime } from "./format";
 import { getRecipients, patchRecipient, queueReport } from "./owner-chat";
 import { hasTelegramLogin, sendTelegram, sendTelegramFiles, type TgFile } from "./telegram-login";
+import { lightVideo } from "./video-small.ts";
 
 export function reportNotice(r: FanReport, fan: Fan | undefined, site: string): string {
   const full = `${fan?.firstName ?? ""} ${fan?.lastName ?? ""}`.trim();
@@ -37,31 +38,35 @@ export function reportNotice(r: FanReport, fan: Fan | undefined, site: string): 
 
 const MAX_TRIES = 5;
 
-/** The report as a message that can be forwarded to the channel as it is. */
-async function sendReady(chatId: number, r: FanReport) {
-  // Telegram plays MP4 and MOV; a WebM video stays on the site (it still goes into the post).
+type Part = "all" | "no-video" | "video";
+
+/**
+ * The report as a message that can be forwarded to the channel as it is. When the whole message
+ * can't be delivered, the video goes separately: the site adds it to the post by itself.
+ */
+async function sendReady(chatId: number, r: FanReport, part: Part) {
   const list = [
-    ...r.photos.map((src) => ({ src, kind: "photo" as const })),
-    ...(r.video && !r.video.endsWith(".webm") ? [{ src: r.video, kind: "video" as const }] : []),
+    ...(part === "video" ? [] : r.photos.map((src) => ({ src, kind: "photo" as const }))),
+    ...(r.video && part !== "no-video" ? [{ src: r.video, kind: "video" as const }] : []),
   ];
-  const caption = channelText(r, list.length > 0);
+  const caption =
+    part === "video"
+      ? `🎬 ویدیوی گزارش «${r.title}» جدا رسید. لازم نیست فورواردش کنید: وقتی پیام اصلی گزارش را به کانال بفرستید، این ویدیو خودکار در خبر سایت می‌آید.`
+      : channelText(r, list.length > 0);
   if (!list.length) return sendTelegram(chatId, caption);
   const files: TgFile[] = [];
   for (const { src, kind } of list) {
-    const name = path.basename(src);
+    const file = path.join(pendingDir(r.id), path.basename(src));
     const known = r.tg?.find((f) => f.src === src);
-    if (known) files.push({ kind, name, fileId: known.fileId });
-    else {
-      const raw = await fs.promises.readFile(path.join(pendingDir(r.id), name));
-      if (kind === "video") files.push({ kind, name, data: raw });
-      else files.push({ kind, name: name.replace(/\.\w+$/, ".jpg"), data: await (await import("sharp")).default(raw).jpeg({ quality: 90 }).toBuffer() });
-    }
+    if (known) files.push({ kind, name: path.basename(src), fileId: known.fileId });
+    else if (kind === "video") files.push({ kind, name: "video.mp4", data: await fs.promises.readFile(await lightVideo(file)) });
+    else files.push({ kind, name: "photo.jpg", data: await (await import("sharp")).default(await fs.promises.readFile(file)).jpeg({ quality: 90 }).toBuffer() });
   }
   const ids = await sendTelegramFiles(chatId, files, caption);
   // Kept to recognise these files when they come back in a channel post. The report is read
   // again: it may have been edited in the panel during the upload.
-  const tg = list.map((f, i) => ({ ...f, ...ids[i] })).filter((f) => f.uid);
-  saveFanReports(getFanReports().map((x) => (x.id === r.id ? { ...x, tg } : x)));
+  const sent = list.map((f, i) => ({ ...f, ...ids[i], ...(part === "video" ? { apart: true } : {}) })).filter((f) => f.uid);
+  saveFanReports(getFanReports().map((x) => (x.id === r.id ? { ...x, tg: [...(x.tg ?? []).filter((o) => !sent.some((n) => n.src === o.src)), ...sent] } : x)));
 }
 
 /** Sends what is waiting. One run at a time (the form and the scheduler both call it). */
@@ -90,12 +95,21 @@ export async function flushReportNotices(): Promise<void> {
             continue;
           }
           try {
-            await sendReady(chatId, r);
+            await sendReady(chatId, r, stage === "video" ? "video" : "all");
           } catch (e) {
+            const why = (e as Error).message;
+            if (stage === "media" && r.video) {
+              // The video is what makes it heavy: the rest goes now, the video keeps trying.
+              await sendReady(chatId, r, "no-video");
+              await sendTelegram(chatId, `⏳ ویدیوی گزارش «${r.title}» هنوز به تلگرام نرسیده است (${why}) چند بار دیگر خودکار امتحان می‌شود. در خبر سایت می‌آید، حتی اگر اینجا نرسد.`);
+              next(`${reportId}#video`);
+              patchRecipient(username, { lastError: why });
+              break;
+            }
             const tries = (getRecipients().find((p) => p.username === username)?.tries ?? 0) + 1;
             patchRecipient(username, { tries });
             if (tries < MAX_TRIES) throw e;
-            await sendTelegram(chatId, `⚠️ عکس و ویدیوی گزارش «${r.title}» به تلگرام نرسید (${(e as Error).message}) آن را در پنل ببینید و منتشر کنید.`);
+            await sendTelegram(chatId, `⚠️ ${stage === "video" ? "ویدیوی" : "فایل‌های"} گزارش «${r.title}» به تلگرام نرسید (${why}) آن را در پنل ببینید.`);
           }
           next();
           patchRecipient(username, { lastSent: new Date().toISOString() });
