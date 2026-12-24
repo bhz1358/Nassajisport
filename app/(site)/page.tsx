@@ -24,7 +24,7 @@ import {
 import { categoryName, getNews, getPublished, isSampleContent } from "@/lib/content";
 import { getLeague, getNextClubMatch } from "@/lib/league";
 import { postImage } from "@/lib/images";
-import { getSettings, logoUrl } from "@/lib/settings";
+import { getSettings, smallLogoUrl } from "@/lib/settings";
 import { OPINION_CATEGORIES, PRESS_CATEGORY, VIDEO_CATEGORY } from "@/lib/site";
 import type { Post } from "@/lib/types";
 import type { Metadata } from "next";
@@ -77,7 +77,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const isSample = isSampleContent();
   const news = getNews();
   const league = getLeague();
-  const logo = logoUrl(getSettings());
+  const logo = smallLogoUrl(getSettings());
 
   // Each story appears once on the page: take() hands out posts that were not used yet.
   const used = new Set<number>();

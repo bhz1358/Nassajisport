@@ -107,18 +107,22 @@ public class MainActivity extends Activity {
 
         if (state != null) web.restoreState(state);
         else web.loadUrl(startUrl(getIntent()));
+    }
 
-        // Notifications: ask once on Android 13+, keep the 15-minute check scheduled, and
-        // check right away (the first check only notes the newest message).
+    /**
+     * Notifications: ask once on Android 13+, keep the 15-minute check scheduled, and check now
+     * (the first check only notes the newest message). Runs once the first page is showing.
+     */
+    private void afterFirstPage() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !getSharedPreferences("notices", MODE_PRIVATE).getBoolean("asked", false)) {
             getSharedPreferences("notices", MODE_PRIVATE).edit().putBoolean("asked", true).apply();
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3);
         }
-        NoticeJob.schedule(this);
         Context app = getApplicationContext();
         new Thread(() -> {
             try {
+                NoticeJob.schedule(app);
                 NoticeJob.check(app);
             } catch (Exception ignored) {
             }
@@ -195,13 +199,13 @@ public class MainActivity extends Activity {
             CookieManager.getInstance().flush();
         }
 
-        /** The splash gives way to the page once something is drawn. */
+        /** The first page is on screen. */
         private void show() {
             if (shown) return;
             shown = true;
-            web.setVisibility(View.VISIBLE);
-            findViewById(R.id.splash).setVisibility(View.GONE);
             getWindow().setBackgroundDrawable(null);
+            // Only now, so nothing competes with the first page: the notification permission and check.
+            afterFirstPage();
         }
 
         @Override

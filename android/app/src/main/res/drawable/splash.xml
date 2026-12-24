@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The window behind the first frame: only the site's dark red (the logo and name come with the layout). -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape><gradient android:angle="270" android:startColor="#57111e" android:endColor="@color/splash" /></shape>
-    </item>
-</layer-list>
+<!-- Behind the first frame: the site's own background colour, so the page appears without a flash. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/page" />
+</shape>

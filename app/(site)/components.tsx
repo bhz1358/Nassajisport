@@ -3,7 +3,7 @@ import { categoryName } from "@/lib/content";
 import { faNum, faShortDate, faTime, faWeekday, readingMinutes } from "@/lib/format";
 import { postImage } from "@/lib/images";
 import { getLeague, teamLogo } from "@/lib/league";
-import { getSettings, logoUrl } from "@/lib/settings";
+import { getSettings, smallLogoUrl } from "@/lib/settings";
 import { HOME_TEAM, VIDEO_CATEGORY } from "@/lib/site";
 import { splitTitle } from "@/lib/title";
 import type { Fixture, Post, StandingRow } from "@/lib/types";
@@ -30,7 +30,7 @@ export function Thumb({ post, className = "", eager = false }: { post: Post; cla
       ) : (
         <div className="thumb-empty" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoUrl(getSettings())} alt="" />
+          <img src={smallLogoUrl(getSettings())} alt="" loading="lazy" decoding="async" />
         </div>
       )}
       {isVideo(post) && <PlayIcon />}

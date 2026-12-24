@@ -9,7 +9,7 @@ import { liveSettings, maybeLiveSync } from "@/lib/live-sync";
 import { maybeSeasonSync } from "@/lib/season-sync";
 import { maybeTelegramSync } from "@/lib/telegram-sync";
 import { liveWindowOpen } from "@/lib/live-scores";
-import { getSettings, logoUrl } from "@/lib/settings";
+import { getSettings, smallLogoUrl } from "@/lib/settings";
 import { getMenus, isExternal } from "@/lib/menus";
 import { FOUNDED } from "@/lib/site";
 import { SocialIcons } from "./social";
@@ -37,7 +37,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const settings = getSettings();
   const { ticketsUrl, social } = settings;
   const menus = getMenus();
-  const logo = logoUrl(settings);
   const fan = await currentFan();
   // Registered fans get today's quiz question as a pop-up, once a day.
   const quiz = fan && isRegistered(fan) ? popupQuestion(fan) : undefined;
@@ -63,7 +62,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <Link href="/" className="logo" aria-label={settings.title}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <span className="logo-mark">
-                <img src={logo} alt="" className="logo-img" width={60} height={60} />
+                <img src={smallLogoUrl(settings)} alt="" className="logo-img" width={60} height={60} />
                 <span className="logo-est">تأسیس {FOUNDED}</span>
               </span>
               <span className="logo-text">
@@ -107,7 +106,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <div className="footer-top">
             <div className="footer-brand">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logo} alt="" width={64} height={64} loading="lazy" />
+              <img src={smallLogoUrl(settings)} alt="" width={64} height={64} loading="lazy" />
               <div>
                 <strong>{settings.title}</strong>
                 <p>{settings.description}</p>

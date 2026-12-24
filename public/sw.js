@@ -1,6 +1,8 @@
 // Service worker of the installed web app (PWA): the site keeps opening without a connection
 // (pages read before, the "offline" page otherwise), and its files load from the phone.
 const VERSION = "v1";
+/** A slow connection: after this long, a page read before is shown from the phone (and updated). */
+const SLOW_MS = 3500;
 const STATIC = `static-${VERSION}`; // build files, fonts, icons, crests: never change under the same name
 const MEDIA = `media-${VERSION}`; // uploaded photos
 const PAGES = `pages-${VERSION}`; // pages read, for reading again offline
@@ -47,17 +49,20 @@ async function staleWhileRevalidate(req) {
 }
 
 async function page(req) {
-  try {
-    const res = await fetch(req);
+  const net = fetch(req).then(async (res) => {
     // Every page is rendered fresh (no-store), but a copy stays on this phone for reading offline.
     if (res.ok && res.type === "basic" && !res.redirected) {
       const c = await caches.open(PAGES);
       c.put(req, res.clone()).then(() => trim(PAGES, 40));
     }
     return res;
-  } catch {
-    return (await caches.match(req)) || (await caches.match(OFFLINE));
-  }
+  });
+  const hit = await caches.match(req);
+  if (!hit) return net.catch(async () => (await caches.match(OFFLINE)) || Response.error());
+  // A copy is on the phone: the fresh page if it comes in time, else the copy (the fresh one
+  // still lands in the cache for next time, and live parts of the page refresh themselves).
+  const slow = new Promise((r) => setTimeout(() => r(hit), SLOW_MS));
+  return Promise.race([net.catch(() => hit), slow]);
 }
 
 self.addEventListener("fetch", (e) => {

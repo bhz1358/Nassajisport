@@ -46,6 +46,8 @@ export function getSettings(): Settings {
 export const DEFAULT_LOGO = "/logo.webp";
 
 export const logoUrl = (s: Settings) => s.logo || DEFAULT_LOGO;
+/** The logo where it is shown small (header, empty thumbnails): a 160 px copy of the built-in one. */
+export const smallLogoUrl = (s: Settings) => s.logo || "/logo-sm.webp";
 
 export function saveSettings(settings: Settings) {
   writeStore("settings", settings);
@@ -54,3 +56,6 @@ export function saveSettings(settings: Settings) {
 /** The home banner shipped with the site («Nassaji Sport» with the fans, softened). */
 export const DEFAULT_BANNER = "/banners/nassaji-sport-banner.webp";
 export const bannerUrl = (s: Settings) => s.homeBanner?.image || DEFAULT_BANNER;
+/** Smaller copies of the built-in banner for phones (public/banners/…-800/-1200.webp). */
+export const bannerSrcSet = (s: Settings) =>
+  s.homeBanner?.image ? undefined : [800, 1200].map((w) => `${DEFAULT_BANNER.replace(".webp", `-${w}.webp`)} ${w}w`).concat(`${DEFAULT_BANNER} 2000w`).join(", ");

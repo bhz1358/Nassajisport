@@ -68,6 +68,11 @@ const nextConfig = {
     ];
     return [
       { source: "/:path*", headers: common },
+      // Site images in public/ keep their names: phones keep them a day and refresh them quietly.
+      ...["/logo:rest(.*)\\.webp", "/banners/:file*", "/icons/:file*", "/teams/:file*", "/fonts/:file*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
       // The panel and sign-in pages are never stored by browsers or proxies, nor indexed.
       { source: "/admin/:path*", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
