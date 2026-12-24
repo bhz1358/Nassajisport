@@ -21,7 +21,7 @@ import { popupQuestion } from "@/lib/quiz";
 import { QuizPopup } from "./quiz/QuizPopup";
 
 /** The newest Android app version (android/app/build.gradle versionName). */
-const LATEST_APP = [1, 2];
+const LATEST_APP = [1, 4];
 
 /** The header shows just the name: «پایگاه خبری تحلیلی نساجی اسپرت» → «نساجی اسپرت» (the full title stays for Google and tabs). */
 const shortName = (title: string) => title.replace(/^\s*(پایگاه|سایت)\s+(خبری|تحلیلی|ورزشی|و|\s)+/, "").trim() || title;
@@ -44,7 +44,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   // header button downloads the app file at once, elsewhere it opens the app page.
   const ua = (await headers()).get("user-agent") ?? "";
   const inApp = ua.includes("NassajiSportApp");
-  // App versions before notifications: offer the new version inside the app.
+  // App versions older than LATEST_APP: offer the new version inside the app.
   const appVersion = ua.match(/NassajiSportApp\/(\d+)\.(\d+)/);
   const oldApp = !!appVersion && Number(appVersion[1]) * 1000 + Number(appVersion[2]) < LATEST_APP[0] * 1000 + LATEST_APP[1];
   const apk = fs.existsSync(APK_FILE) ? APK_URL : undefined;
@@ -143,7 +143,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <ServiceWorker />
       {!fan && <JoinInvite />}
       {quiz && <QuizPopup {...quiz} />}
-      {(!inApp || (oldApp && apk)) && <AppInvite apk={apk} update={inApp} />}
+      {(!inApp || (oldApp && apk)) && <AppInvite apk={apk} update={inApp ? LATEST_APP.join(".") : undefined} />}
       {matchTime && <LiveRefresher every={Math.max(30, liveSet.every)} />}
     </>
   );

@@ -168,14 +168,15 @@ const DAY = 86_400_000;
 /**
  * A card that asks visitors to install the app: a few seconds after the page opens, not
  * on the app page, and not again for a few days once closed (a month after "install").
- * Inside the Android app the layout does not render it; the installed web app skips it here.
+ * `update` is the new version, offered inside an older Android app (asked anew for each version,
+ * and ahead of the other cards). Inside an up-to-date app the layout does not render it; the installed web app skips it here.
  */
-export function AppInvite({ apk, update }: { apk?: string; update?: boolean }) {
+export function AppInvite({ apk, update }: { apk?: string; update?: string }) {
   const pathname = usePathname();
   const device = useDevice();
   const [show, setShow] = useState(false);
   const [started, setStarted] = useState(false);
-  const key = update ? `${INVITE_KEY}-update` : INVITE_KEY;
+  const key = update ? `${INVITE_KEY}-update-${update}` : INVITE_KEY;
   useEffect(() => {
     if (!device || (!update && (device === "app" || device === "standalone" || pathname.startsWith("/app/")))) return;
     try {
@@ -183,7 +184,7 @@ export function AppInvite({ apk, update }: { apk?: string; update?: boolean }) {
     } catch {
       return;
     }
-    const t = setTimeout(() => takeTurn() && setShow(true), 6000);
+    const t = setTimeout(() => takeTurn() && setShow(true), update ? 2500 : 6000);
     return () => clearTimeout(t);
   }, [device, pathname, key, update]);
   if (!show) return null;
@@ -209,7 +210,7 @@ export function AppInvite({ apk, update }: { apk?: string; update?: boolean }) {
         {started ? (
           <p>دانلود شروع شد؛ فایل را از اعلان‌های گوشی باز کنید و «نصب» را بزنید.</p>
         ) : update ? (
-          <p>با نسخهٔ جدید، خبرهای فوری (مثل شروع بلیت‌فروشی و تغییر زمان بازی) و یادآوری مسابقهٔ پیش‌بینی را به شکل اعلان روی گوشی می‌گیرید.</p>
+          <p>نسخهٔ جدید سریع‌تر باز می‌شود و خبرهای فوری و یادآوری مسابقهٔ پیش‌بینی را به شکل اعلان روی گوشی می‌فرستد.</p>
         ) : (
           <p>اپلیکیشن را نصب کنید تا از اخبار لحظه‌ای نساجی باخبر شوید.</p>
         )}
