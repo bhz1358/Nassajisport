@@ -8,6 +8,7 @@ export const NAV: { label: string; href: string }[] = [
   { label: "چندرسانه‌ای", href: "/category/video/" },
   { label: "تحلیل", href: "/category/review/" },
   { label: "نشست خبری", href: "/category/press-conference/" },
+  { label: "خبرنگار هوادار", href: "/fan-reporter/" },
   { label: "ارتباط با ما", href: "/contact/" },
 ];
 

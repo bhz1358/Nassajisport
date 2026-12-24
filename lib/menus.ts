@@ -21,8 +21,33 @@ export const DEFAULT_MENUS: Menus = { header: NAV, footer: FOOTER_NAV };
 
 /** Menus edited in the admin panel; the built-in ones until someone saves. */
 export function getMenus(): Menus {
-  const saved = readStore<Partial<Menus>>("menus", () => ({}));
+  const saved = addOnce(readStore<Partial<Menus> & { added?: string[] }>("menus", () => ({})));
   return { header: saved.header ?? DEFAULT_MENUS.header, footer: saved.footer ?? DEFAULT_MENUS.footer };
+}
+
+/**
+ * Links added to the site after the menus may already have been edited in the panel: put into
+ * the saved menus once (before «ارتباط با ما», else at the end). Removed by an admin, they stay out.
+ */
+const ADDED: { id: string; item: MenuItem }[] = [{ id: "fan-reporter", item: { label: "خبرنگار هوادار", href: "/fan-reporter/" } }];
+
+function addOnce(saved: Partial<Menus> & { added?: string[] }) {
+  const todo = ADDED.filter((a) => !saved.added?.includes(a.id));
+  if (!todo.length || (!saved.header && !saved.footer)) return saved;
+  const next = { ...saved, added: [...(saved.added ?? []), ...todo.map((a) => a.id)] };
+  for (const key of ["header", "footer"] as const) {
+    const list = next[key];
+    if (!list) continue;
+    const items = [...list];
+    for (const { item } of todo) {
+      if (items.some((i) => i.href === item.href || i.children?.some((c) => c.href === item.href))) continue;
+      const at = items.findIndex((i) => i.href === "/contact/");
+      items.splice(at < 0 ? items.length : at, 0, { ...item });
+    }
+    next[key] = items;
+  }
+  writeStore("menus", next);
+  return next;
 }
 
 export function saveMenu(key: MenuKey, items: MenuItem[] | null) {
