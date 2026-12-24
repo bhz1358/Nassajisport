@@ -7,6 +7,7 @@ import { HomeBanner } from "./HomeBanner";
 import { PredictBox } from "./predict/PredictBox";
 import { TopFans } from "./predict/TopFans";
 import { BestPlayerBox } from "./ratings/BestPlayerBox";
+import { FanReporterBox } from "./fan-reporter/box";
 import {
   BreakingBar,
   NewsCard,
@@ -149,6 +150,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           <PredictBox />
           <BestPlayerBox />
           <TopFans />
+          <FanReporterBox />
           <AdSlot slot={2} />
           {league.fixtures.some((f) => f.round) && (
             <div className="panel" id="home-weeks">

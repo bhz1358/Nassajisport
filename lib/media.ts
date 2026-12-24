@@ -14,6 +14,7 @@ export const MEDIA_TYPES: Record<string, string> = {
   ".avif": "image/avif",
   ".mp4": "video/mp4",
   ".webm": "video/webm",
+  ".mov": "video/quicktime",
 };
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
@@ -26,7 +27,7 @@ export function resolveUpload(rel: string): string | null {
   return full.startsWith(UPLOADS_DIR + path.sep) ? full : null;
 }
 
-function looksLike(buf: Buffer, ext: string): boolean {
+export function looksLike(buf: Buffer, ext: string): boolean {
   const hex = buf.subarray(0, 12).toString("hex");
   switch (ext) {
     case ".jpg":
@@ -40,6 +41,7 @@ function looksLike(buf: Buffer, ext: string): boolean {
       return hex.startsWith("52494646") && buf.subarray(8, 12).toString() === "WEBP";
     case ".avif":
     case ".mp4":
+    case ".mov":
       return buf.subarray(4, 8).toString() === "ftyp";
     case ".webm":
       return hex.startsWith("1a45dfa3");

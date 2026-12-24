@@ -345,3 +345,20 @@ a.a-stat:hover { border-color: var(--brand-600); }
 .a-notice-stats { white-space: nowrap; font-size: 0.85rem; }
 .a-notice-stats span { display: block; }
 .a-notice-stats b { color: var(--brand); }
+
+/* خبرنگار هوادار */
+.a-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+.a-tabs a { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 0.85rem; color: inherit; text-decoration: none; }
+.a-tabs a.is-active { background: var(--acc, #731627); border-color: var(--acc, #731627); color: #fff; }
+.a-muted { color: var(--muted); font-size: 0.85rem; }
+.a-fanreport { display: grid; gap: 12px; margin-bottom: 16px; }
+.a-fanreport-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.a-fanreport-head strong { font-size: 1.05rem; }
+.a-fanreport textarea { width: 100%; }
+.a-fanreport-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.a-fanreport-photo { display: grid; gap: 4px; font-size: 0.8rem; }
+.a-fanreport-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+.a-fanreport-video { display: grid; gap: 6px; max-width: 480px; font-size: 0.85rem; }
+.a-fanreport-video video { width: 100%; max-height: 320px; border-radius: 8px; background: #000; }
+.a-fanreport-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.a-fanreport-note { flex: 1; min-width: 180px; }

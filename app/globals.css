@@ -1766,3 +1766,33 @@ button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(-
 .live-now-head a { font-size: 0.82rem; color: var(--acc-500); font-weight: 700; }
 .live-now-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 24px; padding-bottom: 8px; }
 @media (max-width: 720px) { .live-now { margin: 12px 0 14px; padding: 12px 12px 4px; } .live-now-list { grid-template-columns: minmax(0, 1fr); } }
+
+/* خبرنگار هوادار */
+.fan-reporter { display: grid; gap: 16px; max-width: 760px; margin: 18px auto; }
+.fan-reporter h1 { margin: 0 0 8px; }
+.fan-reporter-rules { margin: 10px 0 0; padding-inline-start: 20px; color: var(--muted); font-size: 0.9rem; line-height: 1.9; }
+.fan-reporter-form { display: grid; gap: 14px; }
+.fan-reporter-form h2 { margin: 0; }
+.fan-reporter-form label { display: grid; gap: 6px; }
+.fan-reporter-form label > span { font-weight: 700; font-size: 0.9rem; }
+.fan-reporter-form input[type="text"], .fan-reporter-form input:not([type]), .fan-reporter-form textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; background: var(--surface, #fff); color: inherit;
+}
+.fan-reporter-form .fan-reporter-own { display: flex; gap: 8px; align-items: flex-start; font-size: 0.88rem; line-height: 1.7; }
+.fan-reporter-own input { margin-top: 5px; }
+.fan-reporter-error { color: #b3261e; background: #fdecea; padding: 10px 12px; border-radius: 10px; margin: 0; }
+.fan-reporter-progress { position: relative; height: 30px; border-radius: 999px; background: var(--surface-2, #eee); overflow: hidden; }
+.fan-reporter-progress div { position: absolute; inset: 0 0 0 auto; background: #731627; transition: width 0.2s; }
+.fan-reporter-progress span { position: relative; display: block; text-align: center; line-height: 30px; font-size: 0.85rem; font-weight: 700; color: #fff; mix-blend-mode: difference; }
+.fan-reporter-login, .fan-reporter-done { display: grid; gap: 12px; justify-items: start; }
+.fan-reporter-mine { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fan-reporter-mine li { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.fan-reporter-mine li > div { display: grid; }
+.fan-reporter-mine li p { flex-basis: 100%; margin: 0; }
+.fr-status { font-size: 0.85rem; font-weight: 700; }
+.fan-reporter-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.fan-reporter-credit { font-size: 0.92rem; border-inline-start: 3px solid #731627; padding-inline-start: 10px; }
+.fan-reporter-cta { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.fan-reporter-cta p { margin: 4px 0 0; font-size: 0.88rem; }
+.fan-reporter-cta.is-inline { margin: 18px 0; }
+.home-side .fan-reporter-cta { flex-direction: column; align-items: stretch; }

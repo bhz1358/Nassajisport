@@ -1,3 +1,4 @@
+import { FanReporterBox } from "../fan-reporter/box";
 import type { Metadata } from "next";
 import { AdSlot } from "../ad-slot";
 import Link from "next/link";
@@ -130,6 +131,7 @@ export default async function PostPage({ params, searchParams }: Props) {
           <div className="prose" dangerouslySetInnerHTML={{ __html: bodyStart }} />
           <AdSlot slot={3} className="pbox-inline" />
           {bodyEnd && <div className="prose" dangerouslySetInnerHTML={{ __html: bodyEnd }} />}
+          {post.categories.includes("fan-reporter") && <FanReporterBox inline />}
           {post.tags.length > 0 && (
             <p className="tags">
               {post.tags.map((t) => (
