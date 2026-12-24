@@ -1,11 +1,11 @@
-// Tells the site owner in Telegram about each new «خبرنگار هوادار» report, with the sender's
+// Tells the people chosen in the panel, in Telegram, about each new «خبرنگار هوادار» report, with the sender's
 // details. Reports wait in a queue, so nothing is lost while Telegram can't be reached.
 
 import { siteUrl } from "./bale-login";
 import { getFanReports, type FanReport } from "./fan-reports";
 import { getFans, type Fan } from "./fans";
 import { faDate, faNum, faTime } from "./format";
-import { ownerState, saveOwner } from "./owner-chat";
+import { getRecipients, patchRecipient, queueReport } from "./owner-chat";
 import { hasTelegramLogin, sendTelegram } from "./telegram-login";
 
 export function reportNotice(r: FanReport, fan: Fan | undefined, site: string): string {
@@ -34,18 +34,29 @@ export function reportNotice(r: FanReport, fan: Fan | undefined, site: string): 
 /** Sends what is waiting. One run at a time (the form and the scheduler both call it). */
 export async function flushReportNotices(): Promise<void> {
   const g = globalThis as { __nsReportNotices?: boolean };
-  const chat = ownerState().chatId;
-  if (g.__nsReportNotices || !chat || !hasTelegramLogin()) return;
+  if (g.__nsReportNotices || !hasTelegramLogin()) return;
   g.__nsReportNotices = true;
+  const waiting = (username: string) => getRecipients().find((p) => p.username === username)?.queue ?? [];
   try {
-    for (let id = ownerState().queue[0]; id; id = ownerState().queue[0]) {
-      const r = getFanReports().find((x) => x.id === id);
-      // Already reviewed or deleted: nothing left to tell.
-      if (r?.status === "pending") await sendTelegram(chat, reportNotice(r, getFans().find((f) => f.id === r.fanId), siteUrl()));
-      saveOwner({ queue: ownerState().queue.filter((x) => x !== id), lastError: undefined, ...(r ? { lastSent: new Date().toISOString() } : {}) });
+    for (const { username, chatId } of getRecipients()) {
+      if (!chatId) continue;
+      try {
+        for (let id = waiting(username)[0]; id; id = waiting(username)[0]) {
+          const r = getFanReports().find((x) => x.id === id);
+          // Already reviewed or deleted: nothing left to tell.
+          const tell = r?.status === "pending";
+          if (tell) await sendTelegram(chatId, reportNotice(r, getFans().find((f) => f.id === r.fanId), siteUrl()));
+          patchRecipient(username, {
+            queue: waiting(username).filter((x) => x !== id),
+            lastError: undefined,
+            ...(tell ? { lastSent: new Date().toISOString() } : {}),
+          });
+        }
+      } catch (e) {
+        // One person's trouble (e.g. they blocked the bot) doesn't stop the others.
+        patchRecipient(username, { lastError: (e as Error).message });
+      }
     }
-  } catch (e) {
-    saveOwner({ lastError: (e as Error).message });
   } finally {
     g.__nsReportNotices = false;
   }
@@ -53,6 +64,6 @@ export async function flushReportNotices(): Promise<void> {
 
 /** Queues a new report and sends in the background: the fan doesn't wait for Telegram. */
 export function noticeReport(id: string) {
-  saveOwner({ queue: [...ownerState().queue, id] });
+  queueReport(id);
   void flushReportNotices();
 }

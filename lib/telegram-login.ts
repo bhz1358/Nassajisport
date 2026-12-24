@@ -13,7 +13,7 @@ import { normalizePhone } from "./predict-score.ts";
 import { readStore, writeStore } from "./store";
 import { getFans, saveFans } from "./fans";
 import { siteUrl } from "./bale-login";
-import { linkOwner } from "./owner-chat";
+import { linkRecipient } from "./owner-chat";
 
 const token = () => (process.env.TELEGRAM_LOGIN_BOT_TOKEN || "").trim();
 const api = () => (process.env.TELEGRAM_API || "https://api.telegram.org").replace(/\/$/, "");
@@ -192,7 +192,7 @@ async function handle(m: Msg, logins: Login[]): Promise<void> {
   if (Date.now() / 1000 - m.date > 30 * 60) return;
   const chatId = m.chat.id;
   const word = (m.text ?? "").trim().toLowerCase();
-  if (linkOwner(m.from?.username, chatId)) {
+  if (linkRecipient(m.from?.username, chatId)) {
     await reply(chatId, "✅ این گفت‌وگو ثبت شد. از این به بعد هر گزارش تازهٔ «خبرنگار هوادار» با مشخصات فرستنده همین‌جا به شما خبر داده می‌شود.");
     if (!m.contact && !/\d{6}/.test(faDigits(word))) return;
   }

@@ -5,12 +5,12 @@ import { getAllPosts } from "@/lib/content";
 import { getFanReports, type FanReport } from "@/lib/fan-reports";
 import { getFans } from "@/lib/fans";
 import { faDate, faNum, faTime } from "@/lib/format";
-import { OWNER_USERNAME, ownerState } from "@/lib/owner-chat";
+import { getRecipients } from "@/lib/owner-chat";
 import { can } from "@/lib/roles";
 import { hasTelegramLogin, telegramLoginState } from "@/lib/telegram-login";
 import { Flash, PageHead } from "../../ui";
 import { SubmitButton } from "../../ui-client";
-import { checkOwnerChat, reviewReport, unlinkOwnerChat } from "./actions";
+import { addRecipientAction, checkRecipients, removeRecipientAction, reviewReport } from "./actions";
 
 export const metadata: Metadata = { title: "خبرنگار هوادار" };
 export const dynamic = "force-dynamic";
@@ -43,7 +43,7 @@ export default async function FanReportsPage({ searchParams }: { searchParams: P
         عنوان، متن و نام خبرنگار را ویرایش کنید و عکس‌هایی را که نمی‌خواهید بردارید. با «انتشار» یک خبر با نام هوادار در دستهٔ «خبرنگار هوادار» ساخته
         می‌شود و بعد از آن هم مثل هر خبر دیگری از «ویرایش خبر» قابل تغییر است. به هوادار در بله یا تلگرام خبر داده می‌شود.
       </p>
-      {can(me.role, "settings") && <OwnerNotice />}
+      {can(me.role, "settings") && <Recipients />}
       <nav className="a-tabs">
         {TABS.map((t) => (
           <Link key={t.id} href={`?tab=${t.id}`} className={t.id === tab ? "is-active" : ""}>
@@ -59,48 +59,51 @@ export default async function FanReportsPage({ searchParams }: { searchParams: P
   );
 }
 
-/** Where the owner's Telegram messages about new reports stand. */
-function OwnerNotice() {
-  const s = ownerState();
+/** Who gets a Telegram message about each new report, and whether their chat is linked. */
+function Recipients() {
+  const people = getRecipients();
   const bot = telegramLoginState().botUsername;
   return (
     <div className="a-card">
       <strong>خبر دادن گزارش تازه در تلگرام</strong>
-      {!hasTelegramLogin() ? (
-        <p className="a-hint">توکن ربات تلگرام روی سرور تنظیم نشده است (TELEGRAM_LOGIN_BOT_TOKEN در /etc/nassaji.env).</p>
-      ) : s.chatId ? (
-        <p className="a-hint">
-          ✅ وصل است: هر گزارش تازه با مشخصات فرستنده به تلگرام <span dir="ltr">@{OWNER_USERNAME}</span> فرستاده می‌شود.
-        </p>
-      ) : (
-        <p className="a-hint">
-          هنوز وصل نیست. با حساب <span dir="ltr">@{OWNER_USERNAME}</span> در ربات{" "}
-          {bot ? (
-            <a href={`https://t.me/${bot}`} target="_blank" rel="noreferrer" dir="ltr">
-              @{bot}
-            </a>
-          ) : (
-            "ورود تلگرام"
-          )}{" "}
-          دکمهٔ Start را بزنید (یا یک «سلام» بفرستید) و بعد دکمهٔ زیر را بزنید.
-        </p>
-      )}
-      {s.queue.length > 0 && <p className="a-hint">{faNum(s.queue.length)} گزارش در صف خبر دادن است.</p>}
-      {s.lastError && <p className="a-hint">آخرین خطا: {s.lastError}</p>}
-      {hasTelegramLogin() && (
-        <div className="a-row" style={{ gap: 8 }}>
-          <form action={checkOwnerChat}>
+      <p className="a-hint">
+        هر گزارش تازه با مشخصات فرستنده (نام و شمارهٔ موبایل) برای این حساب‌ها فرستاده می‌شود؛ فقط افراد مورد اعتماد را اضافه کنید. هر نفر باید یک بار با حساب
+        خودش در ربات{" "}
+        {bot ? (
+          <a href={`https://t.me/${bot}`} target="_blank" rel="noreferrer" dir="ltr">
+            @{bot}
+          </a>
+        ) : (
+          "ورود تلگرام"
+        )}{" "}
+        دکمهٔ Start را بزند یا «سلام» بفرستد.
+      </p>
+      {!hasTelegramLogin() && <p className="a-hint">توکن ربات تلگرام روی سرور تنظیم نشده است (TELEGRAM_LOGIN_BOT_TOKEN در /etc/nassaji.env).</p>}
+      {people.map((p) => (
+        <form key={p.username} action={removeRecipientAction} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, margin: "8px 0" }}>
+          <input type="hidden" name="username" value={p.username} />
+          <span dir="ltr">@{p.username}</span>
+          <span className="a-muted">
+            {p.chatId ? "✅ وصل است" : "⏳ هنوز به ربات پیام نداده"}
+            {p.queue.length > 0 && ` · ${faNum(p.queue.length)} گزارش در صف`}
+            {p.lastError && ` · آخرین خطا: ${p.lastError}`}
+          </span>
+          <SubmitButton className="a-btn a-btn-small" confirm={`@${p.username} از گیرنده‌ها حذف شود؟`}>
+            حذف
+          </SubmitButton>
+        </form>
+      ))}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
+        <form action={addRecipientAction} style={{ display: "flex", gap: 8 }}>
+          <input name="username" dir="ltr" placeholder="@username" aria-label="آیدی تلگرام" maxLength={60} required />
+          <SubmitButton className="a-btn a-btn-small">افزودن</SubmitButton>
+        </form>
+        {hasTelegramLogin() && (
+          <form action={checkRecipients}>
             <SubmitButton className="a-btn a-btn-small">بررسی و ارسال پیام آزمایشی</SubmitButton>
           </form>
-          {s.chatId && (
-            <form action={unlinkOwnerChat}>
-              <SubmitButton className="a-btn a-btn-small" confirm="اتصال تلگرام برداشته شود؟">
-                قطع اتصال
-              </SubmitButton>
-            </form>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

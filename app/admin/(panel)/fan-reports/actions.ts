@@ -8,7 +8,7 @@ import { getAllPosts, getCategories, nextPostId, normalizePath, saveCategories, 
 import { FAN_CATEGORY, getFanReports, publishFiles, removePendingFiles, reportHtml, saveFanReports, textToHtml, type FanReport } from "@/lib/fan-reports";
 import { fanReach, getFans } from "@/lib/fans";
 import { str, withError } from "@/lib/form";
-import { ownerState, saveOwner } from "@/lib/owner-chat";
+import { addRecipient, cleanUsername, getRecipients, removeRecipient } from "@/lib/owner-chat";
 import { autoExcerpt } from "@/lib/seo-auto";
 import { slugify } from "@/lib/slug";
 import { pollTelegramLogin, sendTelegram, telegramLoginState } from "@/lib/telegram-login";
@@ -116,23 +116,37 @@ export async function reviewReport(fd: FormData) {
   return saveReport(fd);
 }
 
-/** Admins: reads the bot now, links the owner's chat if they wrote to it, and sends a test message. */
-export async function checkOwnerChat() {
+/** Admins: reads the bot now, links whoever wrote to it, and sends each linked person a test message. */
+export async function checkRecipients() {
   await requireAccess("settings");
   await pollTelegramLogin(true);
-  const chat = ownerState().chatId;
-  if (!chat) redirect(withError(BACK, telegramLoginState().lastError || "هنوز پیامی از حساب شما به ربات نرسیده است. اول در ربات Start را بزنید و دوباره امتحان کنید."));
-  try {
-    await sendTelegram(chat, "🔔 پیام آزمایشی: خبر گزارش‌های «خبرنگار هوادار» به همین‌جا می‌رسد.");
-  } catch (e) {
-    redirect(withError(BACK, (e as Error).message));
+  const linked = getRecipients().filter((p) => p.chatId);
+  if (!linked.length) redirect(withError(BACK, telegramLoginState().lastError || "هنوز پیامی از این حساب‌ها به ربات نرسیده است. اول در ربات Start را بزنید و دوباره امتحان کنید."));
+  const sent: string[] = [];
+  const failed: string[] = [];
+  for (const p of linked) {
+    try {
+      await sendTelegram(p.chatId!, "🔔 پیام آزمایشی: خبر گزارش‌های «خبرنگار هوادار» به همین‌جا می‌رسد.");
+      sent.push(p.username);
+    } catch (e) {
+      failed.push(`${p.username}: ${(e as Error).message}`);
+    }
   }
   await flushReportNotices();
-  redirect(`${BACK}?ok=${encodeURIComponent("پیام آزمایشی به تلگرام شما فرستاده شد.")}`);
+  if (failed.length) redirect(withError(BACK, `پیام آزمایشی نرسید به ${failed.join(" · ")}`));
+  redirect(`${BACK}?ok=${encodeURIComponent(`پیام آزمایشی فرستاده شد به: ${sent.join("، ")}`)}`);
 }
 
-export async function unlinkOwnerChat() {
+export async function addRecipientAction(fd: FormData) {
   await requireAccess("settings");
-  saveOwner({ chatId: undefined, linkedAt: undefined });
+  const username = cleanUsername(str(fd, "username"));
+  if (!username) redirect(withError(BACK, "آیدی تلگرام درست نیست؛ مثل ‎@example بنویسید."));
+  addRecipient(username);
+  redirect(`${BACK}?ok=saved`);
+}
+
+export async function removeRecipientAction(fd: FormData) {
+  await requireAccess("settings");
+  removeRecipient(str(fd, "username"));
   redirect(`${BACK}?ok=saved`);
 }

@@ -1,26 +1,51 @@
-// The site owner's private chat with the Telegram bot, for messages about the site (new fan
-// reports). A bot can't write to a @username: the owner writes to the bot once, Telegram itself
-// says which account sent it, and from then on that chat is remembered (until unlinked in the panel).
+// Who is told in Telegram about new fan reports: accounts (@username) chosen by an admin in the
+// panel. A bot can't write to a @username: each person writes to the bot once, Telegram itself
+// says which account sent it, and from then on that chat is remembered (until removed in the panel).
 
-import { readStore, writeStore } from "./store";
+import { readStore, writeStore } from "./store.ts";
 
-export const OWNER_USERNAME = "behzadghodsi";
-
-type OwnerState = {
+export type Recipient = {
+  /** Telegram username, lower case, without @. */
+  username: string;
   chatId?: number;
   linkedAt?: string;
-  /** Fan reports the owner hasn't been told about yet (Telegram unreachable, or not linked). */
+  /** Fan reports this person hasn't been told about yet (Telegram unreachable, or not linked). */
   queue: string[];
   lastSent?: string;
   lastError?: string;
 };
 
-export const ownerState = () => readStore<OwnerState>("owner-telegram", () => ({ queue: [] }));
-export const saveOwner = (patch: Partial<OwnerState>) => writeStore("owner-telegram", { ...ownerState(), ...patch });
+const START = ["behzadghodsi", "haftpich"];
 
-/** Remembers the chat when the message is from the owner's account; true only the first time. */
-export function linkOwner(username: string | undefined, chatId: number): boolean {
-  if (ownerState().chatId || username?.toLowerCase() !== OWNER_USERNAME) return false;
-  saveOwner({ chatId, linkedAt: new Date().toISOString(), lastError: undefined });
+/** Before there could be several people, the file held the first one's fields directly. */
+type Stored = { people?: Recipient[] } & Partial<Omit<Recipient, "username">>;
+
+export function getRecipients(): Recipient[] {
+  const { people, ...first } = readStore<Stored>("owner-telegram", () => ({}));
+  return people ?? START.map((username, i) => ({ queue: [], ...(i === 0 ? first : {}), username }));
+}
+const save = (people: Recipient[]) => writeStore("owner-telegram", { people });
+
+export const patchRecipient = (username: string, patch: Partial<Recipient>) =>
+  save(getRecipients().map((p) => (p.username === username ? { ...p, ...patch } : p)));
+
+/** «@Name», «t.me/name» or «name» → "name"; undefined when it can't be a Telegram username. */
+export function cleanUsername(v: string): string | undefined {
+  const u = v.trim().replace(/^(https?:\/\/)?t\.me\//i, "").replace(/^@/, "").replace(/\/$/, "").toLowerCase();
+  return /^[a-z][a-z0-9_]{3,31}$/.test(u) ? u : undefined;
+}
+
+export function addRecipient(username: string) {
+  if (!getRecipients().some((p) => p.username === username)) save([...getRecipients(), { username, queue: [] }]);
+}
+export const removeRecipient = (username: string) => save(getRecipients().filter((p) => p.username !== username));
+
+export const queueReport = (id: string) => save(getRecipients().map((p) => ({ ...p, queue: [...p.queue, id] })));
+
+/** Remembers the chat when the message is from a chosen account; true only the first time. */
+export function linkRecipient(from: string | undefined, chatId: number): boolean {
+  const p = getRecipients().find((x) => x.username === from?.toLowerCase());
+  if (!p || p.chatId) return false;
+  patchRecipient(p.username, { chatId, linkedAt: new Date().toISOString(), lastError: undefined });
   return true;
 }
