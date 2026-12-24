@@ -9,6 +9,7 @@ export const NAV: { label: string; href: string }[] = [
   { label: "تحلیل", href: "/category/review/" },
   { label: "نشست خبری", href: "/category/press-conference/" },
   { label: "خبرنگار هوادار", href: "/fan-reporter/" },
+  { label: "نساجی‌شناسی", href: "/quiz/" },
   { label: "ارتباط با ما", href: "/contact/" },
 ];
 

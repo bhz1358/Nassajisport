@@ -29,7 +29,10 @@ export function getMenus(): Menus {
  * Links added to the site after the menus may already have been edited in the panel: put into
  * the saved menus once (before «ارتباط با ما», else at the end). Removed by an admin, they stay out.
  */
-const ADDED: { id: string; item: MenuItem }[] = [{ id: "fan-reporter", item: { label: "خبرنگار هوادار", href: "/fan-reporter/" } }];
+const ADDED: { id: string; item: MenuItem }[] = [
+  { id: "fan-reporter", item: { label: "خبرنگار هوادار", href: "/fan-reporter/" } },
+  { id: "quiz", item: { label: "نساجی‌شناسی", href: "/quiz/" } },
+];
 
 function addOnce(saved: Partial<Menus> & { added?: string[] }) {
   const todo = ADDED.filter((a) => !saved.added?.includes(a.id));

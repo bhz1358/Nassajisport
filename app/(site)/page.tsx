@@ -8,6 +8,7 @@ import { PredictBox } from "./predict/PredictBox";
 import { TopFans } from "./predict/TopFans";
 import { BestPlayerBox } from "./ratings/BestPlayerBox";
 import { FanReporterBox } from "./fan-reporter/box";
+import { QuizBox } from "./quiz/QuizBox";
 import {
   BreakingBar,
   NewsCard,
@@ -148,6 +149,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <aside className="home-side">
           <NextMatchCard f={nextMatch} />
           <PredictBox />
+          <QuizBox />
           <BestPlayerBox />
           <TopFans />
           <FanReporterBox />

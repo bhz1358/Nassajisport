@@ -1796,3 +1796,26 @@ button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(-
 .fan-reporter-cta p { margin: 4px 0 0; font-size: 0.88rem; }
 .fan-reporter-cta.is-inline { margin: 18px 0; }
 .home-side .fan-reporter-cta { flex-direction: column; align-items: stretch; }
+
+/* چالش روزانهٔ نساجی‌شناسی */
+.quiz { display: grid; gap: 16px; max-width: 760px; margin: 18px auto; }
+.quiz h1 { margin: 0 0 8px; }
+.quiz-rules { margin: 10px 0 0; padding-inline-start: 20px; color: var(--muted); font-size: 0.9rem; line-height: 1.9; }
+.quiz-q-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+.quiz-streak { color: #f0a020; }
+.quiz-q { font-size: 1.25rem; line-height: 1.8; margin: 10px 0 16px; }
+.quiz-options { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.quiz-option {
+  display: flex; gap: 12px; align-items: center; width: 100%; text-align: start; padding: 14px 16px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface-2, #1b1b1b); color: inherit; font: inherit; font-size: 1rem; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+button.quiz-option:not(:disabled):hover { border-color: #c9a04f; background: color-mix(in srgb, #c9a04f 10%, transparent); }
+.quiz-option:disabled { cursor: default; opacity: 0.75; }
+.quiz-letter { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #731627; color: #fff; font-size: 0.75rem; font-weight: 700; }
+.quiz-options.is-done .is-right { border-color: #2e9e5b; background: color-mix(in srgb, #2e9e5b 18%, transparent); }
+.quiz-options.is-done .is-right .quiz-letter { background: #2e9e5b; }
+.quiz-options.is-done .is-chosen { border-color: #c0392b; background: color-mix(in srgb, #c0392b 16%, transparent); }
+.quiz-verdict { font-weight: 700; font-size: 1.05rem; margin: 16px 0 8px; }
+.quiz-note { line-height: 1.9; background: var(--surface-2, #1b1b1b); padding: 10px 14px; border-radius: 10px; }
+.quiz-login { display: grid; gap: 10px; justify-items: start; margin-top: 16px; }
