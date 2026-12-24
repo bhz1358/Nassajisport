@@ -86,3 +86,25 @@ export function weekStart(now = Date.now()) {
   }
   return tehranDay(now);
 }
+
+type Seen = Record<string, "seen" | "skip">; // `${fanId}|${day}`
+const seenStore = () => readStore<Seen>("quiz-seen", () => ({}));
+
+/** The daily pop-up was already shown to this fan today (on any device). */
+export const popupSeen = (fanId: string, day = today()) => !!seenStore()[`${fanId}|${day}`];
+
+/** Notes that today's pop-up was shown ("seen") or that the fan skipped the question ("skip"). */
+export function markPopup(fanId: string, kind: "seen" | "skip", day = today()) {
+  const keep = tehranDay(Date.now() - 7 * 86_400_000);
+  const s = seenStore();
+  if (s[`${fanId}|${day}`] === kind) return;
+  writeStore("quiz-seen", { ...Object.fromEntries(Object.entries(s).filter(([k]) => k.split("|")[1] >= keep)), [`${fanId}|${day}`]: kind });
+}
+
+/** Today's question for the pop-up, unless it was answered or the pop-up was already shown today. */
+export function popupQuestion(fan: Pick<Fan, "id">) {
+  if (popupSeen(fan.id)) return undefined;
+  const t = todayFor(fan);
+  if (!t || t.answer) return undefined;
+  return { q: t.q.q, options: t.order.map((i) => ({ i, text: t.q.options[i] })) };
+}

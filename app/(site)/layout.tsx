@@ -16,7 +16,9 @@ import { SocialIcons } from "./social";
 import { AppInvite, JoinInvite, ServiceWorker } from "./pwa";
 import { APK_FILE, APK_URL } from "@/lib/app-stats";
 import { UserButton } from "./UserButton";
-import { currentFan } from "@/lib/fans";
+import { currentFan, isRegistered } from "@/lib/fans";
+import { popupQuestion } from "@/lib/quiz";
+import { QuizPopup } from "./quiz/QuizPopup";
 
 /** The newest Android app version (android/app/build.gradle versionName). */
 const LATEST_APP = [1, 2];
@@ -37,6 +39,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const menus = getMenus();
   const logo = logoUrl(settings);
   const fan = await currentFan();
+  // Registered fans get today's quiz question as a pop-up, once a day.
+  const quiz = fan && isRegistered(fan) ? popupQuestion(fan) : undefined;
   // Inside the Android app there is nothing to install; on other Android phones the
   // header button downloads the app file at once, elsewhere it opens the app page.
   const ua = (await headers()).get("user-agent") ?? "";
@@ -139,6 +143,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <TabBar ticketsUrl={ticketsUrl} />
       <ServiceWorker />
       {!fan && <JoinInvite />}
+      {quiz && <QuizPopup {...quiz} />}
       {(!inApp || (oldApp && apk)) && <AppInvite apk={apk} update={inApp} />}
       {matchTime && <LiveRefresher every={Math.max(30, liveSet.every)} />}
     </>
