@@ -25,6 +25,8 @@ export type FanReport = {
   /** Why it was turned down (shown to the fan). */
   note?: string;
   postId?: number;
+  /** Its files as Telegram knows them, once sent to an admin (`src`: the file here). */
+  tg?: { src: string; kind: "photo" | "video"; fileId: string; uid: string }[];
 };
 
 export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
@@ -150,13 +152,15 @@ function publishFile(url: string, id: string): string | undefined {
   return `/uploads/${dir.split(path.sep).join("/")}/${out}`;
 }
 
+export const creditHtml = (name: string) => `<p class="fan-reporter-credit">📸 گزارش و تصاویر: <strong>${esc(name)}</strong>، خبرنگار هوادار نساجی اسپرت</p>`;
+
 /** The post body: the report's text, then its photos and video, then who sent it. */
-export function reportHtml(r: { text: string; fanName: string; title: string }, photos: string[], video?: string) {
+export function reportHtml(r: { text: string; fanName: string; title: string }, photos: string[], video?: string, more = "") {
   const parts = [textToHtml(r.text)];
   // The first photo is the post's cover, shown above the text.
   photos.slice(1).forEach((p, i) => parts.push(`<figure><img src="${esc(p)}" alt="${esc(`${r.title} - عکس ${i + 2}`)}" loading="lazy"></figure>`));
   if (video) parts.push(`<figure><video src="${esc(video)}" controls playsinline preload="metadata"></video></figure>`);
-  parts.push(`<p class="fan-reporter-credit">📸 گزارش و تصاویر: <strong>${esc(r.fanName)}</strong>، خبرنگار هوادار نساجی اسپرت</p>`);
+  parts.push(more, creditHtml(r.fanName));
   return parts.filter(Boolean).join("\n");
 }
 

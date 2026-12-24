@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getAllPosts } from "@/lib/content";
-import { getFanReports, sendProblem } from "@/lib/fan-reports";
+import { getAllPosts, getPostsInCategory } from "@/lib/content";
+import { FAN_CATEGORY, getFanReports, sendProblem } from "@/lib/fan-reports";
 import { currentFan, isRegistered } from "@/lib/fans";
 import { faDate, faNum } from "@/lib/format";
 import { NewsCard } from "../components";
@@ -21,6 +21,7 @@ export default async function FanReporter() {
   const mine = fan ? reports.filter((r) => r.fanId === fan.id).slice(0, 10) : [];
   const postIds = new Set(reports.filter((r) => r.postId).map((r) => r.postId));
   const posts = getAllPosts().filter((p) => postIds.has(p.id) && p.status !== "draft");
+  const published = getPostsInCategory(FAN_CATEGORY.slug);
   const byId = new Map(posts.map((p) => [p.id, p]));
   const problem = fan && sendProblem(fan.id);
 
@@ -82,11 +83,11 @@ export default async function FanReporter() {
         </section>
       )}
 
-      {posts.length > 0 && (
+      {published.length > 0 && (
         <section className="panel">
           <h2>گزارش‌های منتشرشدهٔ هواداران</h2>
           <div className="fan-reporter-posts">
-            {posts.slice(0, 12).map((p) => (
+            {published.slice(0, 12).map((p) => (
               <NewsCard key={p.id} post={p} withImage />
             ))}
           </div>

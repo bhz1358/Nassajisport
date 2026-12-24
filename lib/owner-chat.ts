@@ -9,8 +9,13 @@ export type Recipient = {
   username: string;
   chatId?: number;
   linkedAt?: string;
-  /** Fan reports this person hasn't been told about yet (Telegram unreachable, or not linked). */
+  /**
+   * Fan reports this person hasn't been told about yet (Telegram unreachable, or not linked).
+   * «id#media»: the details arrived, the message with the photos and video hasn't.
+   */
   queue: string[];
+  /** Failed tries of the first one's files. */
+  tries?: number;
   lastSent?: string;
   lastError?: string;
 };

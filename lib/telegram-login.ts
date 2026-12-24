@@ -337,3 +337,47 @@ export async function sendTelegramPhoto(chatId: number, data: Buffer, filename: 
   const out = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string };
   if (!out.ok) throw new Error(hide(`تلگرام عکس را نپذیرفت: ${out.description ?? `HTTP ${res.status}`}`));
 }
+
+export type TgFile = { kind: "photo" | "video"; name: string } & ({ data: Buffer } | { fileId: string });
+type SentMessage = {
+  photo?: { file_id: string; file_unique_id: string; width: number }[];
+  video?: { file_id: string; file_unique_id: string };
+  animation?: { file_id: string; file_unique_id: string };
+  document?: { file_id: string; file_unique_id: string };
+};
+
+/**
+ * Sends photos and videos as one message (an album when several) with a caption. Returns each
+ * file's Telegram ids, in the same order, so it needn't be uploaded again for the next person.
+ */
+export async function sendTelegramFiles(chatId: number, files: TgFile[], caption: string): Promise<{ fileId: string; uid: string }[]> {
+  const fd = new FormData();
+  fd.set("chat_id", String(chatId));
+  const ref = (f: TgFile, i: number) => {
+    if ("fileId" in f) return f.fileId;
+    fd.set(`f${i}`, new Blob([new Uint8Array(f.data)], { type: f.kind === "photo" ? "image/jpeg" : "video/mp4" }), f.name);
+    return `attach://f${i}`;
+  };
+  let method = "sendMediaGroup";
+  if (files.length === 1) {
+    method = files[0].kind === "photo" ? "sendPhoto" : "sendVideo";
+    fd.set(files[0].kind, ref(files[0], 0));
+    fd.set("caption", caption);
+    if (files[0].kind === "video") fd.set("supports_streaming", "true");
+  } else {
+    fd.set("media", JSON.stringify(files.map((f, i) => ({ type: f.kind, media: ref(f, i), ...(i === 0 ? { caption } : {}), ...(f.kind === "video" ? { supports_streaming: true } : {}) }))));
+  }
+  let res: Response;
+  try {
+    // One try: a second upload of the same album could arrive twice. The queue tries again later.
+    res = await fetchRetry(`${api()}/bot${token()}/${method}`, { method: "POST", body: fd, cache: "no-store", timeoutMs: 10 * 60_000 }, 1);
+  } catch (e) {
+    throw new Error(hide(`فرستادن عکس و ویدیو به تلگرام انجام نشد (${networkReason(e)}).`));
+  }
+  const out = (await res.json().catch(() => ({}))) as { ok?: boolean; result?: SentMessage | SentMessage[]; description?: string };
+  if (!out.ok) throw new Error(hide(`تلگرام فایل را نپذیرفت: ${out.description ?? `HTTP ${res.status}`}`));
+  return [out.result!].flat().map((m) => {
+    const f = m.video ?? m.animation ?? m.document ?? [...(m.photo ?? [])].sort((a, b) => b.width - a.width)[0];
+    return { fileId: f?.file_id ?? "", uid: f?.file_unique_id ?? "" };
+  });
+}

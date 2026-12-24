@@ -6,6 +6,9 @@
 // TELEGRAM_BOT_TOKEN (in /etc/nassaji.env) is the bot's token; TELEGRAM_API can point at
 // a relay when api.telegram.org can't be reached from the server.
 
+import { ensureFanCategory, publishFanReport } from "./fan-publish";
+import { FAN_TAG, findReport, readCredit } from "./fan-channel.ts";
+import { creditHtml, FAN_CATEGORY, getFanReports, textToHtml, type FanReport } from "./fan-reports";
 import { getAllPosts, getCategories, normalizePath, nextPostId, savePosts } from "./content";
 import { autoCover } from "./auto-cover";
 import { getLeague } from "./league";
@@ -105,10 +108,11 @@ type TgMessage = {
   date: number;
   text?: string;
   caption?: string;
-  photo?: { file_id: string; width: number; height: number; file_size?: number }[];
-  video?: { file_id: string; file_size?: number; mime_type?: string };
+  photo?: { file_id: string; file_unique_id?: string; width: number; height: number; file_size?: number }[];
+  animation?: { file_unique_id?: string };
+  video?: { file_id: string; file_unique_id?: string; file_size?: number; mime_type?: string };
   /** A file; a photo sent "as file" (uncompressed) comes this way. */
-  document?: { file_id: string; file_size?: number; mime_type?: string };
+  document?: { file_id: string; file_unique_id?: string; file_size?: number; mime_type?: string };
   media_group_id?: string;
 };
 type TgUpdate = { update_id: number; channel_post?: TgMessage; edited_channel_post?: TgMessage };
@@ -138,21 +142,30 @@ async function saveMedia(messages: TgMessage[], title: string) {
 
 
 /** One channel post, from the bot or from the channel's web page. */
-type Source = { id: number; date: number; text: string; media: (title: string) => Promise<{ photos: string[]; videos: string[] }> };
+type Source = { id: number; date: number; text: string; /** The fan report it came from. */ report?: FanReport; media: (title: string) => Promise<{ photos: string[]; videos: string[] }> };
 
 /** Builds (or rebuilds) the news post for one channel post. */
 async function buildPost(src: Source, existing: Post | undefined, state: TelegramState): Promise<Post> {
   const parsed = parsePost(src.text);
   const title = parsed.title || "خبر";
+  // #خبرنگار_هوادار: a fan's report, under the fan's name and in its own category.
+  const isFan = parsed.tags.includes(FAN_TAG) || !!src.report;
+  const credit = readCredit(isFan ? parsed.paragraphs : []);
+  const fanName = isFan ? (credit.name ?? src.report?.fanName) : undefined;
+  if (isFan) ensureFanCategory();
+  const text = !isFan ? paragraphsToHtml(parsed.paragraphs) : credit.cut && src.report ? textToHtml(src.report.text) : paragraphsToHtml(credit.paragraphs);
   // Media only when the post is new: edits change text, not pictures already saved.
   const media = existing ? { photos: [], videos: [] } : await src.media(title);
   // No photo: a cover with the logos of the teams the post is about.
   const featuredImage = existing?.featuredImage ?? media.photos[0] ?? (await autoCover(title, parsed.paragraphs.join(" ")));
   const extra = [
+    // An edit in the channel changes the text only: the post keeps its pictures and videos.
+    ...(existing?.content.match(/<figure\b[\s\S]*?<\/figure>|<p>\s*<img\b[^>]*>\s*<\/p>|<video\b[\s\S]*?<\/video>/g) ?? []),
     ...media.photos.slice(1).map((u) => `<p><img src="${u}" alt=""></p>`),
     ...media.videos.map((u) => `<video src="${u}" controls playsinline preload="metadata"></video>`),
+    fanName ? creditHtml(fanName) : "",
   ].join("");
-  const content = fillImageAlts(sanitizeHtml(paragraphsToHtml(parsed.paragraphs) + extra), title);
+  const content = fillImageAlts(sanitizeHtml(text + extra), title);
   const squad = getSquad();
   const tags = [
     ...new Set([
@@ -178,10 +191,10 @@ async function buildPost(src: Source, existing: Post | undefined, state: Telegra
     path,
     date: existing?.date ?? new Date(src.date * 1000).toISOString(),
     modified: new Date().toISOString(),
-    author: existing?.author ?? "تحریریه نساجی اسپرت",
+    author: fanName ?? existing?.author ?? "تحریریه نساجی اسپرت",
     excerpt: autoExcerpt(content),
     content,
-    categories: existing?.categories ?? (category ? [category] : []),
+    categories: existing?.categories ?? (isFan ? [FAN_CATEGORY.slug, "news"] : category ? [category] : []),
     tags,
     featuredImage: featuredImage ?? firstImage(content),
     status: existing?.status ?? (state.mode === "draft" ? "draft" : "publish"),
@@ -197,6 +210,41 @@ const keyOf = (chat: { id?: number; username?: string }, messageId: number) =>
   chat.username ? `@${chat.username.toLowerCase()}:${messageId}` : `${chat.id}:${messageId}`;
 const findProcessed = (processed: Record<string, number>, chat: { id?: number; username?: string }, messageId: number) =>
   processed[keyOf(chat, messageId)] ?? (chat.id !== undefined ? processed[`${chat.id}:${messageId}`] : undefined);
+
+const uidsOf = (m: TgMessage) => [...(m.photo ?? []), m.video, m.animation, m.document].map((f) => f?.file_unique_id).filter((u): u is string => !!u);
+
+/** The fan report this channel post carries (sent to an admin by the bot, then put in the channel). */
+const reportOf = (messages: TgMessage[], text: string) => {
+  const { title, tags } = parsePost(text);
+  return findReport(getFanReports(), messages.flatMap(uidsOf), title, tags.includes(FAN_TAG));
+};
+
+/**
+ * Publishes a pending fan report as it stands in the channel: its text and its choice of photos,
+ * with the files the fan sent (the bot can't fetch videos over 20 MB back from Telegram).
+ */
+async function publishFromChannel(r: FanReport, messages: TgMessage[], text: string): Promise<Post> {
+  const parsed = parsePost(text);
+  const credit = readCredit(parsed.paragraphs);
+  const uids = messages.flatMap(uidsOf);
+  const sent = r.tg ?? [];
+  const byFile = sent.some((f) => uids.includes(f.uid));
+  // Left out in the channel = left out on the site; a file Telegram never had stays in.
+  const keep = (src: string) => !byFile || !sent.some((f) => f.src === src && !uids.includes(f.uid));
+  const title = parsed.title || r.title;
+  const added = byFile ? messages.filter((m) => !uidsOf(m).some((u) => sent.some((f) => f.uid === u))) : [];
+  return publishFanReport(
+    {
+      ...r,
+      title,
+      text: credit.cut ? r.text : credit.paragraphs.join("\n\n"),
+      fanName: credit.name ?? r.fanName,
+      photos: r.photos.filter(keep),
+      video: r.video && keep(r.video) ? r.video : undefined,
+    },
+    { by: "telegram", extra: added.length ? await saveMedia(added, title) : undefined, tags: parsed.tags },
+  );
+}
 
 /** Reads new channel posts and makes or updates news posts. */
 export type SyncResult = { ok: true; created: number; updated: number; seen: number; withoutMark: number; otherChats: string[] } | { ok: false; error: string };
@@ -250,15 +298,20 @@ export async function syncTelegram(): Promise<SyncResult> {
           const line = commentaryText(text, isSignOff);
           if (f && line) putLine(fixtureKey(f), { id: keyOf(main.chat, main.message_id), at: new Date(main.date * 1000).toISOString(), text: line });
         }
-        const src: Source = { id: main.message_id, date: main.date, text, media: (title) => saveMedia(g.messages, title) };
+        const report = isForSite(text) ? reportOf(g.messages, text) : undefined;
+        const src: Source = { id: main.message_id, date: main.date, text, report, media: (title) => saveMedia(g.messages, title) };
         if (existing && isForSite(text)) {
           const post = await buildPost(src, existing, state);
           savePosts(getAllPosts().map((p) => (p.id === post.id ? post : p)));
           log.unshift({ at: new Date().toISOString(), postId: post.id, title: post.title, action: "updated" });
           updated++;
+        } else if (!existing && report?.postId && getAllPosts().some((p) => p.id === report.postId)) {
+          // Already published (in the panel, or by another admin's post): not made twice.
+          processed[keyOf(main.chat, main.message_id)] = report.postId;
         } else if (!existing && isForSite(text)) {
-          const post = await buildPost(src, undefined, state);
-          savePosts([post, ...getAllPosts()]);
+          const pending = report?.status === "pending" ? report : undefined;
+          const post = pending ? await publishFromChannel(pending, g.messages, text) : await buildPost(src, undefined, state);
+          if (!pending) savePosts([post, ...getAllPosts()]);
           processed[keyOf(main.chat, main.message_id)] = post.id;
           log.unshift({ at: new Date().toISOString(), postId: post.id, title: post.title, action: "created" });
           created++;

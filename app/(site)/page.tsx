@@ -22,6 +22,7 @@ import {
   VideoCard,
 } from "./components";
 import { categoryName, getNews, getPublished, isSampleContent } from "@/lib/content";
+import { FAN_CATEGORY } from "@/lib/fan-reports";
 import { getLeague, getNextClubMatch } from "@/lib/league";
 import { postImage } from "@/lib/images";
 import { getSettings, smallLogoUrl } from "@/lib/settings";
@@ -112,6 +113,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const breaking = news.slice(0, 6);
   const videos = take(inCat(VIDEO_CATEGORY), 8);
   const opinions = take(inCat(...OPINION_CATEGORIES), 3);
+  const fanPosts = inCat(FAN_CATEGORY.slug).slice(0, 5);
   const press = take(inCat(PRESS_CATEGORY), 2);
   const more = take(news, 6);
 
@@ -185,6 +187,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
               <VideoCard key={p.id} post={p} />
             ))}
           </MediaRail>
+        </section>
+      )}
+
+      {fanPosts.length > 0 && (
+        <section className="block" aria-labelledby="fans-title">
+          <SectionHeader title={<span id="fans-title">📸 خبرنگار هوادار</span>} href={`/category/${FAN_CATEGORY.slug}/`} />
+          <div className="fan-reporter-posts">
+            {fanPosts.map((p) => (
+              <NewsCard key={p.id} post={p} withImage />
+            ))}
+          </div>
         </section>
       )}
 
