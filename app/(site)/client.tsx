@@ -277,12 +277,17 @@ const TABS = [
 export function TabBar({ ticketsUrl }: { ticketsUrl: string }) {
   const tr = useTr();
   const pathname = useSitePath();
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const at = TABS.findIndex((t) => isActive(t.href));
   return (
-    <nav className={`tabbar ${ticketsUrl ? "" : "no-tickets"}`} aria-label={tr("دسترسی سریع")} style={{ ["--tabs" as string]: TABS.length + (ticketsUrl ? 1 : 0) }}>
+    <nav className={`tabbar ${ticketsUrl ? "" : "no-tickets"}`} aria-label={tr("دسترسی سریع")} style={{ ["--tabs" as string]: TABS.length + (ticketsUrl ? 1 : 0), ["--at" as string]: Math.max(0, at) }}>
+      {/* The spotlight: one lamp that glides to the current tab. */}
+      <span className={`tab-light ${at < 0 ? "is-off" : ""}`} aria-hidden="true">
+        <span />
+      </span>
       {TABS.map((t) => {
-        const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
         return (
-          <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined}>
+          <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? "page" : undefined}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d={t.icon} fill="currentColor" />
             </svg>

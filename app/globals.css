@@ -1925,16 +1925,32 @@ html[dir="ltr"] .breaking a { unicode-bidi: isolate; }
   .user-btn:not(.is-in) { padding: 0 8px; gap: 4px; }
 }
 @media (max-width: 345px) { .header-actions .header-app { display: none; } }
-/* Bottom menu in the club's red, so it stands out from the dark page: white words, the current tab on solid gold. */
+/* Bottom menu in the club's red, with a spotlight: a lamp on the top edge shines down on the
+   current tab and glides to the next one. */
+.tab-light { display: none; }
 @media (max-width: 1024px) {
-  .tabbar { background: linear-gradient(180deg, #a51d34, #7d1527); border-color: #e3bd6a; backdrop-filter: none; box-shadow: 0 -10px 28px rgb(0 0 0 / 0.6); }
+  .tabbar { background: linear-gradient(180deg, #8f1a2f, #5a0d1b); border-color: #e3bd6a; backdrop-filter: none; box-shadow: 0 -10px 28px rgb(0 0 0 / 0.6); }
   .tabbar a, .tabbar .tab-tickets { color: #fff; }
-  .tabbar a[aria-current="page"] { color: #ffe09a; }
-  .tabbar a[aria-current="page"] svg { color: #3a0a12; }
-  .tabbar a[aria-current="page"]::before { background: linear-gradient(180deg, #f3d58c, #d9ae55); box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); }
+  .tabbar a { position: relative; z-index: 1; }
+  .tabbar a svg { transition: transform 0.35s ease; }
+  .tabbar a[aria-current="page"] { color: #ffe3a3; text-shadow: 0 0 12px rgb(255 214 130 / 0.55); }
+  .tabbar a[aria-current="page"] svg { transform: scale(1.12); filter: drop-shadow(0 0 7px rgb(255 214 130 / 0.75)); }
+  .tabbar a[aria-current="page"]::before { content: none; }
+  .tab-light { display: block; position: absolute; top: 0; bottom: 0; left: 4px; right: 4px; pointer-events: none; transition: opacity 0.3s; }
+  .tab-light.is-off { opacity: 0; }
+  .tab-light > span {
+    display: block; position: relative; height: 100%; width: calc(100% / var(--tabs, 5));
+    transform: translateX(calc(var(--at) * -100%)); transition: transform 0.45s cubic-bezier(0.3, 1.2, 0.4, 1);
+  }
+  html[dir="ltr"] .tab-light > span { transform: translateX(calc(var(--at) * 100%)); }
+  /* The lamp, then its beam. */
+  .tab-light > span::before {
+    content: ""; position: absolute; top: -2px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 0 0 6px 6px;
+    background: #fff1cc; box-shadow: 0 0 10px 2px rgb(255 214 130 / 0.9), 0 3px 20px 5px rgb(255 200 100 / 0.5);
+  }
+  .tab-light > span::after {
+    content: ""; position: absolute; top: 2px; bottom: 0; left: 0; right: 0; width: 100%; max-width: 84px; margin: 0 auto; clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%);
+    background: linear-gradient(180deg, rgb(255 226 160 / 0.62), rgb(255 214 130 / 0.22) 60%, rgb(255 214 130 / 0.04));
+  }
 }
-/* Tablets: the same gold chip as on phones. */
-@media (min-width: 721px) and (max-width: 1024px) {
-  .tabbar a { position: relative; isolation: isolate; }
-  .tabbar a[aria-current="page"]::before { content: ""; position: absolute; left: 50%; transform: translateX(-50%); z-index: -1; }
-}
+@media (prefers-reduced-motion: reduce) { .tab-light > span, .tabbar a svg { transition: none; } }
