@@ -118,6 +118,7 @@ export const NAMES: Record<string, [string, string]> = {
   "طوسی": ["Grey", "رمادي"],
 
   // Squad and staff
+  "ساکت الهامی": ["Saket Elhami", "ساكت إلهامي"],
   "سعید دقیقی": ["Saeid Daghighi", "سعيد دقيقي"],
   "شهاب زندی": ["Shahab Zandi", "شهاب زندي"],
   "پویا سیف‌پناهی": ["Pouya Seifpanahi", "بويا سيف بناهي"],

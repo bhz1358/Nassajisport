@@ -44,7 +44,11 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
         <div className="a-card">
           <strong>سرویس ترجمه هنوز وصل نیست</strong>
           <p className="a-hint">
-            در سرور، فایل <code dir="ltr">/etc/nassaji.env</code> را باز کنید و این سه خط را با مشخصاتی که از سرویس ترجمه گرفته‌اید اضافه کنید، بعد سایت را به‌روز یا
+            <strong>رایگان:</strong> مترجم روی همین سرور نصب می‌شود (حدود ۴٫۵ گیگ حافظهٔ آزاد می‌خواهد). در پوشهٔ سایت بزنید:
+          </p>
+          <pre dir="ltr">sudo bash deploy/translator.sh</pre>
+          <p className="a-hint">
+            <strong>یا سرویس بیرونی:</strong> در سرور، فایل <code dir="ltr">/etc/nassaji.env</code> را باز کنید و این سه خط را با مشخصاتی که از سرویس ترجمه گرفته‌اید اضافه کنید، بعد سایت را به‌روز یا
             <code dir="ltr"> systemctl restart nassaji </code> کنید. کلید را جای دیگری (پنل، چت) ننویسید.
           </p>
           <pre dir="ltr">{"TRANSLATE_API_URL=https://…/v1\nTRANSLATE_API_KEY=…\nTRANSLATE_MODEL=…"}</pre>
@@ -71,7 +75,7 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
           </label>
           <SubmitButton>ذخیره</SubmitButton>
         </form>
-        <p className="a-hint">هر خبر دو بار ترجمه می‌شود (انگلیسی و عربی) و هزینه‌اش را سرویس ترجمه حساب می‌کند؛ عدد بزرگ‌تر یعنی هزینهٔ بیشتر.</p>
+        <p className="a-hint">هر خبر دو بار ترجمه می‌شود (انگلیسی و عربی) و {process.env.TRANSLATE_LOCAL === "1" ? "مترجم روی همین سرور و رایگان است؛ عدد بزرگ‌تر یعنی زمان بیشتر." : "هزینه‌اش را سرویس ترجمه حساب می‌کند؛ عدد بزرگ‌تر یعنی هزینهٔ بیشتر."}</p>
         <div className="a-row">
           <form action={runNow}><SubmitButton>همین حالا ترجمه کن</SubmitButton></form>
           <form action={translateOlder} className="a-row">

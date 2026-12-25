@@ -7,7 +7,7 @@ import { CLIENT_TEXTS } from "../lib/i18n/client-texts.ts";
 import { localLinks, localPath, stripLang } from "../lib/i18n/config.ts";
 import { DICT } from "../lib/i18n/dict.ts";
 import { makeTr } from "../lib/i18n/tr.ts";
-import { htmlChunks, jsonStrings, sameMarkup, unfence } from "../lib/translate-text.ts";
+import { htmlChunks, jsonStrings, sameMarkup, sameWords, stillPersian, unfence } from "../lib/translate-text.ts";
 
 const FA = /[\u0600-\u06ff]/;
 const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(dir, e.name)] : []));
@@ -82,4 +82,23 @@ test("answers of the translation service", () => {
   assert.equal(unfence("```html\n<p>x</p>\n```"), "<p>x</p>");
   assert.ok(sameMarkup('<p>سلام <a href="/a?x=1&amp;y=2">ب</a></p>', '<p>Hi <a href="/a?x=1&y=2">b</a></p>'));
   assert.ok(!sameMarkup('<p>x</p><img src="/1.jpg">', "<p>x</p>"));
+});
+
+test("a text handed back in Persian is not taken for a translation", () => {
+  const fa = "<p>گل‌های نساجی را مهاجم این تیم به ثمر رساند و چهار پیروزی پیاپی گرفت.</p>";
+  assert.equal(stillPersian("ar", fa), true);
+  assert.equal(stillPersian("en", fa), true);
+  assert.equal(stillPersian("ar", "<p>سجل مهاجم الفريق هدفين وفاز نساجي على ألومينيوم أراك في ملعب وطني.</p>"), false);
+  assert.equal(stillPersian("en", '<p>Nassaji won 2-1. <img alt="نساجی"></p>'), false);
+  assert.equal(stillPersian("ar", "رد مدرب نساجي به شايعه جدايي"), true);
+  assert.equal(stillPersian("en", "2-1"), false);
+});
+
+test("each English part gets the Persian words of the same blocks", () => {
+  const en = "<p>One.</p>\n<h2>Two</h2><figure><img src=\"a.jpg\"></figure><p>Three.</p>";
+  const fa = "<p>یک.</p>\n<h2>دو</h2><figure><img src=\"a.jpg\"></figure><p>سه.</p>";
+  const parts = htmlChunks(en, 30);
+  assert.equal(parts.join(""), en);
+  assert.equal(sameWords(parts, fa).join(" ").replace(/\s+/g, " "), "یک. دو سه.");
+  assert.deepEqual(sameWords([en], "<p>یک.</p>"), [""]);
 });
