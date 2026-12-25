@@ -612,8 +612,49 @@ function rowScore(r: Row | undefined): number {
   return conf + (playerOf({ ...r, words: [...r.words].sort((x, y) => y.x + y.w - (x.x + x.w)) }) ? 10 : 0) + Math.min(letters, 12);
 }
 
-/** Read a sheet photo: clean, OCR each half row by row and the header as text. */
+/** The photo without what lies around the paper (a dark table or carpet spoils the contrast and the line finding). */
+async function cropToPaper(input: Buffer): Promise<Buffer | undefined> {
+  const upright = await sharp(input, { failOn: "none" }).rotate().toBuffer({ resolveWithObject: true });
+  const { width: W, height: H } = upright.info;
+  const { data, info } = await sharp(upright.data).greyscale().resize({ width: 200 }).blur(2).raw().toBuffer({ resolveWithObject: true });
+  const w = info.width;
+  const h = info.height;
+  const sorted = [...data].sort((a, b) => a - b);
+  const mid = (sorted[Math.floor(sorted.length * 0.02)] + sorted[Math.floor(sorted.length * 0.95)]) / 2;
+  const span = (n: number, m: number, at: (a: number, b: number) => number) => {
+    const on = Array.from({ length: n }, (_, a) => {
+      let c = 0;
+      for (let b = 0; b < m; b++) if (at(a, b) > mid) c++;
+      return c > m * 0.5;
+    });
+    return [on.indexOf(true), on.lastIndexOf(true) + 1];
+  };
+  const [x0, x1] = span(w, h, (x, y) => data[y * w + x]);
+  const [y0, y1] = span(h, w, (y, x) => data[y * w + x]);
+  const area = ((x1 - x0) * (y1 - y0)) / (w * h);
+  if (x0 < 0 || y0 < 0 || area < 0.3 || area > 0.96) return undefined;
+  const k = W / w;
+  const left = Math.round((x0 + 1) * k);
+  const top = Math.round((y0 + 1) * k);
+  return sharp(upright.data)
+    .extract({ left, top, width: Math.min(W, Math.round((x1 - 1) * k)) - left, height: Math.min(H, Math.round((y1 - 1) * k)) - top })
+    .png()
+    .toBuffer();
+}
+
+const namesIn = (r: RawSheet) => [r.home, r.away].reduce((n, t) => n + t.starters.length + t.subs.length, 0);
+
+/** Read a sheet photo; when a side comes out short, once more with only the paper. The fuller reading wins. */
 export async function readSheet(input: Buffer): Promise<RawSheet> {
+  const first = await readPage(input);
+  if (first.home.starters.length >= 11 && first.away.starters.length >= 11) return first;
+  const paper = await cropToPaper(input).catch(() => undefined);
+  const second = paper && (await readPage(paper));
+  return second && namesIn(second) > namesIn(first) ? second : first;
+}
+
+/** Clean, OCR each half row by row and the header as text. */
+async function readPage(input: Buffer): Promise<RawSheet> {
   const page = await cleanPage(input);
   const [right, left] = [await readBands(page, "right"), await readBands(page, "left")];
   const home = readSide(right);

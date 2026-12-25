@@ -49,14 +49,16 @@ const deleted = () => readStore<string[]>("match-reports-deleted", () => []);
 
 /**
  * The reports. Reports shipped with an update (content/match-reports.json) are added the
- * first time the site sees them, unless the admin deleted that one; edits in the panel win.
+ * first time the site sees them, unless the admin deleted that one; edits in the panel win. One the
+ * site read by itself off a photo gives way to the shipped one.
  */
 export function getReports(): MatchReport[] {
   const saved = readStore<MatchReport[]>("match-reports", () => []);
-  const have = new Set([...saved.map((r) => r.id), ...deleted()]);
-  const fresh = seed().filter((r) => !have.has(r.id));
+  const have = new Set([...saved.filter((r) => !r.auto).map((r) => r.id), ...deleted()]);
+  const same = (a: MatchReport, b: MatchReport) => a.id === b.id || (!!a.round && a.round === b.round && a.date.slice(0, 10) === b.date.slice(0, 10) && siteTeam(a.home.team) === siteTeam(b.home.team));
+  const fresh = seed().filter((r) => !have.has(r.id) && !saved.some((x) => !x.auto && same(x, r)));
   if (!fresh.length) return saved;
-  const all = [...saved, ...fresh];
+  const all = [...saved.filter((r) => !fresh.some((x) => same(x, r))), ...fresh];
   writeStore("match-reports", all);
   return all;
 }

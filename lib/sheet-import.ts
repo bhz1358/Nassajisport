@@ -19,6 +19,8 @@ export type SheetDraft = {
   report: Omit<MatchReport, "id" | "createdAt">;
   /** Names read but not found among known names, and parts not read at all. */
   check: string[];
+  /** Sides whose names are known players or were typed: only these are published unchecked. */
+  sure?: { home: boolean; away: boolean };
   createdAt: string;
 };
 
@@ -167,7 +169,8 @@ function withText(raw: RawSheet, text: string, f: Fixture): RawSheet {
 
 /**
  * Publishes a draft as its match's report. Not over a report an admin saved: then the draft waits
- * in the panel. A side with too few names read stays empty (the photo shows it).
+ * in the panel. A side with too few names read, or unknown
+ * ones among them (likely misread), stays empty: the photo shows it and the draft waits for a check.
  */
 export function publishDraft(d: SheetDraft): { id: string } | { waits: string } {
   const f = getLeague().fixtures.find((x) => d.fixture && fixtureKey(x) === d.fixture);
@@ -176,8 +179,8 @@ export function publishDraft(d: SheetDraft): { id: string } | { waits: string } 
   const target = draftTarget(d);
   const old = reports.find((r) => r.id === target);
   if (old && !old.auto) return { waits: "گزارش این بازی را قبلاً ادمین ذخیره کرده است و دست نخورد" };
-  const side = (t: TeamSheet): TeamSheet =>
-    t.starters.length < 7
+  const side = (t: TeamSheet, sure = true): TeamSheet =>
+    t.starters.length < 7 || !sure
       ? { ...t, starters: [], subs: [], staff: [] }
       : // Staff taken over from an earlier report wasn't on this sheet.
         { ...t, staff: d.check.some((c) => c.startsWith(`${t.team}: کادر فنی خوانده نشد`)) ? [] : t.staff };
@@ -186,8 +189,8 @@ export function publishDraft(d: SheetDraft): { id: string } | { waits: string } 
     id: old?.id ?? reportId(f.round, f.home, f.away, f.date),
     round: f.round,
     date: f.date,
-    home: side(d.report.home),
-    away: side(d.report.away),
+    home: side(d.report.home, d.sure?.home),
+    away: side(d.report.away, d.sure?.away),
     auto: true,
     createdAt: old?.createdAt ?? new Date().toISOString(),
   };
@@ -215,7 +218,16 @@ export function draftFromSheet(sheet: RawSheet, sheetImage?: string, post?: { te
   });
   if (officials.length < 4) check.push("همهٔ داوران خوانده نشدند");
   const last = [...getReports()].sort((a, b) => b.date.localeCompare(a.date)).find((r) => siteTeam(r.home.team) === home);
+  const homeSheet = teamSheet(raw.home, home, "home", check);
+  const awaySheet = teamSheet(raw.away, away, "away", check);
+  const isSure = (t: TeamSheet, typed: boolean) => {
+    const names = new Set(knownFor(t.team).players.map((p) => p.name));
+    return typed || t.starters.filter((p) => names.has(p.name)).length >= 9;
+  };
+  const sure = { home: isSure(homeSheet, raw.home.starters !== sheet.home.starters), away: isSure(awaySheet, raw.away.starters !== sheet.away.starters) };
+  for (const [t, ok] of [[homeSheet, sure.home], [awaySheet, sure.away]] as const) if (t.starters.length && !ok) check.push(`ترکیب ${t.team} منتشر نشد: خواندن نام‌ها مطمئن نیست؛ بررسی و ذخیره کنید`);
   return {
+    sure,
     fixture: f ? fixtureKey(f) : undefined,
     report: {
       round: f?.round ?? raw.round,
@@ -226,8 +238,8 @@ export function draftFromSheet(sheet: RawSheet, sheetImage?: string, post?: { te
       city: last?.city ?? raw.city,
       venue: last?.venue ?? f?.venue ?? raw.venue,
       weather: WEATHER.find((w) => raw.weather?.includes(w)) ?? raw.weather?.split(" ")[0],
-      home: teamSheet(raw.home, home, "home", check),
-      away: teamSheet(raw.away, away, "away", check),
+      home: homeSheet,
+      away: awaySheet,
       officials,
       sheetImage,
     },
