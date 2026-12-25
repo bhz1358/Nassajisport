@@ -25,11 +25,29 @@ export function AdRotator({ ads, start, slot, className }: { ads: ShownAd[]; sta
   useEffect(() => {
     if (box.current) box.current.hidden = false;
   }, [i]);
+  // The tall ads differ in height: the box keeps the tallest one's, so the page doesn't jump at every turn.
+  const [tall, setTall] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (slot !== 4 || ads.length < 2 || !el) return;
+    const look = () => {
+      const m = el.querySelector<HTMLImageElement | HTMLVideoElement>("img, video");
+      const [w, h] = m instanceof HTMLVideoElement ? [m.videoWidth, m.videoHeight] : [m?.naturalWidth ?? 0, m?.naturalHeight ?? 0];
+      if (w && h) setTall((t) => Math.max(t, h / w));
+    };
+    look();
+    el.addEventListener("load", look, true);
+    el.addEventListener("loadedmetadata", look, true);
+    return () => {
+      el.removeEventListener("load", look, true);
+      el.removeEventListener("loadedmetadata", look, true);
+    };
+  }, [slot, ads.length]);
   const ad = ads[i] ?? ads[0];
   return (
     <aside ref={box} className={`pbox pbox-${slot} ${ad.video ? "pbox-video" : ""} ${ad.mobileImage ? "pbox-mobile" : ""} ${className}`} aria-label={tr("تبلیغات")}>
       {/* A phone number is dialled straight away (a redirect to tel: would leave an empty tab). */}
-      <a key={ad.id} {...(ad.tel ? { href: ad.tel } : { href: `/go/ad/${ad.id}/`, target: "_blank" })} rel="sponsored noopener">
+      <a key={ad.id} {...(ad.tel ? { href: ad.tel } : { href: `/go/ad/${ad.id}/`, target: "_blank" })} rel="sponsored noopener" style={tall ? { aspectRatio: `1 / ${tall}` } : undefined}>
         {ad.video ? (
           <AdMedia image={ad.image} mobileImage={ad.mobileImage} title={ad.title} eager={slot === 1} />
         ) : (

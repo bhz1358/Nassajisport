@@ -1,5 +1,6 @@
 // Jobs that run on their own while the server is up (started once from instrumentation.ts).
 
+import { addGivenAds } from "./given-ads";
 import { maybeNightlyBackup } from "./backup";
 import { flushReportNotices } from "./fan-report-notice";
 import { sendFinishedStories } from "./story-send";
@@ -14,6 +15,11 @@ export function startScheduler() {
   const g = globalThis as { __nassajiScheduler?: boolean };
   if (g.__nassajiScheduler) return;
   g.__nassajiScheduler = true;
+  try {
+    addGivenAds();
+  } catch (e) {
+    console.error("ads:", (e as Error).message);
+  }
   const tick = async () => {
     await runReminders().catch((e) => console.error("reminders:", (e as Error).message));
     await flushReportNotices().catch((e) => console.error("report notices:", (e as Error).message));

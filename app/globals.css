@@ -970,8 +970,10 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 .pbox-top { margin-top: 24px; }
 .pbox-wide { margin-top: 48px; }
 .pbox-inline { margin: 26px 0; max-width: 720px; }
-.pbox-2 img { aspect-ratio: 300 / 250; object-fit: cover; }
-.pbox-4 img { aspect-ratio: 300 / 600; object-fit: cover; }
+/* Side ads are shown whole, in their own proportions; the size here only holds their place while they load. */
+.pbox-2 img { aspect-ratio: auto 300 / 250; }
+.pbox-4 img { aspect-ratio: auto 9 / 16; }
+.pbox-4 a { display: grid; align-items: center; background: #0b0b0d; }
 /* Video ads (and their image partner) get the slot's exact size up front, so nothing jumps when they load. */
 .pbox video, .pbox-video img, .pbox-ph { width: 100%; display: block; object-fit: cover; }
 .pbox-1 :is(video, .pbox-ph), .pbox-1.pbox-video img { aspect-ratio: 1200 / 120; }
@@ -1098,8 +1100,9 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
   .prose { font-size: 1.08rem; line-height: 2.1; }
   .standings .form-col { display: none; }
   .pbox-sticky { position: relative; top: auto; }
-  .pbox-4 img, .pbox-4 .pbox-ph { aspect-ratio: 300 / 250; }
-  .pbox-4.pbox-video { max-width: 360px; margin-inline: auto; }
+  /* Tall ads on a phone: the whole poster, no wider than what fits the screen's height. */
+  .pbox-4 { width: min(100%, 400px, max(280px, calc((100svh - 130px) * 0.5625))); margin-inline: auto; }
+  .pbox-2 { width: min(100%, 400px); margin-inline: auto; }
   :is(.pbox-1, .pbox-3).pbox-mobile :is(video, img, .pbox-ph) { aspect-ratio: 320 / 100; }
 
   .team-tabs { width: 100%; }
