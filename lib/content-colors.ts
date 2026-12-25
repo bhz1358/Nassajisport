@@ -43,10 +43,53 @@ const plainBackground = (rgb: [number, number, number]) => {
   return s < 0.25 || l > 0.85;
 };
 
+/** Dark or white text, whichever reads better on a background. */
+const textOn = ([r, g, b]: [number, number, number]) => (0.299 * r + 0.587 * g + 0.114 * b > 110 ? "#1a1a1a" : "#ffffff");
+
+/**
+ * A text colour picked by a writer, made light or dark enough to read on both the dark and the
+ * light theme. Undefined for black, white and greys, which are the theme's own job.
+ */
+export function readableTextColor(value: string): string | undefined {
+  const rgb = parseColor(value);
+  if (!rgb) return undefined;
+  const { l, s } = hsl(rgb);
+  if (s < 0.25) return undefined;
+  const [r, g, b] = rgb.map((x) => x / 255);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const h = (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+  const at = (light: number) =>
+    [0, 8, 4].map((n) => {
+      const k = (n + h / 30) % 12;
+      return Math.round(255 * (light - s * Math.min(light, 1 - light) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    }) as [number, number, number];
+  let want = l;
+  while (want < 0.31 || (luminance(at(want)) < 0.12 && want < 0.9)) want += 0.02;
+  while (luminance(at(want)) > 0.42 && want > 0.33) want -= 0.02;
+  return want === l ? value : `#${at(want).map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Relative luminance as in WCAG contrast, 0–1. */
+const luminance = (rgb: [number, number, number]) =>
+  rgb.map((x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i], 0);
+
+/** The text colour a highlight gets. */
+export const textOnBackground = (value: string) => {
+  const rgb = parseColor(value);
+  return rgb && textOn(rgb);
+};
+
+/** Whether a highlight colour is kept when the post is saved (white, greys and near-white are not). */
+export const keptHighlight = (value: string) => {
+  const rgb = parseColor(value);
+  return !!rgb && !plainBackground(rgb);
+};
+
 function fixStyle(style: string): string {
   const decls = style.split(";").map((d) => d.trim()).filter(Boolean);
   const out: string[] = [];
-  let keptBackground = false;
+  let background: [number, number, number] | undefined;
   let hasColor = false;
   for (const d of decls) {
     const i = d.indexOf(":");
@@ -60,12 +103,12 @@ function fixStyle(style: string): string {
     } else if (prop === "background-color" || prop === "background") {
       const rgb = parseColor(value);
       if (rgb && plainBackground(rgb)) continue;
-      if (rgb) keptBackground = true;
+      if (rgb) background = rgb;
     }
     out.push(`${prop}: ${value}`);
   }
-  // A highlight colour that stays needs dark text on it in either theme.
-  if (keptBackground && !hasColor) out.push("color: #1a1a1a");
+  // A highlight colour that stays needs text that reads on it in either theme.
+  if (background && !hasColor) out.push(`color: ${textOn(background)}`);
   return out.join("; ");
 }
 

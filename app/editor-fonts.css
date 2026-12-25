@@ -1,0 +1,21 @@
+/* Fonts a writer can pick in the news editor (all under the SIL Open Font License). A browser
+   downloads one only on a page that uses it. The names match FONTS in app/admin/rich-editor.tsx. */
+@font-face { font-family: "ed-sahel"; src: url("/fonts/editor/sahel.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "ed-sahel"; src: url("/fonts/editor/sahel-bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+@font-face { font-family: "ed-samim"; src: url("/fonts/editor/samim.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "ed-samim"; src: url("/fonts/editor/samim-bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+@font-face { font-family: "ed-parastoo"; src: url("/fonts/editor/parastoo.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "ed-parastoo"; src: url("/fonts/editor/parastoo-bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+@font-face { font-family: "ed-gandom"; src: url("/fonts/editor/gandom.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "ed-lalezar"; src: url("/fonts/editor/lalezar.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "ed-markazi"; src: url("/fonts/editor/markazi.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "ed-markazi"; src: url("/fonts/editor/markazi-bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+@font-face { font-family: "ed-naskh"; src: url("/fonts/editor/naskh.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "ed-naskh"; src: url("/fonts/editor/naskh-bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+@font-face { font-family: "ed-nastaliq"; src: url("/fonts/editor/nastaliq.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "ed-nastaliq"; src: url("/fonts/editor/nastaliq-bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+
+/* A picked size is relative to the text around it. */
+.prose, .jodit { --ed-size-1: 0.75em; --ed-size-2: 0.88em; --ed-size-4: 1.2em; --ed-size-5: 1.45em; --ed-size-6: 1.8em; --ed-size-7: 2.3em; }
+.prose [style*="--ed-size-5"], .prose [style*="--ed-size-6"], .prose [style*="--ed-size-7"] { line-height: 1.6; }
+.prose [style*="ed-nastaliq"] { line-height: 2.7; }

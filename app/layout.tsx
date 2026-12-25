@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "vazirmatn/Vazirmatn-font-face.css";
 import "./globals.css";
+import "./editor-fonts.css";
 import { LANG_INFO } from "@/lib/i18n/config";
 import { getTr } from "@/lib/i18n/server";
 import { bannerUrl, getSettings, logoUrl } from "@/lib/settings";

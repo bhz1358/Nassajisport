@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { deletePost, savePost } from "./actions";
 import { Field } from "../../ui";
-import { ImageField, RichEditor, SlugField, SubmitButton } from "../../ui-client";
+import { ImageField, SlugField, SubmitButton } from "../../ui-client";
+import { RichEditor } from "../../rich-editor";
 import { getCategories } from "@/lib/content";
 import { isoToJalaliParts } from "@/lib/jalali";
 import { seoFor } from "@/lib/seo-auto";

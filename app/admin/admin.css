@@ -136,17 +136,20 @@ a.a-stat:hover { border-color: var(--brand-600); }
 .a-editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
 .a-editor-main, .a-editor-side { display: grid; gap: 18px; }
 .a-editor-side { position: sticky; top: 16px; }
-.editor { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-.editor-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px; background: var(--surface-2); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1; }
-.editor-toolbar button {
-  min-width: 34px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--text);
-  font: inherit; font-weight: 800; cursor: pointer;
+.editor .jodit-container:not(.jodit_inline) { border-color: var(--border); border-radius: 10px; }
+.jodit, .jodit-popup, .jodit-dialog, .jodit-container {
+  --jd-font-default: inherit; --jd-color-text: var(--text); --jd-color-icon: var(--text); --jd-color-border: var(--border); --jd-color-panel: var(--surface-2);
+  --jd-color-background-default: var(--surface); --jd-color-white: var(--surface); --jd-color-dark: var(--text); --jd-color-gray: var(--border); --jd-color-gray-dark: var(--muted);
+  --jd-color-button-background-hover: var(--acc-soft); --jd-color-background-button-hover: var(--acc-soft); --jd-color-background-gray-hover: var(--acc-soft);
+  --jd-color-background-light-gray: var(--surface-2); --jd-color-text-icons: var(--text); --jd-color-label: var(--muted);
 }
-.editor-toolbar button:hover { background: var(--surface); }
-.editor-toolbar .editor-mode { margin-right: auto; font-weight: 600; font-size: 0.8rem; padding: 0 10px; }
-.editor-area { min-height: 380px; padding: 14px 18px; outline: none; max-width: none; }
-.editor-area:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand-600) 30%, transparent); }
-.admin-root .editor-source { border: 0; border-radius: 0; font-family: ui-monospace, monospace; font-size: 0.82rem; min-height: 380px; }
+.editor .jodit-wysiwyg { max-width: none; padding: 14px 18px; background: var(--surface); color: var(--text); }
+.admin-root .jodit-source textarea, .admin-root .jodit-source__mirror { font-family: ui-monospace, monospace; font-size: 0.82rem; direction: ltr; text-align: left; }
+.jodit-toolbar-button_media .jodit-toolbar-button__button { background: var(--acc-soft); color: var(--accent); font-weight: 800; }
+@media (max-width: 700px) {
+  /* A few rows to scroll, so the tools don't cover the text. */
+  .editor .jodit-toolbar__box { max-height: 132px; overflow-y: auto; }
+}
 
 .image-field { display: grid; gap: 8px; }
 .image-field-box { aspect-ratio: 16 / 10; border-radius: 8px; background: var(--surface-2); display: grid; place-items: center; overflow: hidden; }
@@ -300,10 +303,8 @@ a.a-stat:hover { border-color: var(--brand-600); }
 .a-sub-btn { width: auto !important; padding: 0 10px; font-size: 0.75rem !important; font-weight: 700; }
 .a-sub-btn.is-on { background: var(--acc-soft); border-color: var(--line-gold); color: var(--accent); }
 
-.editor-media { font-weight: 800; padding-inline: 12px !important; width: auto !important; background: var(--acc-soft) !important; color: var(--accent) !important; }
 .editor-status { margin: 0; padding: 6px 12px; font-size: 0.82rem; color: var(--accent); background: var(--acc-soft); border-bottom: 1px solid var(--border); }
 .editor-status.is-error { color: var(--loss); background: color-mix(in srgb, var(--loss) 10%, transparent); }
-.editor-area video, .editor-area img { max-width: 100%; height: auto; border-radius: 10px; display: block; }
 
 .a-serp { display: grid; gap: 3px; padding: 12px 14px; border-radius: 10px; background: #fff; color: #202124; font-family: Vazirmatn, Arial, sans-serif; }
 .a-serp-url { font-size: 0.78rem; color: #188038; text-align: right; }
@@ -374,3 +375,6 @@ a.a-stat:hover { border-color: var(--brand-600); }
 .a-quiz-opt { display: flex; gap: 8px; align-items: center; }
 .a-quiz-opt input[type="text"], .a-quiz-opt input:not([type]) { flex: 1; }
 .a-quiz-opt input[type="radio"] { width: 18px; height: 18px; accent-color: #2e9e5b; }
+/* The colour tool says what it is, like the font and size menus beside it. */
+.editor .jodit-toolbar-button_brush .jodit-toolbar-button__button { width: auto; padding-inline: 6px; gap: 4px; }
+.editor .jodit-toolbar-button_brush .jodit-toolbar-button__button::after { content: "رنگ"; font-size: 0.85rem; }

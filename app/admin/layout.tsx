@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "jodit/es2018/jodit.min.css";
 import "./admin.css";
 
 export const metadata: Metadata = {

@@ -800,11 +800,12 @@ a:hover .play { transform: scale(1.08); }
 .article-page { max-width: 860px; margin: 32px auto 0; }
 .article-page h1 { color: var(--heading); font-size: 2rem; font-weight: 900; margin-bottom: 16px; }
 .prose { font-family: Shabnam, Vazirmatn, Tahoma, sans-serif; font-size: 1.14rem; line-height: 2.15; max-width: 740px; color: var(--text); word-spacing: 0.04em; }
-/* WordPress text kept its own fonts and small sizes; the news text reads in one font and size. */
-.prose :is(p, span, font, div, li, strong, b, em, a) { font-family: inherit !important; }
-.prose :is(p, span, font, li) { font-size: inherit !important; }
+/* WordPress text kept its own fonts and small sizes; the news text reads in one font and size,
+   except what a writer picked in the editor (marked ed-, see app/editor-fonts.css). */
+.prose :is(p, span, font, div, li, strong, b, em, a):not([style*="ed-"]) { font-family: inherit !important; }
+.prose :is(p, span, font, li, strong, b, em, a):not([style*="--ed-size"]) { font-size: inherit !important; }
 .prose p { margin: 0 0 1.2em; }
-.prose h2, .prose h3 { color: var(--heading); font-weight: 900; margin: 1.6em 0 0.6em; }
+.prose h2, .prose h3, .prose h4 { color: var(--heading); font-weight: 900; margin: 1.6em 0 0.6em; }
 .prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 /* WordPress content arrives with fixed widths (width="800", style="width: 810px" on
    captions and embeds). Everything inside the text column is held to its width. */
@@ -817,7 +818,9 @@ a:hover .play { transform: scale(1.08); }
 .prose iframe, .prose video, .prose embed, .prose object { width: 100% !important; height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; }
 .prose table { display: block; overflow-x: auto; width: 100% !important; border-collapse: collapse; font-size: 0.92rem; }
 .prose td, .prose th { border: 1px solid var(--border); padding: 6px 10px; overflow-wrap: normal; white-space: nowrap; }
-.prose pre { overflow-x: auto; }
+.prose pre { overflow-x: auto; padding: 12px 16px; border-radius: 10px; background: var(--surface-2); }
+.prose hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+.prose sup, .prose sub { line-height: 0; }
 .prose blockquote {
   margin: 26px 0; padding: 14px 22px; background: var(--acc-soft); font-weight: 600;
   border-right: 3px solid var(--acc-600); border-radius: 10px; color: var(--heading);
