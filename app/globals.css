@@ -1925,11 +1925,11 @@ html[dir="ltr"] .breaking a { unicode-bidi: isolate; }
   .user-btn:not(.is-in) { padding: 0 8px; gap: 4px; }
 }
 @media (max-width: 345px) { .header-actions .header-app { display: none; } }
-/* Bottom menu in the club's red, with a spotlight: a lamp on the top edge shines down on the
+/* Bottom menu, dark with light words and a spotlight: a lamp on the top edge shines down on the
    current tab and glides to the next one. */
 .tab-light { display: none; }
 @media (max-width: 1024px) {
-  .tabbar { background: linear-gradient(180deg, #8f1a2f, #5a0d1b); border-color: #e3bd6a; backdrop-filter: none; box-shadow: 0 -10px 28px rgb(0 0 0 / 0.6); }
+  .tabbar { background: linear-gradient(180deg, #1d1d23, #0c0c0f); border-color: #c9a45c; backdrop-filter: none; box-shadow: 0 -10px 28px rgb(0 0 0 / 0.6); }
   .tabbar a, .tabbar .tab-tickets { color: #fff; }
   .tabbar a { position: relative; z-index: 1; }
   .tabbar a svg { transition: transform 0.35s ease; }
