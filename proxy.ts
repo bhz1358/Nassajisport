@@ -11,10 +11,11 @@ export function proxy(request: NextRequest) {
     url.pathname = path;
     return NextResponse.redirect(url);
   }
-  url.pathname = path;
   const headers = new Headers(request.headers);
   headers.set(LANG_HEADER, lang);
-  return NextResponse.rewrite(url, { request: { headers } });
+  // The address itself is mapped by rewrites() in next.config: a rewrite from here makes Next call
+  // the site over the network when nginx is in front (https outside, http inside).
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = { matcher: ["/en", "/en/:path*", "/ar", "/ar/:path*"] };

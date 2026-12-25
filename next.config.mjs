@@ -36,6 +36,10 @@ const nextConfig = {
       { source: "/:path+/feed", destination: "/feed/", permanent: true },
     ];
   },
+  // English and Arabic: the same pages; proxy.ts tells them the language.
+  async rewrites() {
+    return { beforeFiles: ["en", "ar"].map((l) => ({ source: `/${l}/:path*`, destination: "/:path*" })) };
+  },
   async headers() {
     const common = [
       // Browsers must not guess a file's type (an upload can't run as a script).

@@ -72,7 +72,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
   const p = url.pathname;
   // Panel, sign-in, ad clicks, live data and Next's page data: always from the server.
-  if (/^\/(admin|panel|go|download|predict\/login|predict\/me|story)\//.test(p) || req.headers.has("RSC") || url.searchParams.has("_rsc")) return;
+  if (/^\/(?:(?:en|ar)\/)?(admin|panel|go|download|predict\/login|predict\/me|story)\//.test(p) || req.headers.has("RSC") || url.searchParams.has("_rsc")) return;
   if (req.mode === "navigate") return e.respondWith(page(req));
   if (/^\/(_next\/static|fonts|icons|teams)\//.test(p) || p === "/logo.webp" || p === "/favicon.png") return e.respondWith(cacheFirst(req));
   if (/^\/(uploads|banners)\//.test(p) && req.destination === "image") return e.respondWith(staleWhileRevalidate(req));
