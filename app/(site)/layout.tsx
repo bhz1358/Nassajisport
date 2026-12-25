@@ -23,7 +23,7 @@ import { popupQuestion } from "@/lib/quiz";
 import { QuizPopup } from "./quiz/QuizPopup";
 
 /** The newest Android app version (android/app/build.gradle versionName). */
-const LATEST_APP = [1, 4];
+const LATEST_APP = [1, 5];
 
 /** The header shows just the name: «پایگاه خبری تحلیلی نساجی اسپرت» → «نساجی اسپرت» (the full title stays for Google and tabs). */
 const shortName = (title: string) => title.replace(/^\s*(پایگاه|سایت)\s+(خبری|تحلیلی|ورزشی|و|\s)+/, "").trim() || title;

@@ -1,6 +1,8 @@
 // Jobs that run on their own while the server is up (started once from instrumentation.ts).
 
 import { addGivenAds } from "./given-ads";
+import { checkGoals } from "./goal-notices";
+import { maybeLiveSync } from "./live-sync";
 import { maybeNightlyBackup } from "./backup";
 import { flushReportNotices } from "./fan-report-notice";
 import { sendFinishedStories } from "./story-send";
@@ -31,6 +33,16 @@ export function startScheduler() {
     void runTranslator().catch((e) => console.error("translate:", (e as Error).message));
     await styleSquadPhotos().catch((e) => console.error("player photos:", (e as Error).message));
   };
+  // Match time: the live score and the goal notifications don't wait for a visitor.
+  const live = () => {
+    try {
+      maybeLiveSync();
+      checkGoals();
+    } catch (e) {
+      console.error("live:", (e as Error).message);
+    }
+  };
+  setInterval(live, 60_000).unref();
   setTimeout(tick, 30_000).unref();
   setInterval(tick, EVERY_MS).unref();
 }

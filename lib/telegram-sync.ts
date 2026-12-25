@@ -15,7 +15,7 @@ import { getLeague } from "./league";
 import { saveNewsPhoto, saveUpload, saveUploadAsWebp } from "./media";
 import { backupState } from "./backup";
 import { hasBaleToken, sendBale, siteUrl } from "./bale-login";
-import { draftFromSheet, draftTarget, saveDraft } from "./sheet-import";
+import { draftFromSheet, draftTarget, emptySheet, publishDraft, saveDraft, type SheetDraft } from "./sheet-import";
 import { ocrAvailable, readSheet } from "./sheet-ocr";
 import { sanitizeHtml } from "./sanitize.ts";
 import { autoExcerpt, fillImageAlts, findTags, firstImage, plainText } from "./seo-auto.ts";
@@ -50,7 +50,7 @@ export type TelegramState = {
    */
   sheets?: Record<string, string>;
   /** The last #ترکیب: when, the teams read or why not, and its photos (to try again from the panel). */
-  lastSheet?: { at: string; teams?: string; error?: string; files?: string[] };
+  lastSheet?: { at: string; teams?: string; error?: string; files?: string[]; text?: string; date?: number };
   log: { at: string; postId: number; title: string; action: "created" | "updated" }[];
 };
 
@@ -291,7 +291,7 @@ export async function syncTelegram(): Promise<SyncResult> {
         const existingId = g.messages.map((x) => findProcessed(processed, x.chat, x.message_id)).find(Boolean);
         const text = main.caption ?? main.text ?? "";
         const existing = existingId ? getAllPosts().find((p) => p.id === existingId) : undefined;
-        if (isLineupPost(text)) await readLineupPost(g.messages);
+        if (isLineupPost(text)) await readLineupPost(g.messages, text);
         if (isCommentaryPost(text)) {
           // A line of the match's text commentary (an edited post updates its line).
           const f = matchAt(main.date * 1000);
@@ -343,11 +343,10 @@ async function tellAdmins(text: string) {
 }
 
 /**
- * Reads the photo(s) of a #ترکیب post as the match sheet and leaves the result as the report
- * draft (the admin checks and saves it in the panel; OCR is never published unchecked).
- * Of several photos the one with the most players read wins.
+ * Reads a #ترکیب post (its photo or photos, and its text) and publishes the match report. The
+ * admins are told what to check; a report they saved themselves is never replaced.
  */
-async function readLineupPost(messages: TgMessage[]) {
+async function readLineupPost(messages: TgMessage[], text: string) {
   const s = telegramState();
   const first = messages[0];
   const key = `${first.chat.id}:${first.media_group_id ?? first.message_id}`;
@@ -364,42 +363,60 @@ async function readLineupPost(messages: TgMessage[]) {
   const mark = (v: string) =>
     saveState({ sheets: { ...Object.fromEntries(Object.entries(telegramState().sheets ?? {}).filter(([k]) => k !== key).slice(-50)), [key]: v } });
   mark(new Date().toISOString());
-  const r = await readLineupFiles(files);
-  if (r.ok) mark(`ok:${new Date().toISOString()}`);
-  if (r.ok) await tellAdmins(`📋 ترکیب ${r.teams} از کانال خوانده شد.\nبررسی و ذخیره در پنل:\n${r.link}`);
-  else await tellAdmins(`⚠️ پست #ترکیب کانال خوانده نشد: ${r.error}\nبرای خواندن دوباره، متن پست را در کانال ویرایش کنید یا در پنل ← گزارش بازی‌ها «خواندن دوباره از کانال» را بزنید.`);
+  const r = await readLineupFiles(files, text, first.date);
+  if (r.ok) {
+    const done = publishDraft(r.draft);
+    // Nothing read, only the photo is up: an edit of the post is tried again.
+    if (r.players) mark(`ok:${new Date().toISOString()}`);
+    // Everything read for sure: nothing left to check.
+    const look = r.draft.check.slice(1);
+    if ("id" in done && !look.length) saveDraft(null);
+    const list = look.length ? `\n\nاین‌ها را نگاه کنید:\n${look.slice(0, 15).map((c) => `• ${c}`).join("\n")}\n\nاصلاح در پنل:\n${r.link}` : "";
+    await tellAdmins(
+      "id" in done
+        ? `📋 گزارش بازی ${r.teams} از پست #ترکیب منتشر شد${r.players ? "" : " (نام بازیکنان خوانده نشد؛ فعلاً فقط عکس)"}:\n${siteUrl()}/match-reports/${encodeURIComponent(done.id)}/${list}`
+        : `📋 ترکیب ${r.teams} از کانال خوانده شد ولی منتشر نشد: ${done.waits}.\nبررسی و ذخیره در پنل:\n${r.link}`,
+    );
+  } else await tellAdmins(`⚠️ پست #ترکیب کانال خوانده نشد: ${r.error}\nبرای خواندن دوباره، متن پست را در کانال ویرایش کنید یا در پنل ← گزارش بازی‌ها «خواندن دوباره از کانال» را بزنید.`);
 }
 
-type LineupResult = { ok: true; teams: string; target: string; link: string } | { ok: false; error: string };
+type LineupResult = { ok: true; draft: SheetDraft; players: number; teams: string; target: string; link: string } | { ok: false; error: string };
 
 /**
- * Reads the sheet photos (Telegram file ids) and leaves the result as the report draft (the
- * admin checks and saves it in the panel; OCR is never published unchecked). Of several photos
- * the one with the most players read wins.
+ * Reads the sheet photos (Telegram file ids) and the post's text into the report draft. Of several
+ * photos the one with the most players read wins. `players`: how many starters were read.
  */
-async function readLineupFiles(files: string[]): Promise<LineupResult> {
+async function readLineupFiles(files: string[], text = "", date?: number): Promise<LineupResult> {
   try {
-    if (!files.length) throw new Error("پست #ترکیب عکس نداشت.");
-    if (!(await ocrAvailable())) throw new Error("برنامهٔ خواندن متن (tesseract) روی سرور نصب نیست؛ deploy/update.sh را اجرا کنید.");
-    let best: { draft: ReturnType<typeof draftFromSheet>; players: number } | undefined;
+    const match = date ? matchAt(date * 1000) : undefined;
+    const canRead = await ocrAvailable();
+    let best: { raw: ReturnType<typeof emptySheet>; image?: string; players: number } = { raw: emptySheet(), players: -1 };
     for (const id of files) {
       const { buffer } = await download(id);
-      const raw = await readSheet(buffer);
+      // A photo that is no match sheet (a poster of the line-up) can't be read as one: it is still shown.
+      const raw = canRead ? await readSheet(buffer).catch(() => emptySheet()) : emptySheet();
       const players = raw.home.starters.length + raw.away.starters.length + raw.home.subs.length + raw.away.subs.length;
-      if (best && players <= best.players) continue;
-      const image = await saveUploadAsWebp(new File([new Uint8Array(buffer)], "match-sheet.jpg", { type: "image/jpeg" }), 2000);
-      best = { draft: draftFromSheet(raw, image), players };
+      if (players <= best.players) continue;
+      // Telegram's photos are JPEG; one sent as a file may be PNG or WebP.
+      const kind = buffer[0] === 0x89 ? "png" : buffer.toString("latin1", 8, 12) === "WEBP" ? "webp" : "jpeg";
+      const image = await saveUploadAsWebp(new File([new Uint8Array(buffer)], `match-sheet.${kind}`, { type: `image/${kind}` }), 2000);
+      best = { raw: players < 6 ? emptySheet() : raw, image, players };
     }
-    if (!best || best.players < 6) throw new Error("در عکس برگهٔ ترکیب خوانده نشد (عکس صاف و واضح از برگهٔ رسمی لازم است).");
-    const draft = { ...best.draft, check: ["این خواندن از پست #ترکیب کانال تلگرام است", ...best.draft.check] };
+    const read = draftFromSheet(best.raw, best.image, { text, match });
+    const players = read.report.home.starters.length + read.report.away.starters.length;
+    if (!players && !files.length) throw new Error("پست #ترکیب نه عکس داشت و نه نام بازیکنان.");
+    if (!players && !match)
+      throw new Error(canRead ? "در عکس برگهٔ ترکیب خوانده نشد (عکس صاف و واضح از برگهٔ رسمی لازم است)." : "برنامهٔ خواندن متن (tesseract) روی سرور نصب نیست؛ deploy/update.sh را اجرا کنید.");
+    const draft = { ...read, check: ["این خواندن از پست #ترکیب کانال تلگرام است", ...read.check] };
     saveDraft(draft);
     const teams = `${draft.report.home.team} - ${draft.report.away.team}`;
-    saveState({ lastSheet: { at: new Date().toISOString(), teams, files } });
+    const error = players ? undefined : "نام بازیکنان خوانده نشد؛ فقط عکس";
+    saveState({ lastSheet: { at: new Date().toISOString(), teams, error, files, text, date } });
     const target = draftTarget(draft);
-    return { ok: true, teams, target, link: `${siteUrl()}/admin/match-reports/${encodeURIComponent(target)}/?draft=1` };
+    return { ok: true, draft, players, teams, target, link: `${siteUrl()}/admin/match-reports/${encodeURIComponent(target)}/?draft=1` };
   } catch (e) {
     const error = hide((e as Error).message);
-    saveState({ lastSheet: { at: new Date().toISOString(), error, files } });
+    saveState({ lastSheet: { at: new Date().toISOString(), error, files, text, date } });
     return { ok: false, error };
   }
 }
@@ -407,10 +424,11 @@ async function readLineupFiles(files: string[]): Promise<LineupResult> {
 /** The panel's «خواندن دوباره از کانال»: the last #ترکیب post's photos, read again. */
 export async function rereadLastLineup(): Promise<LineupResult> {
   if (!hasToken()) return { ok: false, error: "توکن ربات تلگرام تنظیم نشده است." };
-  const files = telegramState().lastSheet?.files;
+  const last = telegramState().lastSheet;
+  const files = last?.files;
   if (!files?.length)
     return { ok: false, error: "عکس آخرین پست #ترکیب نگه داشته نشده (پست قبل از این به‌روزرسانی بوده). متن همان پست را در کانال کمی ویرایش کنید تا دوباره خوانده شود، یا عکس را همین‌جا بدهید." };
-  return readLineupFiles(files);
+  return readLineupFiles(files, last?.text, last?.date);
 }
 
 /** Kick-off of a Nassaji match within 5 hours ahead or 2 hours behind: the channel is checked every 5 minutes (by the scheduler too, so even with no visitors). */

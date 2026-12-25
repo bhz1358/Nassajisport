@@ -3,7 +3,7 @@ import { readStore, writeStore } from "./store.ts";
 // Messages the panel sends to the Android app's users as phone notifications. The app
 // asks /go/notices/ every 15 minutes or so for messages newer than the last one it showed.
 
-export type Notice = { id: number; title: string; body: string; url?: string; at: string; by?: string };
+export type Notice = { id: number; title: string; body: string; url?: string; at: string; by?: string; /** Not delivered after this moment. */ until?: string };
 
 const STORE = "app-notices";
 const KEEP = 50;
@@ -46,7 +46,7 @@ export function noticesAfter(list: Notice[], after: number, now = Date.now()) {
   const latest = list[0]?.id ?? 0;
   if (after < 0) return { latest, notices: [] };
   const notices = list
-    .filter((n) => n.id > after && now - Date.parse(n.at) < FRESH_MS)
+    .filter((n) => n.id > after && now - Date.parse(n.at) < FRESH_MS && !(n.until && Date.parse(n.until) < now))
     .slice(0, 3)
     .reverse()
     .map(({ id, title, body, url }) => ({ id, title, body, url }));

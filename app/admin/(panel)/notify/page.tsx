@@ -34,6 +34,10 @@ export default async function NotifyPage({ searchParams }: { searchParams: Promi
         اولین بازیِ پیش‌بینی‌نشدهٔ روز یک یادآوری می‌گیرد؛ روزی یک بار، مثل یادآوری بله. امروز {faNum(appRemindersOn(tehranDay(Date.now())))} نفر این
         یادآوری را در اپ گرفته‌اند. خاموش کردن یادآوری‌ها در بخش «مسابقهٔ پیش‌بینی» هر دو را خاموش می‌کند.
       </p>
+      <p className="a-hint">
+        ⚽ در جریان بازی نساجی، هر گلی که نساجی بزند یا بخورد خودکار با نتیجه اعلان می‌شود (از نتایج زنده؛ در فهرست پایین با نام «پخش زنده»). اپ نسخهٔ ۱٫۵
+        وقت بازی حدود هر ۲ دقیقه سر می‌زند؛ نسخه‌های قبلی هر ۱۵ دقیقه.
+      </p>
 
       <form action={sendNotice} className="a-card">
         <div className="a-grid-fields">

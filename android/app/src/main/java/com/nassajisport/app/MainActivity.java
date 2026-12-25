@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 NoticeJob.schedule(app);
-                NoticeJob.check(app);
+                NoticeJob.checkNow(app);
             } catch (Exception ignored) {
             }
         }).start();

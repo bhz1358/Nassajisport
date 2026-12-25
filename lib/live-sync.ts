@@ -1,4 +1,5 @@
 import "./net-tuning.ts";
+import { checkGoals } from "./goal-notices";
 import { getLeague, saveLeague } from "./league";
 import { DEFAULT_LIVE, FOOTBALLI_URL, liveWindowOpen, mergeLive, readFeed, type LiveSettings } from "./live-scores.ts";
 
@@ -24,12 +25,13 @@ export async function syncLive(): Promise<{ ok: true; changes: string[]; matches
   const { league, changes } = mergeLive(getLeague(), feed);
   const live = { ...liveSettings(), lastSync: new Date().toISOString(), lastError: undefined, ...(changes.length ? { lastChanges: changes } : {}) };
   saveLeague({ ...league, live });
+  checkGoals();
   return { ok: true, changes, matches: feed.length };
 }
 
 let running = false;
 
-/** Called on page views: during match time, refreshes scores in the background. */
+/** Called on page views and every minute by the scheduler: during match time, refreshes scores in the background. */
 export function maybeLiveSync() {
   if (running) return;
   const league = getLeague();

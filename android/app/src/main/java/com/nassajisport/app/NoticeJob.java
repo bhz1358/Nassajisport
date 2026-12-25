@@ -30,10 +30,12 @@ import java.nio.charset.StandardCharsets;
  * Notifications from the site's panel ("ticket sales have started", "the match moved to
  * Sunday"). The site is asked every 15 minutes or so (Android decides exactly when) for
  * messages newer than the last one shown; no Google or other outside service is involved,
- * so it works wherever the site itself opens.
+ * so it works wherever the site itself opens. While Nassaji plays, the site's answer says to
+ * come back sooner ("next", in seconds), so goals arrive within a few minutes.
  */
 public class NoticeJob extends JobService {
     private static final int JOB_ID = 1;
+    private static final int SOON_ID = 2;
     private static final String CHANNEL = "notices";
     private static final String PREFS = "notices";
     private static final String LAST = "last";
@@ -51,17 +53,32 @@ public class NoticeJob extends JobService {
         js.schedule(job);
     }
 
+    /** One extra look after so many seconds (match time); a newer one replaces it. */
+    private static void soon(Context c, long seconds) {
+        JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        if (js == null) return;
+        long ms = Math.max(60, Math.min(seconds, 900)) * 1000L;
+        js.schedule(new JobInfo.Builder(SOON_ID, new ComponentName(c, NoticeJob.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setMinimumLatency(ms)
+                .setOverrideDeadline(ms + 60_000L)
+                .build());
+    }
+
     private volatile Thread worker;
 
     @Override
     public boolean onStartJob(JobParameters params) {
         worker = new Thread(() -> {
+            long next = 0;
             try {
-                check(this);
+                next = check(this);
             } catch (Exception ignored) {
                 // No connection or a bad answer: try again next time.
             }
             jobFinished(params, false);
+            // After jobFinished: scheduling a job's own id while it runs would stop it.
+            if (next > 0) soon(getApplicationContext(), next);
         });
         worker.start();
         return true;
@@ -73,8 +90,8 @@ public class NoticeJob extends JobService {
         return true;
     }
 
-    /** Fetches and shows new messages. The first time, it only learns the newest id. */
-    static synchronized void check(Context c) throws Exception {
+    /** Fetches and shows new messages; returns after how many seconds to look again (0: as usual). The first time, it only learns the newest id. */
+    static synchronized long check(Context c) throws Exception {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long last = p.getLong(LAST, -1);
         HttpURLConnection con = (HttpURLConnection) new URL(BuildConfig.SITE + "/go/notices/?after=" + last).openConnection();
@@ -88,7 +105,7 @@ public class NoticeJob extends JobService {
         } catch (Exception ignored) {
             // No WebView on this phone right now: messages for everyone still come.
         }
-        if (con.getResponseCode() != 200) return;
+        if (con.getResponseCode() != 200) return 0;
         String body;
         try (InputStream in = con.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] b = new byte[4096];
@@ -107,6 +124,13 @@ public class NoticeJob extends JobService {
             }
         }
         p.edit().putLong(LAST, Math.max(latest, 0)).apply();
+        return res.optLong("next", 0);
+    }
+
+    /** When the app opens: look now, and keep looking if a match is on. */
+    static void checkNow(Context c) throws Exception {
+        long next = check(c);
+        if (next > 0) soon(c, next);
     }
 
     private static void show(Context c, long id, String title, String body, String url) {

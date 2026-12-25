@@ -4,7 +4,7 @@ import Link from "@/lib/i18n/client";
 import { notFound } from "next/navigation";
 import { Crest } from "../../components";
 import { faNum } from "@/lib/format";
-import { fixtureOf, getReport, siteTeam } from "@/lib/match-reports";
+import { fixtureOf, getReport, siteTeam, type TeamSheet } from "@/lib/match-reports";
 import { getCommentary } from "@/lib/match-commentary";
 import { TeamSheetCard } from "../ui";
 import { LiveRefresher } from "../../client";
@@ -12,6 +12,9 @@ import { fixtureKey } from "@/lib/predict-score";
 import { ldJson, shareMeta, siteOrigin } from "@/lib/seo-site";
 
 type Props = { params: Promise<{ id: string }> };
+
+/** A side whose names were not read (only the photo is up) is left out. */
+const hasNames = (s: TeamSheet) => s.starters.length + s.subs.length > 0;
 
 const reportTitle = (tr: Tr, r: NonNullable<ReturnType<typeof getReport>>) =>
   tr("ترکیب {0} و {1}{2}", tr.x(r.home.team), tr.x(r.away.team), r.round ? tr(" (هفتهٔ {0})", tr.num(r.round)) : "");
@@ -101,10 +104,12 @@ export default async function ReportPage({ params }: Props) {
         )}
       </header>
 
-      <div className="report-sheets">
-        <TeamSheetCard sheet={r.home} side={tr("میزبان")} />
-        <TeamSheetCard sheet={r.away} side={tr("میهمان")} />
-      </div>
+      {(hasNames(r.home) || hasNames(r.away)) && (
+        <div className="report-sheets">
+          {hasNames(r.home) && <TeamSheetCard sheet={r.home} side={tr("میزبان")} />}
+          {hasNames(r.away) && <TeamSheetCard sheet={r.away} side={tr("میهمان")} />}
+        </div>
+      )}
 
       {r.officials.length > 0 && (
         <section className="panel report-officials">
@@ -137,7 +142,7 @@ export default async function ReportPage({ params }: Props) {
       )}
       {r.sheetImage && (
         <section className="panel report-image">
-          <h2>{tr("برگهٔ رسمی گزارش مسابقه")}</h2>
+          <h2>{hasNames(r.home) || hasNames(r.away) ? tr("برگهٔ رسمی گزارش مسابقه") : tr("ترکیب")}</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <a href={r.sheetImage} target="_blank"><img src={r.sheetImage} alt={tr("برگهٔ گزارش {0} - {1}", r.home.team, r.away.team)} loading="lazy" /></a>
         </section>

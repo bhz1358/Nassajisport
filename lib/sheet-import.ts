@@ -1,12 +1,13 @@
 // Turns what lib/sheet-ocr.ts read off a match-sheet photo into a match-report draft: finds the
 // league fixture (week, or date), puts known names in place of OCR slips (the squad and earlier
-// reports), and lists what still needs a look. The draft pre-fills the report editor; nothing is
-// published until the admin saves it there.
+// reports), and lists what still needs a look. The draft pre-fills the report editor. One read from
+// the channel's #ترکیب post is published at once (publishDraft); the admin can correct it there.
 
 import { jalaliPartsToIso } from "./jalali";
 import { getLeague } from "./league";
-import { getReports, siteTeam, type MatchReport, type SheetPlayer, type TeamSheet } from "./match-reports";
+import { getReports, reportId, saveReports, siteTeam, type MatchReport, type SheetPlayer, type TeamSheet } from "./match-reports";
 import { fixtureKey } from "./predict-score";
+import { readLineupText } from "./lineup-text.ts";
 import { fold, matchName, matchPerson, similarity, type KnownPlayer, type RawSheet, type RawTeam } from "./sheet-ocr";
 import { HOME_TEAM } from "./site";
 import { getSquad } from "./squad";
@@ -149,9 +150,59 @@ function teamSheet(raw: RawTeam, team: string, side: "home" | "away", check: str
   return { team, kit, starters, subs, staff };
 }
 
-export function draftFromSheet(raw: RawSheet, sheetImage?: string): SheetDraft {
+/** A sheet nothing was read from. */
+export const emptySheet = (): RawSheet => ({ officials: [], home: { kit: {}, starters: [], subs: [], staff: [] }, away: { kit: {}, starters: [], subs: [], staff: [] } });
+
+/** Adds what the post's own text says: typed line-ups win over the photo's, the rest fills gaps. */
+function withText(raw: RawSheet, text: string, f: Fixture): RawSheet {
+  const t = readLineupText(text, f.home, f.away, HOME_TEAM);
+  const side = (s: "home" | "away"): RawTeam => ({
+    ...raw[s],
+    starters: t[s].starters.length >= 9 || t[s].starters.length > raw[s].starters.length ? t[s].starters : raw[s].starters,
+    subs: t[s].subs.length > raw[s].subs.length ? t[s].subs : raw[s].subs,
+    staff: raw[s].staff.length ? raw[s].staff : t[s].staff,
+  });
+  return { ...raw, home: side("home"), away: side("away"), officials: raw.officials.length ? raw.officials : t.officials, venue: raw.venue ?? t.venue, weather: raw.weather ?? t.weather };
+}
+
+/**
+ * Publishes a draft as its match's report. Not over a report an admin saved: then the draft waits
+ * in the panel. A side with too few names read stays empty (the photo shows it).
+ */
+export function publishDraft(d: SheetDraft): { id: string } | { waits: string } {
+  const f = getLeague().fixtures.find((x) => d.fixture && fixtureKey(x) === d.fixture);
+  if (!f) return { waits: "بازی در برنامهٔ بازی‌ها پیدا نشد" };
+  const reports = getReports();
+  const target = draftTarget(d);
+  const old = reports.find((r) => r.id === target);
+  if (old && !old.auto) return { waits: "گزارش این بازی را قبلاً ادمین ذخیره کرده است و دست نخورد" };
+  const side = (t: TeamSheet): TeamSheet =>
+    t.starters.length < 7
+      ? { ...t, starters: [], subs: [], staff: [] }
+      : // Staff taken over from an earlier report wasn't on this sheet.
+        { ...t, staff: d.check.some((c) => c.startsWith(`${t.team}: کادر فنی خوانده نشد`)) ? [] : t.staff };
+  const report: MatchReport = {
+    ...d.report,
+    id: old?.id ?? reportId(f.round, f.home, f.away, f.date),
+    round: f.round,
+    date: f.date,
+    home: side(d.report.home),
+    away: side(d.report.away),
+    auto: true,
+    createdAt: old?.createdAt ?? new Date().toISOString(),
+  };
+  // An edited post must not take back names an earlier try did read.
+  const names = (r: MatchReport) => r.home.starters.length + r.away.starters.length;
+  if (old && names(old) > names(report)) return { id: old.id };
+  saveReports(old ? reports.map((r) => (r.id === old.id ? report : r)) : [report, ...reports]);
+  return { id: report.id };
+}
+
+/** `post`: the channel post the photo came with: its text, and the match on at that time. */
+export function draftFromSheet(sheet: RawSheet, sheetImage?: string, post?: { text: string; match?: Fixture }): SheetDraft {
   const check: string[] = [];
-  const f = findFixture(raw);
+  const f = findFixture(sheet) ?? post?.match;
+  const raw = f && post ? withText(sheet, post.text, f) : sheet;
   if (!f) check.push("بازی در برنامهٔ بازی‌ها پیدا نشد؛ آن را از فهرست انتخاب کنید");
   const guessed = f ? undefined : sheetTeams(raw);
   const home = f?.home ?? guessed?.home ?? (raw.home.team ? siteTeam(raw.home.team) : HOME_TEAM);

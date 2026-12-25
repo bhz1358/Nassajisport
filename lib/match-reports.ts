@@ -39,6 +39,8 @@ export type MatchReport = {
   officials: { role: string; name: string }[];
   /** A photo of the sheet itself (optional). */
   sheetImage?: string;
+  /** Published by itself from the channel's #ترکیب and not yet saved by an admin (then a new reading may replace it). */
+  auto?: boolean;
   createdAt: string;
 };
 
