@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 import { AdSlot } from "../../ad-slot";
 import { LeadStory, StoryCard, VideoCard } from "../../components";
 import { getCategory, getPostsInCategory } from "@/lib/content";
-import { NoNews } from "../../no-news";
 import { VIDEO_CATEGORY } from "@/lib/site";
 
 /** Posts per category page (the old WordPress paging: /category/<slug>/page/<n>/). */
@@ -18,8 +17,8 @@ export async function categoryMetadata(slugRaw: string, n: number): Promise<Meta
   const slug = decodeURIComponent(slugRaw);
   const cat = getCategory(slug);
   if (!cat) return {};
-  const count = tr.posts(getPostsInCategory(slug)).length;
-  const pages = Math.max(1, Math.ceil(count / PER_PAGE));
+  const posts = getPostsInCategory(slug);
+  const pages = Math.max(1, Math.ceil(posts.length / PER_PAGE));
   if (n > pages) return {};
   const name = tr.x(cat.name);
   const title = n > 1 ? tr("{0} – صفحهٔ {1}", name, tr.num(n)) : name;
@@ -27,9 +26,8 @@ export async function categoryMetadata(slugRaw: string, n: number): Promise<Meta
   return {
     title,
     description,
-    // Pages past the first hold different posts in each language: no counterpart to point at.
-    alternates: tr.alt(href(slug, n), n > 1 ? [tr.lang] : undefined),
-    ...(!count ? { robots: { index: false, follow: true } } : {}),
+    alternates: tr.alt(href(slug, n)),
+    ...(!tr.readable(posts) ? { robots: { index: false, follow: true } } : {}),
     ...shareMeta({ tr, title, description, url: href(slug, n) }),
   };
 }
@@ -55,10 +53,7 @@ export function CategoryView({ slugRaw, n }: { slugRaw: string; n: number }) {
         {n > 1 && <small className="muted">{tr.rich(" · صفحهٔ {0}", tr.num(n))}</small>}
       </h1>
       {!list.length ? (
-        <>
-          <p className="muted">{tr("هنوز مطلبی در این بخش نیست.")}</p>
-          <NoNews path={href(slug, 1)} />
-        </>
+        <p className="muted">{tr("هنوز مطلبی در این بخش نیست.")}</p>
       ) : (
         <>
           {first && (

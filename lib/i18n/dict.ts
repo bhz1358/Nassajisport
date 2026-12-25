@@ -31,8 +31,6 @@ const UI: Record<string, [string, string]> = {
   "بازگشت به صفحه اصلی": ["Back to the home page", "العودة إلى الصفحة الرئيسية"],
 
   // Translations
-  "خبرهای این بخش هنوز ترجمه نشده است.": ["The news in this section has not been translated yet.", "لم تُترجم أخبار هذا القسم بعد."],
-  "خواندن خبرها به فارسی": ["Read the news in Persian", "اقرأ الأخبار بالفارسية"],
   "این خبر هنوز ترجمه نشده و به فارسی نمایش داده می‌شود.": ["This story has not been translated yet and is shown in Persian.", "لم يُترجم هذا الخبر بعد ويُعرض بالفارسية."],
   "ترجمهٔ خودکار از فارسی.": ["Machine-translated from Persian.", "ترجمة آلية من الفارسية."],
   "ترجمه از فارسی.": ["Translated from Persian.", "مترجم من الفارسية."],

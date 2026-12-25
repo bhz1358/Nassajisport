@@ -26,7 +26,6 @@ import { categoryName, getNews, getPublished, isSampleContent } from "@/lib/cont
 import { FAN_CATEGORY } from "@/lib/fan-reports";
 import { headerUrl } from "@/lib/form";
 import { LANG_INFO } from "@/lib/i18n/config";
-import { NoNews } from "./no-news";
 import { getLeague, getNextClubMatch } from "@/lib/league";
 import { postImage } from "@/lib/images";
 import { getSettings, smallLogoUrl } from "@/lib/settings";
@@ -134,14 +133,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       <h1 className="sr-only">{tr.rich("{0}: اخبار نساجی مازندران، نتایج زنده و جدول لیگ برتر", tr.x(getSettings().title))}</h1>
       <LiveNow fixtures={league.fixtures} />
       <HomeBanner />
-      {news.length > 0 ? (
-        <>
-          <HeroSlider slides={slides} logo={logo} />
-          <BreakingBar posts={breaking} />
-        </>
-      ) : (
-        <NoNews />
-      )}
+      <HeroSlider slides={slides} logo={logo} />
+      <BreakingBar posts={breaking} />
       <AdSlot slot={1} className="pbox-top" />
 
       {isSample && <SampleNotice>{tr("پیش‌نمایش با محتوای نمونه؛ با وارد کردن خروجی وردپرس، خبرهای واقعی جایگزین می‌شوند.")}</SampleNotice>}

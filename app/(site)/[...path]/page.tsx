@@ -17,7 +17,7 @@ import { tagSlug } from "@/lib/tags";
 import { LANG_INFO, localLinks, localPath, type Lang } from "@/lib/i18n/config";
 import { getPostTranslations, postLangs } from "@/lib/translations";
 import type { Post } from "@/lib/types";
-import { TranslationNote } from "../no-news";
+import { TranslationNote } from "../TranslationNote";
 import { absUrl, ldJson, organization, shareMeta, siteOrigin } from "@/lib/seo-site";
 import { getSettings, logoUrl } from "@/lib/settings";
 
@@ -56,8 +56,7 @@ async function load(params: Props["params"]) {
   if (!source) return undefined;
   const tr = await getTr();
   // Not translated yet: the Persian text itself, marked as such.
-  const mine = tr.posts([source])[0];
-  return { post: mine ?? source, source, untranslated: !mine };
+  return { post: tr.posts([source])[0], source, untranslated: !tr.readable([source]) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

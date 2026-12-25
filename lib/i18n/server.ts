@@ -30,8 +30,10 @@ const make = (lang: Lang) => {
       if (hit === undefined) wantTranslation(text);
       return hit ?? text;
     },
-    /** News as this language shows it: only the translated ones, with their translated texts. */
-    posts: (list: Post[]): Post[] => (lang === "fa" ? list : list.map((p) => translatedPost(lang, p)).filter((p) => !!p)),
+    /** News as this language shows it: translated, or in Persian until the translation is there. */
+    posts: (list: Post[]): Post[] => (lang === "fa" ? list : list.map((p) => translatedPost(lang, p) ?? p)),
+    /** How many of them can be read in this language (search engines only get those). */
+    readable: (list: Post[]): number => (lang === "fa" ? list.length : list.filter((p) => translatedPost(lang, p)).length),
     /** Canonical address and the same page in the other languages, for a page's metadata. */
     alt(path: string, langs: readonly Lang[] = LANGS) {
       const here = langs.includes(lang) ? lang : "fa";

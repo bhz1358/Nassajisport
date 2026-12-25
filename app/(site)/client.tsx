@@ -316,7 +316,7 @@ function HeroTitle({ title }: { title: string }) {
   const [gold, rest] = splitTitle(title);
   const words = [...(gold ? gold.split(/\s+/).map((w) => ({ w, gold: true })) : []), ...rest.split(/\s+/).map((w) => ({ w, gold: false }))].filter((x) => x.w);
   return (
-    <h2 className="hero-title">
+    <h2 className="hero-title" dir={/[\u0600-\u06ff]/.test(title) ? "rtl" : "ltr"}>
       {words.map((x, i) => (
         <span key={i} className={`hero-word ${x.gold ? "gold-text" : ""}`} style={{ animationDelay: `${0.18 + i * 0.05}s` }}>
           {x.w}{" "}

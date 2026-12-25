@@ -1892,3 +1892,30 @@ html:not([lang="fa"]) body { font-feature-settings: normal; }
 html:not([lang="fa"]) :is(.prose, .article-lede):not([lang="fa"]) { font-family: Vazirmatn, Tahoma, sans-serif; }
 html[dir="ltr"] .standings td:first-child { border-radius: 10px 0 0 10px; }
 html[dir="ltr"] .standings td:last-child { border-radius: 0 10px 10px 0; }
+/* News not translated yet: Persian titles keep their own direction, on the page's side. */
+html[dir="ltr"] :is(.main, .breaking) :is(h1, h2, h3, .hero-title, .hero-excerpt, .hero-item-title, .lead-excerpt, .article-lede) { unicode-bidi: plaintext; text-align: left; }
+html[dir="ltr"] .breaking a { unicode-bidi: isolate; }
+
+/* «پیش‌بینی» and «جواب بده»: the button's own colour, not the text around it. */
+.home-predict span.btn { color: var(--on-acc); font-weight: 800; }
+
+/* Bottom menu (site and app, every language): big icons, readable words, wide targets. */
+@media (max-width: 1024px) {
+  .tabbar { background: rgb(16 16 20 / 0.97); border-top-width: 2px; box-shadow: 0 -8px 24px rgb(0 0 0 / 0.45); padding-inline: 4px; }
+  .tabbar a { min-height: 78px; padding: 10px 0 9px; gap: 6px; color: #e6dfd2; font-size: clamp(0.84rem, 3.9vw, 1rem); font-weight: 800; line-height: 1.35; white-space: nowrap; }
+  .tabbar a svg { width: 30px; height: 30px; }
+  .tabbar a[aria-current="page"]::before { top: 5px; width: min(68px, 94%); height: 40px; border-radius: 14px; background: color-mix(in srgb, var(--acc-500) 24%, transparent); }
+}
+@media (max-width: 720px) { body { padding-bottom: calc(90px + env(safe-area-inset-bottom)); } }
+@media (min-width: 721px) and (max-width: 1024px) { .tabbar { width: min(680px, calc(100% - 32px)); } body { padding-bottom: 104px; } }
+/* The app invitation stands above the taller menu. */
+@media (max-width: 1024px) { .app-invite { bottom: calc(110px + env(safe-area-inset-bottom)); } }
+@media (max-width: 720px) { .app-invite { bottom: calc(92px + env(safe-area-inset-bottom)); } }
+/* Narrow phones: the header's buttons (one more since the language button) stay inside the page. */
+@media (max-width: 380px) {
+  .header-actions { gap: 4px; }
+  .header-actions .icon-btn { width: 36px; }
+  .live-btn { padding: 6px 7px; }
+  .user-btn:not(.is-in) { padding: 0 8px; gap: 4px; }
+}
+@media (max-width: 345px) { .header-actions .header-app { display: none; } }

@@ -12,14 +12,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = postsWithTag((await params).slug);
   if (!t) return {};
   const name = tr.x(t.name);
-  const count = tr.posts(t.posts).length;
+  const count = t.posts.length;
   return {
     title: name,
     description: tr("همهٔ اخبار و مطالب دربارهٔ «{0}» در نساجی اسپرت ({1} مطلب).", name, tr.num(count)),
     alternates: tr.alt(`/tag/${tagSlug(t.name)}/`),
     ...shareMeta({ tr, title: name, description: tr("همهٔ اخبار و مطالب دربارهٔ «{0}» در نساجی اسپرت.", name), url: `/tag/${tagSlug(t.name)}/` }),
     // A tag with a single post is thin: kept for visitors, not for search engines.
-    ...(count < 2 ? { robots: { index: false, follow: true } } : {}),
+    ...(tr.readable(t.posts) < 2 ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
