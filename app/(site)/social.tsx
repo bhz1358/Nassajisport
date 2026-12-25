@@ -1,3 +1,4 @@
+import { useTr } from "@/lib/i18n/server";
 import { socialList, type SocialKey, type SocialLinks } from "@/lib/social";
 
 // Simple 24×24 glyphs.
@@ -22,10 +23,11 @@ function Glyph({ k }: { k: SocialKey }) {
 
 /** Icons for the networks that have a link; nothing when none is set. */
 export function SocialIcons({ links, className = "", max }: { links?: SocialLinks; className?: string; max?: number }) {
+  const tr = useTr();
   const list = socialList(links).slice(0, max);
   if (!list.length) return null;
   return (
-    <ul className={`social ${className}`} aria-label="شبکه‌های اجتماعی">
+    <ul className={`social ${className}`} aria-label={tr("شبکه‌های اجتماعی")}>
       {list.map((n) => (
         <li key={n.key}>
           <a href={n.url} target="_blank" rel="noopener" aria-label={n.label} title={n.label} className={`social-${n.key}`}>

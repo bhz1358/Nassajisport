@@ -1,10 +1,13 @@
+import { getTr } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { AdSlot } from "../ad-slot";
 import { SectionHeader, StoryRow } from "../components";
 import { getNews } from "@/lib/content";
-import { faNum } from "@/lib/format";
 
-export const metadata: Metadata = { title: "جست‌وجو", robots: { index: false, follow: true } };
+export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
+  return { title: tr("جست‌وجو"), robots: { index: false, follow: true } };
+}
 
 // Arabic and Persian forms of the same letters should match each other.
 const norm = (s: string) =>
@@ -15,10 +18,12 @@ const norm = (s: string) =>
     .toLowerCase();
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const tr = await getTr();
   const q = ((await searchParams).q ?? "").trim().slice(0, 100);
   const terms = norm(q).split(/\s+/).filter(Boolean);
   const results = terms.length
-    ? getNews()
+    ? tr
+        .posts(getNews())
         .map((p) => {
           const title = norm(p.title);
           const body = norm(`${p.excerpt} ${p.tags.join(" ")}`);
@@ -33,14 +38,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <section className="search-page">
       <AdSlot slot={1} className="pbox-top" />
-      <h1 className="page-title">جست‌وجو</h1>
+      <h1 className="page-title">{tr("جست‌وجو")}</h1>
       <form role="search" className="search-form">
-        <input name="q" defaultValue={q} placeholder="نام بازیکن، تیم یا موضوع خبر…" aria-label="عبارت جست‌وجو" autoFocus />
-        <button className="btn btn-primary">جست‌وجو</button>
+        <input name="q" defaultValue={q} placeholder={tr("نام بازیکن، تیم یا موضوع خبر…")} aria-label={tr("عبارت جست‌وجو")} autoFocus />
+        <button className="btn btn-primary">{tr("جست‌وجو")}</button>
       </form>
       {q && (
         <>
-          <SectionHeader title={results.length ? `${faNum(results.length)} نتیجه برای «${q}»` : `نتیجه‌ای برای «${q}» پیدا نشد`} />
+          <SectionHeader title={results.length ? tr("{0} نتیجه برای «{1}»", tr.num(results.length), q) : tr("نتیجه‌ای برای «{0}» پیدا نشد", q)} />
           <div className="rows rows-1">
             {results.map(({ p }) => (
               <StoryRow key={p.id} post={p} />

@@ -11,7 +11,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin/", "/uploads/fan-pending/", "/predict/login/", "/predict/me/", "/search/", "/go/", "/story/", "/*?*replytocom="],
+        disallow: [...["/predict/login/", "/predict/me/", "/search/"].flatMap((p) => [`/en${p}`, `/ar${p}`]), "/admin/", "/uploads/fan-pending/", "/predict/login/", "/predict/me/", "/search/", "/go/", "/story/", "/*?*replytocom="],
       },
     ],
     sitemap: [`${origin}/sitemap.xml`, `${origin}/news-sitemap.xml`],

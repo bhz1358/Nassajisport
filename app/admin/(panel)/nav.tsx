@@ -10,6 +10,7 @@ const GROUPS: { title: string; items: { href: string; label: string }[] }[] = [
     title: "محتوا",
     items: [
       { href: "/admin/posts/", label: "خبرها و برگه‌ها" },
+      { href: "/admin/translations/", label: "ترجمه (انگلیسی و عربی)" },
       { href: "/admin/comments/", label: "نظرها" },
       { href: "/admin/categories/", label: "دسته‌ها" },
       { href: "/admin/media/", label: "رسانه" },

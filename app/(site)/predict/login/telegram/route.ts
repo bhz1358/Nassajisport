@@ -1,3 +1,4 @@
+import { getTr } from "@/lib/i18n/server";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { redeemTelegramLink, telegramLoginUsable, startTelegramLogin, telegramLoginStatus } from "@/lib/telegram-login";
@@ -14,11 +15,12 @@ const starts = new Map<string, { n: number; until: number }>();
 
 /** Starts a Telegram sign-in: returns the code and the bot link; the secret id goes in a cookie. */
 export async function POST() {
-  if (!telegramLoginUsable()) return NextResponse.json({ error: "ورود با تلگرام فعلاً در دسترس نیست؛ با «بله» وارد شوید." }, { status: 503 });
+  const tr = await getTr();
+  if (!telegramLoginUsable()) return NextResponse.json({ error: tr("ورود با تلگرام فعلاً در دسترس نیست؛ با «بله» وارد شوید.") }, { status: 503 });
   const ip = clientIp(await headers());
   const s = starts.get(ip);
   const fresh = !s || Date.now() > s.until;
-  if (!isSharedIp(ip) && !fresh && s.n >= 10) return NextResponse.json({ error: "تعداد درخواست‌ها زیاد بود؛ چند دقیقهٔ دیگر دوباره امتحان کنید." }, { status: 429 });
+  if (!isSharedIp(ip) && !fresh && s.n >= 10) return NextResponse.json({ error: tr("تعداد درخواست‌ها زیاد بود؛ چند دقیقهٔ دیگر دوباره امتحان کنید.") }, { status: 429 });
   starts.set(ip, { n: fresh ? 1 : s.n + 1, until: fresh ? Date.now() + 600_000 : s.until });
   const { id, code, link, app, bot } = await startTelegramLogin();
   (await cookies()).set(COOKIE, id, { httpOnly: true, sameSite: "lax", secure: secureCookies(), path: "/", maxAge: 900 });
@@ -30,6 +32,7 @@ export async function POST() {
  * Otherwise: where the sign-in is; when the bot has the phone, signs the fan in.
  */
 export async function GET(req: Request) {
+  const tr = await getTr();
   const t = new URL(req.url).searchParams.get("t");
   if (t) {
     const base = siteUrl() || new URL(req.url).origin;
@@ -54,6 +57,6 @@ export async function GET(req: Request) {
   // The client treats «in the bot» the same for both messengers.
   return NextResponse.json({
     status: r.status === "telegram" ? "bale" : r.status,
-    error: r.error ? "اتصال سایت به تلگرام فعلاً برقرار نیست؛ کمی بعد دوباره امتحان کنید." : undefined,
+    error: r.error ? tr("اتصال سایت به تلگرام فعلاً برقرار نیست؛ کمی بعد دوباره امتحان کنید.") : undefined,
   });
 }

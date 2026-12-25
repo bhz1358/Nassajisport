@@ -57,7 +57,7 @@ location ~ /\.(?!well-known) { deny all; return 404; }
 
 # Sign-in pages and their checks: 40 requests a minute per address (the sign-in page asks for
 # its status every 2 s while a fan is in Bale/Telegram), bursts of 20.
-location ~ ^/(admin/login|panel|predict/login)/ {
+location ~ ^/((en|ar)/)?(admin/login|panel|predict/login)/ {
     limit_req zone=ns_login burst=20 nodelay;
     proxy_pass http://127.0.0.1:$PORT;
     proxy_http_version 1.1;
@@ -112,7 +112,7 @@ say "fail2ban: SSH guessing and sign-in flooding"
 cat > /etc/fail2ban/filter.d/nassaji-login.conf <<'EOF'
 # nginx answered 429 (rate limit) on the sign-in pages.
 [Definition]
-failregex = ^<HOST> .* "(GET|POST) /(admin/login|predict/login|panel)/[^"]*" 429
+failregex = ^<HOST> .* "(GET|POST) /(?:(?:en|ar)/)?(admin/login|predict/login|panel)/[^"]*" 429
 ignoreregex =
 EOF
 cat > /etc/fail2ban/jail.d/nassaji.local <<EOF

@@ -1,14 +1,19 @@
+import { getTr, getRedirect, type Go } from "@/lib/i18n/server";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { headerUrl } from "@/lib/form";
 import { currentFan } from "@/lib/fans";
 import { hasBaleToken } from "@/lib/bale-login";
 import { telegramLoginUsable } from "@/lib/telegram-login";
 import { BaleLogin } from "./BaleLogin";
 
-export const metadata: Metadata = { title: "ورود به مسابقهٔ پیش‌بینی", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
+  return { title: tr("ورود به مسابقهٔ پیش‌بینی"), robots: { index: false } };
+}
 
 export default async function PredictLogin({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const redirect: Go = await getRedirect();
+  const tr = await getTr();
   const sp = await searchParams;
   const raw = sp.next ?? "/predict/";
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/predict/";
@@ -16,12 +21,12 @@ export default async function PredictLogin({ searchParams }: { searchParams: Pro
   const tg = telegramLoginUsable();
   // Bale stays the default; Telegram is added when its bot is set up.
   const via: ("bale" | "telegram")[] = tg && !hasBaleToken() ? ["telegram"] : tg ? ["bale", "telegram"] : ["bale"];
-  const names = via.length > 1 ? "پیام‌رسان «بله» یا «تلگرام»" : via[0] === "telegram" ? "تلگرام" : "پیام‌رسان «بله»";
+  const names = via.length > 1 ? tr("پیام‌رسان «بله» یا «تلگرام»") : via[0] === "telegram" ? tr("تلگرام") : tr("پیام‌رسان «بله»");
   return (
     <div className="predict-login panel">
-      <h1>ورود به مسابقهٔ پیش‌بینی</h1>
-      <p>با حساب {names} در چند ثانیه وارد شوید؛ بدون پیامک و بدون رمز عبور.</p>
-      {sp.expired && <p className="form-error">لینک ورود منقضی شده یا قبلاً استفاده شده است؛ دوباره وارد شوید.</p>}
+      <h1>{tr("ورود به مسابقهٔ پیش‌بینی")}</h1>
+      <p>{tr.rich("با حساب {0} در چند ثانیه وارد شوید؛ بدون پیامک و بدون رمز عبور.", names)}</p>
+      {sp.expired && <p className="form-error">{tr("لینک ورود منقضی شده یا قبلاً استفاده شده است؛ دوباره وارد شوید.")}</p>}
       <BaleLogin next={next} via={via} />
     </div>
   );

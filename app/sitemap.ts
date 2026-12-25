@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
 import { getCategories, getPostsInCategory, getPublished } from "@/lib/content";
 import { postImage } from "@/lib/images";
+import { localPath, OTHER_LANGS, type OtherLang } from "@/lib/i18n/config";
 import { getReports } from "@/lib/match-reports";
 import { absUrl, siteOrigin } from "@/lib/seo-site";
 import { getSquad } from "@/lib/squad";
 import { storeModified } from "@/lib/store";
 import { tagPages } from "@/lib/tags";
+import { getPostTranslations } from "@/lib/translations";
 
 export const dynamic = "force-dynamic";
 
@@ -54,5 +56,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
   const reports: MetadataRoute.Sitemap = getReports().map((r) => ({ url: u(`/match-reports/${encodeURIComponent(r.id)}/`), changeFrequency: "monthly" as const, priority: 0.6 }));
   const tags: MetadataRoute.Sitemap = tagPages(3).map((t) => ({ url: u(`/tag/${t.slug}/`), lastModified: t.latest, changeFrequency: "weekly" as const, priority: 0.4 }));
-  return [...fixed, ...categories, ...articles, ...players, ...reports, ...tags];
+  // The same pages in English and Arabic; news only where it has been translated.
+  const done = getPostTranslations();
+  const translated = (list: MetadataRoute.Sitemap) => OTHER_LANGS.flatMap((l) => list.map((e) => ({ ...e, url: inLang(l, e.url) })));
+  const inLang = (l: OtherLang, url: string) => `${origin}${localPath(l, url.slice(origin.length))}`;
+  const others: MetadataRoute.Sitemap = [
+    ...translated([...fixed, ...players, ...reports]),
+    ...OTHER_LANGS.flatMap((l) => [
+      ...getCategories().filter((c) => getPostsInCategory(c.slug).some((p) => done[p.id]?.[l])).map((c) => ({ url: inLang(l, u(`/category/${c.slug}/`)), changeFrequency: "daily" as const, priority: 0.6 })),
+      ...posts.flatMap((p) => {
+        const t = done[p.id]?.[l];
+        return t ? [{ url: inLang(l, u(p.path)), lastModified: t.at, changeFrequency: "weekly" as const, priority: 0.6 }] : [];
+      }),
+    ]),
+  ];
+  return [...fixed, ...categories, ...articles, ...players, ...reports, ...tags, ...others];
 }

@@ -1,6 +1,7 @@
-import Link from "next/link";
+import { useTr, type Tr } from "@/lib/i18n/server";
+import Link from "@/lib/i18n/client";
 import { categoryName } from "@/lib/content";
-import { faNum, faShortDate, faTime, faWeekday, readingMinutes } from "@/lib/format";
+import { readingMinutes } from "@/lib/format";
 import { postImage } from "@/lib/images";
 import { getLeague, teamLogo } from "@/lib/league";
 import { getSettings, smallLogoUrl } from "@/lib/settings";
@@ -39,8 +40,9 @@ export function Thumb({ post, className = "", eager = false }: { post: Post; cla
 }
 
 export function PlayIcon({ large = false }: { large?: boolean }) {
+  const tr = useTr();
   return (
-    <span className={`play ${large ? "play-lg" : ""}`} aria-label="ویدیو">
+    <span className={`play ${large ? "play-lg" : ""}`} aria-label={tr("ویدیو")}>
       <svg viewBox="0 0 24 24" width={large ? 26 : 20} height={large ? 26 : 20} aria-hidden="true">
         <path d="M8 5v14l11-7z" fill="currentColor" />
       </svg>
@@ -49,28 +51,29 @@ export function PlayIcon({ large = false }: { large?: boolean }) {
 }
 
 export function CategoryBadge({ slug }: { slug?: string }) {
+  const tr = useTr();
   if (!slug) return null;
-  return <span className="badge">{categoryName(slug)}</span>;
+  return <span className="badge">{tr.x(categoryName(slug))}</span>;
 }
 
 function Meta({ post, withReading = false }: { post: Post; withReading?: boolean }) {
+  const tr = useTr();
   return (
     <p className="meta">
-      <time dateTime={post.date}>{faShortDate(post.date)}</time>
-      {withReading && <span>{faNum(readingMinutes(post.content))} دقیقه مطالعه</span>}
+      <time dateTime={post.date}>{tr.shortDate(post.date)}</time>
+      {withReading && <span>{tr.rich("{0} دقیقه مطالعه", tr.num(readingMinutes(post.content)))}</span>}
     </p>
   );
 }
 
 export function SectionHeader({ title, href, action }: { title: React.ReactNode; href?: string; action?: React.ReactNode; tone?: "dark" }) {
+  const tr = useTr();
   return (
     <div className="section-header">
       <h2>{title}</h2>
       {action}
       {href && (
-        <Link href={href} className="more">
-          مشاهده همه <span aria-hidden="true">←</span>
-        </Link>
+        <Link href={href} className="more">{tr.rich("مشاهده همه {0}", <span aria-hidden="true">{tr.next}</span>)}</Link>
       )}
     </div>
   );
@@ -80,11 +83,12 @@ export function SectionHeader({ title, href, action }: { title: React.ReactNode;
 
 /** Glass card from the design: gold tag, optional photo, title, meta. */
 export function NewsCard({ post, withImage = false, featured = false }: { post: Post; withImage?: boolean; featured?: boolean }) {
+  const tr = useTr();
   return (
     <Link href={post.path} className={`news-card ${featured ? "is-featured" : ""} ${withImage ? "has-image" : ""}`}>
       {withImage && <Thumb post={post} className="news-card-media" />}
       <div className="news-card-body">
-        <span className="tag">{categoryName(post.categories[0] ?? "") || "خبر"}</span>
+        <span className="tag">{tr.x(categoryName(post.categories[0] ?? "")) || tr("خبر")}</span>
         <h3>{post.title}</h3>
         <Meta post={post} />
       </div>
@@ -93,11 +97,12 @@ export function NewsCard({ post, withImage = false, featured = false }: { post: 
 }
 
 export function LeadStory({ post }: { post: Post }) {
+  const tr = useTr();
   return (
     <Link href={post.path} className="lead">
       <Thumb post={post} className="lead-media" eager />
       <div className="lead-body">
-        <span className="tag">{categoryName(post.categories[0] ?? "") || "خبر"}</span>
+        <span className="tag">{tr.x(categoryName(post.categories[0] ?? "")) || tr("خبر")}</span>
         <h2>
           <HighlightTitle title={post.title} />
         </h2>
@@ -109,11 +114,12 @@ export function LeadStory({ post }: { post: Post }) {
 }
 
 export function StoryCard({ post }: { post: Post }) {
+  const tr = useTr();
   return (
     <Link href={post.path} className="story">
       <Thumb post={post} className="story-media" />
       <div className="story-body">
-        <span className="kicker">{categoryName(post.categories[0] ?? "")}</span>
+        <span className="kicker">{tr.x(categoryName(post.categories[0] ?? ""))}</span>
         <h3>{post.title}</h3>
         <Meta post={post} />
       </div>
@@ -122,11 +128,12 @@ export function StoryCard({ post }: { post: Post }) {
 }
 
 export function StoryRow({ post }: { post: Post }) {
+  const tr = useTr();
   return (
     <Link href={post.path} className="story-row">
       <Thumb post={post} className="story-row-media" />
       <div>
-        <span className="kicker">{categoryName(post.categories[0] ?? "")}</span>
+        <span className="kicker">{tr.x(categoryName(post.categories[0] ?? ""))}</span>
         <h3>{post.title}</h3>
         <Meta post={post} />
       </div>
@@ -145,18 +152,19 @@ export function VideoCard({ post }: { post: Post }) {
 }
 
 export function OpinionCard({ post }: { post: Post }) {
-  const author = post.author ?? "تحریریه";
+  const tr = useTr();
+  const author = post.author ?? tr("تحریریه");
   return (
     <Link href={post.path} className="opinion">
       <span className="avatar" aria-hidden="true">
         {author.charAt(0)}
       </span>
       <div>
-        <span className="kicker">{categoryName(post.categories[0] ?? "")}</span>
+        <span className="kicker">{tr.x(categoryName(post.categories[0] ?? ""))}</span>
         <h3>{post.title}</h3>
         <p className="meta">
-          <span>{author}</span>
-          <span>{faNum(readingMinutes(post.content))} دقیقه مطالعه</span>
+          <span>{tr.x(author)}</span>
+          <span>{tr.rich("{0} دقیقه مطالعه", tr.num(readingMinutes(post.content)))}</span>
         </p>
       </div>
     </Link>
@@ -176,11 +184,12 @@ export function QuoteCard({ post }: { post: Post }) {
 }
 
 export function LatestTimeline({ posts }: { posts: Post[] }) {
+  const tr = useTr();
   return (
     <ol className="timeline">
       {posts.map((p) => (
         <li key={p.id}>
-          <time dateTime={p.date}>{faTime(p.date)}</time>
+          <time dateTime={p.date}>{tr.time(p.date)}</time>
           <Link href={p.path}>{p.title}</Link>
         </li>
       ))}
@@ -190,6 +199,7 @@ export function LatestTimeline({ posts }: { posts: Post[] }) {
 
 /** Breaking-news bar: crimson to gold, headlines scroll slowly and pause on hover. */
 export function BreakingBar({ posts }: { posts: Post[] }) {
+  const tr = useTr();
   if (posts.length === 0) return null;
   const items = posts.map((p) => (
     <Link key={p.id} href={p.path}>
@@ -197,11 +207,9 @@ export function BreakingBar({ posts }: { posts: Post[] }) {
     </Link>
   ));
   return (
-    <div className="breaking" role="region" aria-label="اخبار فوری">
+    <div className="breaking" role="region" aria-label={tr("اخبار فوری")}>
       <div className="breaking-inner">
-        <strong className="breaking-label">
-          <span className="live-dot" /> اخبار فوری
-        </strong>
+        <strong className="breaking-label">{tr.rich("{0} اخبار فوری", <span className="live-dot" />)}</strong>
         <div className="breaking-track">
           <div className="breaking-run">
             {items}
@@ -236,38 +244,39 @@ export function Crest({ team, size = 28 }: { team: string; size?: number }) {
 }
 
 function Score({ f }: { f: Fixture }) {
-  if (f.status === "scheduled") return <span className="score is-time">{faTime(f.date)}</span>;
+  const tr = useTr();
+  if (f.status === "scheduled") return <span className="score is-time">{tr.time(f.date)}</span>;
   // Separate spans so in RTL the home score sits on the home team's side.
   return (
     <span className={`score ${f.status === "live" ? "is-live" : ""}`}>
-      <span>{faNum(f.homeScore ?? 0)}</span>
+      <span>{tr.num(f.homeScore ?? 0)}</span>
       <span className="sep">-</span>
-      <span>{faNum(f.awayScore ?? 0)}</span>
+      <span>{tr.num(f.awayScore ?? 0)}</span>
     </span>
   );
 }
 
 /** "دقیقه ۶۷", or the live feed's words when there is no minute ("بین دو نیمه"). */
-const liveText = (f: Fixture) => (f.minute ? `دقیقه ${faNum(f.minute)}` : f.liveLabel || "در جریان");
+const liveText = (tr: Tr, f: Fixture) => (f.minute ? tr("دقیقه {0}", tr.num(f.minute)) : f.liveLabel ? tr.x(f.liveLabel) : tr("در جریان"));
 
 function StatusLabel({ f }: { f: Fixture }) {
+  const tr = useTr();
   if (f.status === "live")
     return (
-      <span className="status is-live">
-        <span className="live-dot" /> زنده · {liveText(f)}
-      </span>
+      <span className="status is-live">{tr.rich("{0} زنده · {1}", <span className="live-dot" />, liveText(tr, f))}</span>
     );
-  if (f.status === "finished") return <span className="status">پایان بازی</span>;
-  return <span className="status">{faShortDate(f.date)}</span>;
+  if (f.status === "finished") return <span className="status">{tr("پایان بازی")}</span>;
+  return <span className="status">{tr.shortDate(f.date)}</span>;
 }
 
 /** Sidebar card: the club's next match with matchweek, crests, day, time and venue. */
 export function NextMatchCard({ f }: { f?: Fixture }) {
+  const tr = useTr();
   if (!f) {
     return (
       <div className="next-match is-empty">
-        <span className="next-match-label">دیدار بعدی</span>
-        <p className="muted">برنامه‌ی بازی بعدی هنوز ثبت نشده.</p>
+        <span className="next-match-label">{tr("دیدار بعدی")}</span>
+        <p className="muted">{tr("برنامه‌ی بازی بعدی هنوز ثبت نشده.")}</p>
       </div>
     );
   }
@@ -275,30 +284,30 @@ export function NextMatchCard({ f }: { f?: Fixture }) {
   return (
     <Link href="/league/" className={`next-match ${live ? "is-live" : ""}`}>
       <div className="next-match-top">
-        <span className="next-match-label">{live ? "در حال برگزاری" : "دیدار بعدی"}</span>
-        {f.round ? <span className="next-match-round">هفته {faNum(f.round)}</span> : null}
+        <span className="next-match-label">{live ? tr("در حال برگزاری") : tr("دیدار بعدی")}</span>
+        {f.round ? <span className="next-match-round">{tr.rich("هفته {0}", tr.num(f.round))}</span> : null}
       </div>
       <div className="next-match-teams">
         <div className="nm-team">
           <Crest team={f.home} size={60} />
-          <strong>{f.home}</strong>
+          <strong>{tr.x(f.home)}</strong>
         </div>
         <div className="nm-center">
           {live ? (
             <span className="nm-score" dir="ltr">
-              {faNum(f.awayScore ?? 0)} - {faNum(f.homeScore ?? 0)}
+              {tr.score(f.homeScore ?? 0, f.awayScore ?? 0)}
             </span>
           ) : (
-            <span className="nm-time">{faTime(f.date)}</span>
+            <span className="nm-time">{tr.time(f.date)}</span>
           )}
-          <span className="nm-date">{live ? liveText(f) : faWeekday(f.date)}</span>
+          <span className="nm-date">{live ? liveText(tr, f) : tr.weekday(f.date)}</span>
         </div>
         <div className="nm-team">
           <Crest team={f.away} size={60} />
-          <strong>{f.away}</strong>
+          <strong>{tr.x(f.away)}</strong>
         </div>
       </div>
-      {f.venue && <div className="next-match-foot">{f.venue}</div>}
+      {f.venue && <div className="next-match-foot">{tr.x(f.venue)}</div>}
     </Link>
   );
 }
@@ -309,28 +318,30 @@ export function NextMatchCard({ f }: { f?: Fixture }) {
  * results and table. Solid red and stronger while a league match is being played.
  */
 export function LiveButton({ live }: { live: number }) {
+  const tr = useTr();
   return (
-    <Link href="/league/" className={`live-btn ${live ? "is-on" : ""}`} title={live ? `${faNum(live)} بازی در جریان است` : "نتایج و جدول لیگ"}>
+    <Link href="/league/" className={`live-btn ${live ? "is-on" : ""}`} title={live ? tr("{0} بازی در جریان است", tr.num(live)) : tr("نتایج و جدول لیگ")}>
       <span className="live-dot" aria-hidden="true" />
-      <span className="live-btn-text"><span className="live-btn-word">نتایج </span>زنده</span>
-      {live > 0 && <span className="live-btn-count">{faNum(live)}</span>}
+      <span className="live-btn-text">{tr.rich("{0}زنده", <span className="live-btn-word">{tr("نتایج")}{" "}</span>)}</span>
+      {live > 0 && <span className="live-btn-count">{tr.num(live)}</span>}
     </Link>
   );
 }
 
 /** The club's featured match: the first thing a fan looks for. */
 export function MatchHero({ f, competition }: { f: Fixture; competition: string }) {
+  const tr = useTr();
   const { ticketsUrl } = getSettings();
   return (
-    <section className={`match-hero ${f.status === "live" ? "is-live" : ""}`} aria-label="بازی نساجی">
+    <section className={`match-hero ${f.status === "live" ? "is-live" : ""}`} aria-label={tr("بازی نساجی")}>
       <div className="match-hero-top">
-        <span>{f.status === "live" ? "در جریان" : f.status === "scheduled" ? "بازی بعدی" : "آخرین بازی"}</span>
-        <span>{competition}</span>
+        <span>{f.status === "live" ? tr("در جریان") : f.status === "scheduled" ? tr("بازی بعدی") : tr("آخرین بازی")}</span>
+        <span>{tr.x(competition)}</span>
       </div>
       <div className="match-hero-teams">
         <div className="mh-team">
           <Crest team={f.home} size={64} />
-          <strong>{f.home}</strong>
+          <strong>{tr.x(f.home)}</strong>
         </div>
         <div className="mh-center">
           <Score f={f} />
@@ -338,22 +349,18 @@ export function MatchHero({ f, competition }: { f: Fixture; competition: string 
         </div>
         <div className="mh-team">
           <Crest team={f.away} size={64} />
-          <strong>{f.away}</strong>
+          <strong>{tr.x(f.away)}</strong>
         </div>
       </div>
       <div className="match-hero-foot">
         <span>
-          {faWeekday(f.date)}
-          {f.venue && ` · ${f.venue}`}
+          {tr.weekday(f.date)}
+          {f.venue && ` · ${tr.x(f.venue)}`}
         </span>
         <div className="mh-actions">
-          <Link href="/league/" className="btn btn-ghost">
-            مرکز لیگ
-          </Link>
+          <Link href="/league/" className="btn btn-ghost">{tr("مرکز لیگ")}</Link>
           {f.status === "scheduled" && ticketsUrl && (
-            <a href={ticketsUrl} className="btn btn-primary" target="_blank" rel="noopener">
-              خرید بلیت
-            </a>
+            <a href={ticketsUrl} className="btn btn-primary" target="_blank" rel="noopener">{tr("خرید بلیت")}</a>
           )}
         </div>
       </div>
@@ -362,15 +369,16 @@ export function MatchHero({ f, competition }: { f: Fixture; competition: string 
 }
 
 export function FixtureRow({ f }: { f: Fixture }) {
+  const tr = useTr();
   const isClub = f.home === HOME_TEAM || f.away === HOME_TEAM;
   return (
     <li className={`fixture ${isClub ? "is-club" : ""}`}>
       <span className="fx-team fx-home">
-        {f.home} <Crest team={f.home} size={22} />
+        {tr.x(f.home)} <Crest team={f.home} size={22} />
       </span>
       <Score f={f} />
       <span className="fx-team fx-away">
-        <Crest team={f.away} size={22} /> {f.away}
+        <Crest team={f.away} size={22} /> {tr.x(f.away)}
       </span>
       <StatusLabel f={f} />
     </li>
@@ -380,12 +388,13 @@ export function FixtureRow({ f }: { f: Fixture }) {
 const FORM_LABEL = { W: "ب", D: "م", L: "ش" } as const;
 
 export function FormDots({ form }: { form?: StandingRow["form"] }) {
+  const tr = useTr();
   if (!form?.length) return null;
   return (
     <span className="form">
       {form.map((r, i) => (
-        <span key={i} className={`form-${r}`} title={r === "W" ? "برد" : r === "D" ? "مساوی" : "شکست"}>
-          {FORM_LABEL[r]}
+        <span key={i} className={`form-${r}`} title={r === "W" ? tr("برد") : r === "D" ? tr("مساوی") : tr("شکست")}>
+          {tr(FORM_LABEL[r])}
         </span>
       ))}
     </span>
@@ -393,38 +402,40 @@ export function FormDots({ form }: { form?: StandingRow["form"] }) {
 }
 
 /** A dash for columns the source table did not give (see StandingRow.partial). */
-const known = (r: StandingRow, n: number) => (r.partial ? "—" : faNum(n));
+const known = (tr: Tr, r: StandingRow, n: number) => (r.partial ? "—" : tr.num(n));
 
 /** The last four teams of the league go down this season (سقوط): a red arrow and tint. */
 export const RELEGATED = 4;
 const relegationClass = (index: number, total: number) =>
   total > RELEGATED * 2 && index >= total - RELEGATED ? ` is-relegation${index === total - RELEGATED ? " is-relegation-first" : ""}` : "";
 function Pos({ n, down }: { n: number; down: boolean }) {
+  const tr = useTr();
   return (
     <td className="pos">
       {down && (
-        <span className="releg-arrow" title="منطقهٔ سقوط" aria-label="منطقهٔ سقوط">
+        <span className="releg-arrow" title={tr("منطقهٔ سقوط")} aria-label={tr("منطقهٔ سقوط")}>
           ▼
         </span>
       )}
-      {faNum(n)}
+      {tr.num(n)}
     </td>
   );
 }
 
 /** Home page table: every team, only played / won / drawn / lost / points. */
 export function HomeStandings({ rows }: { rows: StandingRow[] }) {
+  const tr = useTr();
   return (
     <table className="standings is-home-table">
       <thead>
         <tr>
           <th>#</th>
-          <th className="team-col">تیم</th>
-          <th title="بازی">بازی</th>
-          <th title="برد">ب</th>
-          <th title="مساوی">م</th>
-          <th title="باخت (شکست)">ش</th>
-          <th title="امتیاز" className="pts-col">امتیاز</th>
+          <th className="team-col">{tr("تیم")}</th>
+          <th title={tr("بازی")}>{tr("بازی")}</th>
+          <th title={tr("برد")}>{tr("ب")}</th>
+          <th title={tr("مساوی")}>{tr("م")}</th>
+          <th title={tr("باخت (شکست)")}>{tr("ش")}</th>
+          <th title={tr("امتیاز")} className="pts-col">{tr("امتیاز")}</th>
         </tr>
       </thead>
       <tbody>
@@ -433,17 +444,17 @@ export function HomeStandings({ rows }: { rows: StandingRow[] }) {
             <Pos n={i + 1} down={!!relegationClass(i, rows.length)} />
             <td className="team-col">
               <Crest team={r.team} size={18} />
-              <span className="team-name">{r.team}</span>
+              <span className="team-name">{tr.x(r.team)}</span>
             </td>
-            <td>{faNum(r.played)}</td>
-            <td>{known(r, r.won)}</td>
-            <td>{known(r, r.drawn)}</td>
-            <td>{known(r, r.lost)}</td>
+            <td>{tr.num(r.played)}</td>
+            <td>{known(tr, r, r.won)}</td>
+            <td>{known(tr, r, r.drawn)}</td>
+            <td>{known(tr, r, r.lost)}</td>
             <td className="pts">
-              {faNum(r.points)}
+              {tr.num(r.points)}
               {r.deducted ? (
-                <sup className="deducted" title={`${faNum(r.deducted)} امتیاز کسر شده`}>
-                  −{faNum(r.deducted)}
+                <sup className="deducted" title={tr("{0} امتیاز کسر شده", tr.num(r.deducted))}>
+                  −{tr.num(r.deducted)}
                 </sup>
               ) : null}
             </td>
@@ -455,25 +466,26 @@ export function HomeStandings({ rows }: { rows: StandingRow[] }) {
 }
 
 export function StandingsTable({ rows, offset = 0, compact = false }: { rows: StandingRow[]; offset?: number; compact?: boolean }) {
+  const tr = useTr();
   return (
     <table className={`standings ${compact ? "is-compact" : ""}`}>
       <thead>
         <tr>
           <th>#</th>
-          <th className="team-col">تیم</th>
-          <th>بازی</th>
+          <th className="team-col">{tr("تیم")}</th>
+          <th>{tr("بازی")}</th>
           {!compact && (
             <>
-              <th className="col-detail">برد</th>
-              <th className="col-detail">مساوی</th>
-              <th className="col-detail">باخت</th>
-              <th className="col-detail">زده</th>
-              <th className="col-detail">خورده</th>
+              <th className="col-detail">{tr("برد")}</th>
+              <th className="col-detail">{tr("مساوی")}</th>
+              <th className="col-detail">{tr("باخت")}</th>
+              <th className="col-detail">{tr("زده")}</th>
+              <th className="col-detail">{tr("خورده")}</th>
             </>
           )}
-          <th>تفاضل</th>
-          <th>امتیاز</th>
-          {!compact && <th className="form-col">۵ بازی اخیر</th>}
+          <th>{tr("تفاضل")}</th>
+          <th>{tr("امتیاز")}</th>
+          {!compact && <th className="form-col">{tr("۵ بازی اخیر")}</th>}
         </tr>
       </thead>
       <tbody>
@@ -482,24 +494,24 @@ export function StandingsTable({ rows, offset = 0, compact = false }: { rows: St
             <Pos n={offset + i + 1} down={!!relegationClass(offset + i, offset + rows.length)} />
             <td className="team-col">
               <Crest team={r.team} size={20} />
-              {r.team}
+              {tr.x(r.team)}
             </td>
-            <td>{faNum(r.played)}</td>
+            <td>{tr.num(r.played)}</td>
             {!compact && (
               <>
-                <td className="col-detail">{known(r, r.won)}</td>
-                <td className="col-detail">{known(r, r.drawn)}</td>
-                <td className="col-detail">{known(r, r.lost)}</td>
-                <td className="col-detail">{known(r, r.goalsFor)}</td>
-                <td className="col-detail">{known(r, r.goalsAgainst)}</td>
+                <td className="col-detail">{known(tr, r, r.won)}</td>
+                <td className="col-detail">{known(tr, r, r.drawn)}</td>
+                <td className="col-detail">{known(tr, r, r.lost)}</td>
+                <td className="col-detail">{known(tr, r, r.goalsFor)}</td>
+                <td className="col-detail">{known(tr, r, r.goalsAgainst)}</td>
               </>
             )}
-            <td dir="ltr">{known(r, r.goalsFor - r.goalsAgainst)}</td>
+            <td dir="ltr">{known(tr, r, r.goalsFor - r.goalsAgainst)}</td>
             <td className="pts">
-              {faNum(r.points)}
+              {tr.num(r.points)}
               {r.deducted ? (
-                <sup className="deducted" title={`${faNum(r.deducted)} امتیاز کسر شده`}>
-                  −{faNum(r.deducted)}
+                <sup className="deducted" title={tr("{0} امتیاز کسر شده", tr.num(r.deducted))}>
+                  −{tr.num(r.deducted)}
                 </sup>
               ) : null}
             </td>

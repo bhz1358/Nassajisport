@@ -1,18 +1,20 @@
+import { useTr, getTr } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { shareMeta } from "@/lib/seo-site";
 import { AdSlot } from "../ad-slot";
 import { SampleNotice, SectionHeader } from "../components";
 import { BenchList, MatchPitch, PlayerCard } from "../squad-ui";
-import { faDate, faNum } from "@/lib/format";
 import { getSquad, POSITIONS } from "@/lib/squad";
 
-export function generateMetadata(): Metadata {
-  const title = "بازیکنان و کادر فنی نساجی مازندران";
-  const description = "فهرست بازیکنان تیم فوتبال نساجی مازندران با شماره و پست، ترکیب بازی و کادر فنی؛ آمار و اخبار هر بازیکن.";
-  return { title, description, alternates: { canonical: "/team/" }, ...shareMeta({ title, description, url: "/team/" }) };
+export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
+  const title = tr("بازیکنان و کادر فنی نساجی مازندران");
+  const description = tr("فهرست بازیکنان تیم فوتبال نساجی مازندران با شماره و پست، ترکیب بازی و کادر فنی؛ آمار و اخبار هر بازیکن.");
+  return { title, description, alternates: tr.alt("/team/"), ...shareMeta({ tr, title, description, url: "/team/" }) };
 }
 
 export default function TeamPage() {
+  const tr = useTr();
   const squad = getSquad();
   const lu = squad.lineup;
 
@@ -20,31 +22,29 @@ export default function TeamPage() {
     <>
       <AdSlot slot={1} className="pbox-top" />
       {squad.isSample && (
-        <SampleNotice>بازیکنان، آمار و ترکیب این صفحه نمونه است. اطلاعات واقعی تیم بعداً از پنل مدیریت وارد می‌شود.</SampleNotice>
+        <SampleNotice>{tr("بازیکنان، آمار و ترکیب این صفحه نمونه است. اطلاعات واقعی تیم بعداً از پنل مدیریت وارد می‌شود.")}</SampleNotice>
       )}
       <header className="team-header">
         <div>
-          <h1 className="page-title">نساجی مازندران</h1>
-          <p className="muted">
-            فصل {squad.season} · {faNum(squad.players.length)} بازیکن
-          </p>
+          <h1 className="page-title">{tr("نساجی مازندران")}</h1>
+          <p className="muted">{tr.rich("فصل {0} · {1} بازیکن", tr.digits(squad.season), tr.num(squad.players.length))}</p>
         </div>
-        <nav className="team-tabs" aria-label="بخش‌های تیم">
-          {squad.lineup && <a href="#lineup">ترکیب</a>}
-          <a href="#players">بازیکنان</a>
-          <a href="#staff">کادر فنی</a>
+        <nav className="team-tabs" aria-label={tr("بخش‌های تیم")}>
+          {squad.lineup && <a href="#lineup">{tr("ترکیب")}</a>}
+          <a href="#players">{tr("بازیکنان")}</a>
+          <a href="#staff">{tr("کادر فنی")}</a>
         </nav>
       </header>
 
       {lu && (
         <section id="lineup" className="block lineup">
-          <SectionHeader title="ترکیب آخرین بازی" />
+          <SectionHeader title={tr("ترکیب آخرین بازی")} />
           <p className="lineup-meta">
-            <strong>{lu.match}</strong>
+            <strong>{tr.x(lu.match)}</strong>
             <span>
-              {faDate(lu.date)}
-              {lu.competition && ` · ${lu.competition}`}
-              {lu.venue && ` · ${lu.venue}`}
+              {tr.date(lu.date)}
+              {lu.competition && ` · ${tr.x(lu.competition)}`}
+              {lu.venue && ` · ${tr.x(lu.venue)}`}
             </span>
           </p>
           <div className="lineup-grid">
@@ -56,14 +56,12 @@ export default function TeamPage() {
               ].map(({ t, away }) => (
                 <div key={t.team} className="panel lineup-team">
                   <h3>
-                    {t.team} <span dir="ltr">{t.formation}</span>
+                    {tr.x(t.team)} <span dir="ltr">{t.formation}</span>
                   </h3>
                   {t.coach && (
-                    <p className="muted">
-                      سرمربی: <strong>{t.coach}</strong>
-                    </p>
+                    <p className="muted">{tr.rich("سرمربی: {0}", <strong>{tr.x(t.coach)}</strong>)}</p>
                   )}
-                  <h4>ذخیره‌ها</h4>
+                  <h4>{tr("ذخیره‌ها")}</h4>
                   <BenchList players={t.substitutes} away={away} />
                 </div>
               ))}
@@ -78,7 +76,7 @@ export default function TeamPage() {
           if (players.length === 0) return null;
           return (
             <div key={pos.key} className="position-group">
-              <SectionHeader title={`${pos.plural} (${faNum(players.length)})`} />
+              <SectionHeader title={`${tr(pos.plural)} (${tr.num(players.length)})`} />
               <div className="player-grid">
                 {players.map((p) => (
                   <PlayerCard key={p.slug} player={p} />
@@ -90,21 +88,21 @@ export default function TeamPage() {
       </section>
 
       <section id="staff" className="block">
-        <SectionHeader title="کادر فنی" />
+        <SectionHeader title={tr("کادر فنی")} />
         <ul className="staff-grid">
           {squad.staff.map((s) => (
             <li key={s.name} className="panel">
               {s.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={s.photo} alt={s.name} width={64} height={64} className="avatar staff-photo" loading="lazy" />
+                <img src={s.photo} alt={tr.x(s.name)} width={64} height={64} className="avatar staff-photo" loading="lazy" />
               ) : (
                 <span className="avatar" aria-hidden="true">
-                  {s.name.charAt(0)}
+                  {tr.x(s.name).charAt(0)}
                 </span>
               )}
               <div>
-                <strong>{s.name}</strong>
-                <span className="muted">{s.role}</span>
+                <strong>{tr.x(s.name)}</strong>
+                <span className="muted">{tr.x(s.role)}</span>
               </div>
             </li>
           ))}

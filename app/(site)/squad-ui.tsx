@@ -1,10 +1,11 @@
-import Link from "next/link";
-import { faNum } from "@/lib/format";
+import { useTr } from "@/lib/i18n/server";
+import Link from "@/lib/i18n/client";
 import { lineupRows, positionLabel } from "@/lib/squad";
 import type { LineupPlayer, MatchLineup, Player } from "@/lib/types";
 
 /** Club shirt with the squad number; stands in for a photo until real ones are added. */
 export function Shirt({ number, size = 56, away = false }: { number: number; size?: number; away?: boolean }) {
+  const tr = useTr();
   return (
     <svg className="shirt" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
       <path
@@ -22,18 +23,19 @@ export function Shirt({ number, size = 56, away = false }: { number: number; siz
         fill={away ? "#1f2937" : "#fff"}
         fontFamily="Vazirmatn, sans-serif"
       >
-        {number ? faNum(number) : ""}
+        {number ? tr.num(number) : ""}
       </text>
     </svg>
   );
 }
 
 export function PlayerPhoto({ player, className = "" }: { player: Player; className?: string }) {
+  const tr = useTr();
   return (
     <div className={`player-photo ${className}`}>
       {player.photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={player.photo} alt={player.name} loading="lazy" />
+        <img src={player.photo} alt={tr.x(player.name)} loading="lazy" />
       ) : (
         <Shirt number={player.number} size={88} />
       )}
@@ -42,27 +44,28 @@ export function PlayerPhoto({ player, className = "" }: { player: Player; classN
 }
 
 export function PlayerCard({ player }: { player: Player }) {
+  const tr = useTr();
   return (
     <Link href={`/team/${player.slug}/`} className={`player-card${player.photo ? " has-photo" : ""}`}>
       {/* A styled photo carries the shirt number itself. */}
       {!player.photo && (
         <span className="player-number" aria-hidden="true">
-          {faNum(player.number)}
+          {tr.num(player.number)}
         </span>
       )}
       <PlayerPhoto player={player} />
       <div className="player-card-body">
-        <strong>{player.name}</strong>
-        <span>{positionLabel(player.position)}</span>
+        <strong>{tr.x(player.name)}</strong>
+        <span>{tr(positionLabel(player.position))}</span>
       </div>
       <dl className="player-card-stats">
         <div>
-          <dt>بازی</dt>
-          <dd>{faNum(player.stats.appearances)}</dd>
+          <dt>{tr("بازی")}</dt>
+          <dd>{tr.num(player.stats.appearances)}</dd>
         </div>
         <div>
-          <dt>{player.position === "GK" ? "کلین‌شیت" : "گل"}</dt>
-          <dd>{faNum(player.position === "GK" ? (player.stats.cleanSheets ?? 0) : player.stats.goals)}</dd>
+          <dt>{player.position === "GK" ? tr("کلین‌شیت") : tr("گل")}</dt>
+          <dd>{tr.num(player.position === "GK" ? (player.stats.cleanSheets ?? 0) : player.stats.goals)}</dd>
         </div>
       </dl>
     </Link>
@@ -70,12 +73,13 @@ export function PlayerCard({ player }: { player: Player }) {
 }
 
 function PitchPlayer({ p, away }: { p: LineupPlayer; away?: boolean }) {
+  const tr = useTr();
   const inner = (
     <>
       <Shirt number={p.number} size={42} away={away} />
       <span>
-        {p.name}
-        {p.captain && <b className="captain" title="کاپیتان">C</b>}
+        {tr.x(p.name)}
+        {p.captain && <b className="captain" title={tr("کاپیتان")}>C</b>}
       </span>
     </>
   );
@@ -93,10 +97,11 @@ function PitchPlayer({ p, away }: { p: LineupPlayer; away?: boolean }) {
  * home team in the bottom half (goalkeeper at the bottom).
  */
 export function MatchPitch({ lineup }: { lineup: MatchLineup }) {
+  const tr = useTr();
   const home = lineupRows(lineup.home);
   const away = lineupRows(lineup.away);
   return (
-    <div className="pitch pitch-full" role="img" aria-label={`ترکیب ${lineup.home.team} و ${lineup.away.team}`}>
+    <div className="pitch pitch-full" role="img" aria-label={tr("ترکیب {0} و {1}", tr.x(lineup.home.team), tr.x(lineup.away.team))}>
       <div className="pitch-lines" aria-hidden="true">
         <span className="pitch-halfway" />
         <span className="pitch-circle" />
@@ -105,7 +110,7 @@ export function MatchPitch({ lineup }: { lineup: MatchLineup }) {
       </div>
       <div className="pitch-half pitch-half-top">
         <span className="pitch-team">
-          {lineup.away.team} <small dir="ltr">{lineup.away.formation}</small>
+          {tr.x(lineup.away.team)} <small dir="ltr">{lineup.away.formation}</small>
         </span>
         {away.map((row, i) => (
           // Mirrored: the away side faces the other way, so its right is our left.
@@ -125,7 +130,7 @@ export function MatchPitch({ lineup }: { lineup: MatchLineup }) {
           </div>
         ))}
         <span className="pitch-team">
-          {lineup.home.team} <small dir="ltr">{lineup.home.formation}</small>
+          {tr.x(lineup.home.team)} <small dir="ltr">{lineup.home.formation}</small>
         </span>
       </div>
     </div>
@@ -133,13 +138,14 @@ export function MatchPitch({ lineup }: { lineup: MatchLineup }) {
 }
 
 export function BenchList({ players, away }: { players: LineupPlayer[]; away?: boolean }) {
+  const tr = useTr();
   return (
     <ul className="subs">
       {players.map((p, i) => {
         const inner = (
           <>
             <Shirt number={p.number} size={28} away={away} />
-            <span>{p.name}</span>
+            <span>{tr.x(p.name)}</span>
           </>
         );
         return <li key={i}>{p.slug ? <Link href={`/team/${p.slug}/`}>{inner}</Link> : <span className="sub">{inner}</span>}</li>;

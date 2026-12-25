@@ -72,6 +72,18 @@ sudo bash deploy/update.sh
 | پشتیبان روزانه (۱۴ روز آخر) | `/var/backups/nassaji` |
 | تنظیمات سرور (رمز اولیه، کلید نشست) | `/etc/nassaji.env` |
 
+### ترجمهٔ خودکار خبرها (انگلیسی و عربی)
+
+نشانی و کلید سرویس ترجمه (هر سرویسی با قالب chat API شبیه OpenAI) فقط در `/etc/nassaji.env` نوشته می‌شود:
+
+```
+TRANSLATE_API_URL=https://…/v1
+TRANSLATE_API_KEY=…
+TRANSLATE_MODEL=…
+```
+
+بعد `systemctl restart nassaji`. وضعیت و ویرایش ترجمه‌ها: پنل ← «ترجمه (انگلیسی و عربی)».
+
 ```bash
 sudo systemctl status nassaji     # وضعیت
 sudo systemctl restart nassaji    # راه‌اندازی دوباره

@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { faNum } from "@/lib/format";
-import { faScore } from "@/lib/ratings-calc";
+import { useTr } from "@/lib/i18n/server";
+import Link from "@/lib/i18n/client";
 import { currentPoll, isOpenPoll, latestClosedPoll, openDuePolls, photoOf, pollBest, pollVotes } from "@/lib/ratings";
 import { PlayerPhoto } from "./PlayerPhoto";
 
@@ -9,6 +8,7 @@ import { PlayerPhoto } from "./PlayerPhoto";
  * leader so far (marked as such) with an invitation to rate; otherwise the last closed poll's best.
  */
 export function BestPlayerBox() {
+  const tr = useTr();
   openDuePolls();
   const open = currentPoll();
   const isOpen = open && isOpenPoll(open);
@@ -18,24 +18,19 @@ export function BestPlayerBox() {
   if (!best && !isOpen) return null;
   return (
     <section className="panel best-player">
-      <h2 className="best-player-title">⭐ بازیکن برتر هفته <small>به انتخاب هواداران</small></h2>
+      <h2 className="best-player-title">{tr.rich("⭐ بازیکن برتر هفته {0}", <small>{tr("به انتخاب هواداران")}</small>)}</h2>
       {best && done && (
         <Link href="/ratings/" className="best-player-card">
           <span className="best-player-photo">
-            <PlayerPhoto src={photoOf(best)} name={best.name} number={best.number} size={120} />
-            <span className="best-player-score">{faScore(best.avg)}</span>
+            <PlayerPhoto src={photoOf(best)} name={tr.x(best.name)} number={best.number} size={120} />
+            <span className="best-player-score">{tr.avg(best.avg)}</span>
           </span>
-          <strong>{best.name}</strong>
-          <span className="muted">
-            {live ? "پیشتاز تا این لحظه · " : ""}
-            {done.round ? `هفتهٔ ${faNum(done.round)} · ` : ""}مقابل {done.opponent} · {faNum(pollVotes(done.key).length)} رأی
-          </span>
+          <strong>{tr.x(best.name)}</strong>
+          <span className="muted">{tr.rich("{0}{1}مقابل {2} · {3} رأی", live ? tr("پیشتاز تا این لحظه · ") : "", done.round ? tr("هفتهٔ {0} · ", tr.num(done.round)) : "", tr.x(done.opponent), tr.num(pollVotes(done.key).length))}</span>
         </Link>
       )}
       {isOpen && (
-        <Link href="/ratings/" className="btn btn-primary best-player-cta">
-          به بازیکنان بازی با {open!.opponent} نمره بدهید
-        </Link>
+        <Link href="/ratings/" className="btn btn-primary best-player-cta">{tr.rich("به بازیکنان بازی با {0} نمره بدهید", tr.x(open!.opponent))}</Link>
       )}
     </section>
   );

@@ -1,11 +1,12 @@
-import Link from "next/link";
-import { faNum } from "@/lib/format";
+import { useTr } from "@/lib/i18n/server";
+import Link from "@/lib/i18n/client";
 import { getLeague } from "@/lib/league";
 import { isOpen } from "@/lib/predict-score";
 import { contestWeek, weekFixtures } from "@/lib/predictions";
 
 /** Home page invitation to this week's prediction contest. */
 export function PredictBox() {
+  const tr = useTr();
   const fixtures = getLeague().fixtures;
   const week = contestWeek(fixtures);
   if (!week) return null;
@@ -14,10 +15,10 @@ export function PredictBox() {
     <Link href="/predict/" className="panel home-predict">
       <span className="home-predict-icon" aria-hidden="true">🎯</span>
       <span>
-        <strong>مسابقهٔ پیش‌بینی هفتهٔ {faNum(week)}</strong>
-        <span>{open ? `${faNum(open)} بازی منتظر پیش‌بینی شماست` : "نتایج و جدول برترین‌ها را ببینید"}</span>
+        <strong>{tr.rich("مسابقهٔ پیش‌بینی هفتهٔ {0}", tr.num(week))}</strong>
+        <span>{open ? tr("{0} بازی منتظر پیش‌بینی شماست", tr.num(open)) : tr("نتایج و جدول برترین‌ها را ببینید")}</span>
       </span>
-      <span className="btn btn-primary btn-sm">{open ? "پیش‌بینی" : "جدول"}</span>
+      <span className="btn btn-primary btn-sm">{open ? tr("پیش‌بینی") : tr("جدول")}</span>
     </Link>
   );
 }

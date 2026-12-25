@@ -1,9 +1,11 @@
 "use client";
 
+import { useTr } from "@/lib/i18n/client";
 import { useRef, useState } from "react";
 
 /** A Persian «choose photo» button; choosing a photo sends the form right away. */
 export function PhotoPicker({ label }: { label: string }) {
+  const tr = useTr();
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -23,10 +25,10 @@ export function PhotoPicker({ label }: { label: string }) {
         }}
       />
       <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => ref.current?.click()}>
-        {busy ? "در حال بارگذاری…" : label}
+        {busy ? tr("در حال بارگذاری…") : label}
       </button>
       <noscript>
-        <button type="submit" className="btn btn-sm btn-outline">ارسال</button>
+        <button type="submit" className="btn btn-sm btn-outline">{tr("ارسال")}</button>
       </noscript>
     </>
   );

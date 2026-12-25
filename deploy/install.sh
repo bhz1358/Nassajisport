@@ -239,6 +239,8 @@ fi
 # The strict sign-in limit also covers the panel's own sign-in address (/panel/<name>/).
 if [[ -f /etc/nginx/snippets/nassaji-security.conf ]]; then
   sed -i 's#\^/(admin/login|predict/login)/#^/(admin/login|panel|predict/login)/#' /etc/nginx/snippets/nassaji-security.conf
+  # The same pages in English and Arabic.
+  sed -i 's#\^/(admin/login|panel|predict/login)/#^/((en|ar)/)?(admin/login|panel|predict/login)/#' /etc/nginx/snippets/nassaji-security.conf
 fi
 # Videos for the post editor: one address takes uploads of any size, streamed to the site as they
 # arrive (not held by nginx), with up to an hour per upload.

@@ -1,7 +1,7 @@
 "use client";
 
+import { useSitePath, useTr } from "@/lib/i18n/client";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 
 /** A random id for this phone, kept on it, so installs and active phones can be counted. */
 function deviceId() {
@@ -86,6 +86,7 @@ function useDevice() {
 
 /** The app page's install options for this device. */
 export function InstallOptions({ apk }: { apk?: string }) {
+  const tr = useTr();
   const device = useDevice();
   const [prompt, setPrompt] = useState<InstallEvent>();
   const [done, setDone] = useState(false);
@@ -105,34 +106,30 @@ export function InstallOptions({ apk }: { apk?: string }) {
 
   if (!device) return null;
   if (device === "app" || device === "standalone")
-    return <p className="app-note">✅ اپلیکیشن نساجی اسپرت روی این گوشی نصب است و همین الان از آن استفاده می‌کنید.</p>;
+    return <p className="app-note">{tr("✅ اپلیکیشن نساجی اسپرت روی این گوشی نصب است و همین الان از آن استفاده می‌کنید.")}</p>;
 
   return (
     <div className="app-options">
       {apk && device !== "ios" && (
         <section className="panel app-option">
-          <h2>📱 اپلیکیشن اندروید</h2>
-          <p>فایل نصبی را دانلود کنید و باز کنید. اگر گوشی پرسید، اجازهٔ «نصب از این منبع» را بدهید.</p>
-          <a className="btn btn-primary" href={apk} download>
-            دانلود اپ اندروید
-          </a>
+          <h2>{tr("📱 اپلیکیشن اندروید")}</h2>
+          <p>{tr("فایل نصبی را دانلود کنید و باز کنید. اگر گوشی پرسید، اجازهٔ «نصب از این منبع» را بدهید.")}</p>
+          <a className="btn btn-primary" href={apk} download>{tr("دانلود اپ اندروید")}</a>
         </section>
       )}
       <section className="panel app-option">
-        <h2>🌐 وب‌اپلیکیشن {device === "ios" ? "(آیفون)" : ""}</h2>
+        <h2>{tr.rich("🌐 وب‌اپلیکیشن {0}", device === "ios" ? tr("(آیفون)") : "")}</h2>
         {done ? (
-          <p>✅ نصب شد؛ آیکون نساجی اسپرت روی صفحهٔ گوشی است.</p>
+          <p>{tr("✅ نصب شد؛ آیکون نساجی اسپرت روی صفحهٔ گوشی است.")}</p>
         ) : device === "ios" ? (
           <ol className="app-steps">
-            <li>این صفحه را در <b>Safari</b> باز کنید.</li>
-            <li>دکمهٔ اشتراک‌گذاری <span aria-hidden>⎙</span> پایین صفحه را بزنید.</li>
-            <li>
-              گزینهٔ <b>Add to Home Screen</b> را بزنید و بعد <b>Add</b>.
-            </li>
+            <li>{tr.rich("این صفحه را در {0} باز کنید.", <b>Safari</b>)}</li>
+            <li>{tr.rich("دکمهٔ اشتراک‌گذاری {0} پایین صفحه را بزنید.", <span aria-hidden>⎙</span>)}</li>
+            <li>{tr.rich("گزینهٔ {0} را بزنید و بعد {1}.", <b>Add to Home Screen</b>, <b>Add</b>)}</li>
           </ol>
         ) : prompt ? (
           <>
-            <p>بدون دانلود فایل، مستقیم از مرورگر نصب می‌شود و کم‌حجم است.</p>
+            <p>{tr("بدون دانلود فایل، مستقیم از مرورگر نصب می‌شود و کم‌حجم است.")}</p>
             <button
               type="button"
               className="btn btn-primary"
@@ -142,12 +139,10 @@ export function InstallOptions({ apk }: { apk?: string }) {
                 if (outcome === "accepted") setDone(true);
                 setPrompt(undefined);
               }}
-            >
-              نصب وب‌اپ
-            </button>
+            >{tr("نصب وب‌اپ")}</button>
           </>
         ) : (
-          <p>در Chrome منوی ⋮ بالای صفحه را بزنید و «Install app» یا «Add to Home screen» را انتخاب کنید.</p>
+          <p>{tr("در Chrome منوی ⋮ بالای صفحه را بزنید و «Install app» یا «Add to Home screen» را انتخاب کنید.")}</p>
         )}
       </section>
     </div>
@@ -172,7 +167,8 @@ const DAY = 86_400_000;
  * and ahead of the other cards). Inside an up-to-date app the layout does not render it; the installed web app skips it here.
  */
 export function AppInvite({ apk, update }: { apk?: string; update?: string }) {
-  const pathname = usePathname();
+  const tr = useTr();
+  const pathname = useSitePath();
   const device = useDevice();
   const [show, setShow] = useState(false);
   const [started, setStarted] = useState(false);
@@ -200,25 +196,23 @@ export function AppInvite({ apk, update }: { apk?: string; update?: string }) {
   const direct = apk && (update || device === "android");
   return (
     <aside className="app-invite" role="dialog" aria-labelledby="app-invite-title">
-      <button type="button" className="app-invite-x" aria-label="بستن" onClick={close}>
+      <button type="button" className="app-invite-x" aria-label={tr("بستن")} onClick={close}>
         ×
       </button>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192.png" alt="" width={56} height={56} />
       <div className="app-invite-body">
-        <strong id="app-invite-title">{update ? "نسخهٔ جدید اپ نساجی اسپرت" : "اپلیکیشن نساجی اسپرت"}</strong>
+        <strong id="app-invite-title">{update ? tr("نسخهٔ جدید اپ نساجی اسپرت") : tr("اپلیکیشن نساجی اسپرت")}</strong>
         {started ? (
-          <p>دانلود شروع شد؛ فایل را از اعلان‌های گوشی باز کنید و «نصب» را بزنید.</p>
+          <p>{tr("دانلود شروع شد؛ فایل را از اعلان‌های گوشی باز کنید و «نصب» را بزنید.")}</p>
         ) : update ? (
-          <p>نسخهٔ جدید سریع‌تر باز می‌شود و خبرهای فوری و یادآوری مسابقهٔ پیش‌بینی را به شکل اعلان روی گوشی می‌فرستد.</p>
+          <p>{tr("نسخهٔ جدید سریع‌تر باز می‌شود و خبرهای فوری و یادآوری مسابقهٔ پیش‌بینی را به شکل اعلان روی گوشی می‌فرستد.")}</p>
         ) : (
-          <p>اپلیکیشن را نصب کنید تا از اخبار لحظه‌ای نساجی باخبر شوید.</p>
+          <p>{tr("اپلیکیشن را نصب کنید تا از اخبار لحظه‌ای نساجی باخبر شوید.")}</p>
         )}
         <div className="app-invite-actions">
           {started ? (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShow(false)}>
-              باشه
-            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShow(false)}>{tr("باشه")}</button>
           ) : (
             <>
               {direct ? (
@@ -231,16 +225,12 @@ export function AppInvite({ apk, update }: { apk?: string; update?: string }) {
                     setStarted(true);
                   }}
                 >
-                  {update ? "دانلود نسخهٔ جدید" : "دانلود و نصب اپ"}
+                  {update ? tr("دانلود نسخهٔ جدید") : tr("دانلود و نصب اپ")}
                 </a>
               ) : (
-                <a className="btn btn-primary btn-sm" href="/app/" onClick={() => later(30)}>
-                  نصب اپلیکیشن
-                </a>
+                <a className="btn btn-primary btn-sm" href={tr.href("/app/")} onClick={() => later(30)}>{tr("نصب اپلیکیشن")}</a>
               )}
-              <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
-                بعداً
-              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={close}>{tr("بعداً")}</button>
             </>
           )}
         </div>
@@ -257,7 +247,8 @@ const JOIN_KEY = "ns-join-invite";
  * again for 3 days once closed (a week after "join").
  */
 export function JoinInvite() {
-  const pathname = usePathname();
+  const tr = useTr();
+  const pathname = useSitePath();
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (/^\/(predict|story)\//.test(pathname)) return;
@@ -281,24 +272,18 @@ export function JoinInvite() {
   };
   return (
     <aside className="app-invite join-invite" role="dialog" aria-labelledby="join-invite-title">
-      <button type="button" className="app-invite-x" aria-label="بستن" onClick={close}>
+      <button type="button" className="app-invite-x" aria-label={tr("بستن")} onClick={close}>
         ×
       </button>
       <span className="join-invite-icon" aria-hidden>
         🏆
       </span>
       <div className="app-invite-body">
-        <strong id="join-invite-title">عضو سایت شوید و پیش‌بینی کنید</strong>
-        <p>
-          در مسابقهٔ پیش‌بینی نساجی اسپرت شرکت کنید. به‌زودی این بخش جوایز نفیسی خواهد داشت و تصویر نفرات برتر در استوری اینستاگرام منتشر می‌شود.
-        </p>
+        <strong id="join-invite-title">{tr("عضو سایت شوید و پیش‌بینی کنید")}</strong>
+        <p>{tr("در مسابقهٔ پیش‌بینی نساجی اسپرت شرکت کنید. به‌زودی این بخش جوایز نفیسی خواهد داشت و تصویر نفرات برتر در استوری اینستاگرام منتشر می‌شود.")}</p>
         <div className="app-invite-actions">
-          <a className="btn btn-primary btn-sm" href={`/predict/login/?next=${encodeURIComponent("/predict/")}`} onClick={() => later(7)}>
-            ثبت‌نام رایگان
-          </a>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
-            بعداً
-          </button>
+          <a className="btn btn-primary btn-sm" href={tr.href(`/predict/login/?next=${encodeURIComponent("/predict/")}`)} onClick={() => later(7)}>{tr("ثبت‌نام رایگان")}</a>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={close}>{tr("بعداً")}</button>
         </div>
       </div>
     </aside>

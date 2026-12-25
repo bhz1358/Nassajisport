@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "vazirmatn/Vazirmatn-font-face.css";
 import "./globals.css";
+import { LANG_INFO } from "@/lib/i18n/config";
+import { getTr } from "@/lib/i18n/server";
 import { bannerUrl, getSettings, logoUrl } from "@/lib/settings";
 import { resolveTheme, themeCss } from "@/lib/themes";
 
@@ -25,7 +27,9 @@ async function siteBase(): Promise<URL | undefined> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const s = getSettings();
+  const saved = getSettings();
+  const tr = await getTr();
+  const s = { ...saved, title: tr.x(saved.title), description: tr.x(saved.description) };
   const share = bannerUrl(s) || logoUrl(s);
   const google = process.env.GOOGLE_SITE_VERIFICATION?.trim();
   const bing = process.env.BING_SITE_VERIFICATION?.trim();
@@ -36,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: s.title,
     icons: { icon: "/favicon.png", apple: "/apple-touch-icon.png" },
     // Defaults for every page (a page's own title, text and picture replace them).
-    openGraph: { type: "website", siteName: s.title, locale: "fa_IR", title: s.title, description: s.description, ...(share ? { images: [{ url: share, alt: s.title }] } : {}) },
+    openGraph: { type: "website", siteName: s.title, locale: LANG_INFO[tr.lang].og, title: s.title, description: s.description, ...(share ? { images: [{ url: share, alt: s.title }] } : {}) },
     twitter: { card: "summary_large_image", title: s.title, description: s.description, ...(share ? { images: [share] } : {}) },
     // Big picture previews and full snippets in Google (search, Discover, News).
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
@@ -49,16 +53,17 @@ export function generateViewport(): Viewport {
   return { themeColor: resolveTheme(getSettings().theme).brand };
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { theme } = getSettings();
+  const tr = await getTr();
   const { brand, accent } = resolveTheme(theme);
   return (
-    <html lang="fa" dir="rtl" data-mode={theme.mode === "auto" ? undefined : theme.mode}>
+    <html lang={tr.lang} dir={tr.dir} data-mode={theme.mode === "auto" ? undefined : theme.mode}>
       <head>
         {/* html:root outranks the defaults in globals.css whatever order the styles load in. */}
         <style dangerouslySetInnerHTML={{ __html: themeCss(brand, accent).replace(":root", "html:root") }} />
         {/* The news feed, for readers and Google News (kept out of metadata: a page's own alternates would replace it). */}
-        <link rel="alternate" type="application/rss+xml" title={getSettings().title} href="/feed/" />
+        <link rel="alternate" type="application/rss+xml" title={tr.x(getSettings().title)} href="/feed/" />
       </head>
       <body>{children}</body>
     </html>

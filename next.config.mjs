@@ -7,6 +7,8 @@ const nextConfig = {
   experimental: {
     // Admin uploads: images, videos and the WordPress export file.
     serverActions: { bodySizeLimit: "64mb" },
+    // The same for what passes proxy.ts (/en, /ar): fan reports with a video; the default is 10 MB.
+    proxyClientMaxBodySize: "64mb",
   },
   // One address per page for search engines: www.<domain> → <domain> (permanent).
   async redirects() {

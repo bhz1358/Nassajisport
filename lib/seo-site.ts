@@ -2,6 +2,8 @@
 // data) and the organisation's identity for schema.org.
 
 import { headers } from "next/headers";
+import { LANG_INFO } from "./i18n/config";
+import type { Tr } from "./i18n/server";
 import { bannerUrl, getSettings, logoUrl } from "./settings";
 
 /** https://nassajisport.com (SITE_URL), else the address the visitor used. No trailing slash. */
@@ -37,18 +39,18 @@ export function organization(origin: string) {
 /** JSON for a <script type="application/ld+json">, with "<" escaped so text can't close the tag. */
 export const ldJson = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
 
-type Share = { title: string; description?: string; url: string; image?: string; alt?: string; type?: "website" | "article" | "profile" };
+type Share = { tr: Tr; title: string; description?: string; url: string; image?: string; alt?: string; type?: "website" | "article" | "profile" };
 
 /**
  * Open Graph and Twitter tags for a page: its own title, text and address, its picture or else the
  * site's banner. A page that sets openGraph replaces the layout's whole openGraph, so the site
  * name, locale and picture are repeated here.
  */
-export function shareMeta({ title, description, url, image, alt, type = "website" }: Share) {
+export function shareMeta({ tr, title, description, url, image, alt, type = "website" }: Share) {
   const s = getSettings();
   const img = image || bannerUrl(s) || logoUrl(s);
   return {
-    openGraph: { type, siteName: s.title, locale: "fa_IR", title, url, ...(description ? { description } : {}), images: [{ url: img, alt: alt ?? title }] },
+    openGraph: { type, siteName: tr.x(s.title), locale: LANG_INFO[tr.lang].og, title, url: tr.href(url), ...(description ? { description } : {}), images: [{ url: img, alt: alt ?? title }] },
     twitter: { card: "summary_large_image" as const, title, ...(description ? { description } : {}), images: [img] },
   };
 }

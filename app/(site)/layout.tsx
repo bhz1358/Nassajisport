@@ -1,6 +1,7 @@
+import { clientMessages, getTr } from "@/lib/i18n/server";
 import fs from "node:fs";
 import { headers } from "next/headers";
-import Link from "next/link";
+import Link, { I18nProvider } from "@/lib/i18n/client";
 import { HeaderAutoHide, LiveRefresher, MainNav, TabBar } from "./client";
 import { LiveButton } from "./components";
 import { getLeague } from "@/lib/league";
@@ -12,6 +13,7 @@ import { liveWindowOpen } from "@/lib/live-scores";
 import { getSettings, smallLogoUrl } from "@/lib/settings";
 import { getMenus, isExternal } from "@/lib/menus";
 import { FOUNDED } from "@/lib/site";
+import { LangLinks, LangSwitch } from "./LangSwitch";
 import { SocialIcons } from "./social";
 import { AppInvite, JoinInvite, ServiceWorker } from "./pwa";
 import { APK_FILE, APK_URL } from "@/lib/app-stats";
@@ -27,6 +29,7 @@ const LATEST_APP = [1, 4];
 const shortName = (title: string) => title.replace(/^\s*(پایگاه|سایت)\s+(خبری|تحلیلی|ورزشی|و|\s)+/, "").trim() || title;
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const tr = await getTr();
   maybeAutoSync();
   maybeLiveSync();
   maybeSeasonSync();
@@ -48,47 +51,44 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const appVersion = ua.match(/NassajiSportApp\/(\d+)\.(\d+)/);
   const oldApp = !!appVersion && Number(appVersion[1]) * 1000 + Number(appVersion[2]) < LATEST_APP[0] * 1000 + LATEST_APP[1];
   const apk = fs.existsSync(APK_FILE) ? APK_URL : undefined;
-  const appHref = apk && /Android/i.test(ua) ? apk : "/app/";
+  const appHref = apk && /Android/i.test(ua) ? apk : tr.href("/app/");
 
   return (
-    <>
-      <a href="#main" className="skip-link">
-        رفتن به محتوا
-      </a>
+    <I18nProvider lang={tr.lang} messages={clientMessages(tr.lang)}>
+      <a href="#main" className="skip-link">{tr("رفتن به محتوا")}</a>
       <HeaderAutoHide />
       <header className="site-header">
         <div className="container">
           <div className="header-bar">
-            <Link href="/" className="logo" aria-label={settings.title}>
+            <Link href="/" className="logo" aria-label={tr.x(settings.title)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <span className="logo-mark">
                 <img src={smallLogoUrl(settings)} alt="" className="logo-img" width={60} height={60} />
-                <span className="logo-est">تأسیس {FOUNDED}</span>
+                <span className="logo-est">{tr.rich("تأسیس {0}", tr(FOUNDED))}</span>
               </span>
               <span className="logo-text">
-                <strong>{shortName(settings.title)}</strong>
+                <strong>{shortName(tr.x(settings.title))}</strong>
               </span>
             </Link>
-            <MainNav items={menus.header} />
+            <MainNav items={menus.header.map((m) => ({ ...m, label: tr.x(m.label), ...(m.children ? { children: m.children.map((c) => ({ ...c, label: tr.x(c.label) })) } : {}) }))} />
             <div className="header-actions">
               <LiveButton live={getLeague().fixtures.filter((f) => f.status === "live").length} />
               {ticketsUrl && (
-                <a className="btn-outline btn-sm header-tickets" href={ticketsUrl} target="_blank" rel="noopener">
-                  خرید بلیت
-                </a>
+                <a className="btn-outline btn-sm header-tickets" href={ticketsUrl} target="_blank" rel="noopener">{tr("خرید بلیت")}</a>
               )}
               <SocialIcons links={social} className="header-social" max={4} />
               {!inApp && (
-                <a href={appHref} className="icon-btn header-app" aria-label="دانلود اپلیکیشن" {...(appHref === apk ? { download: "" } : {})}>
+                <a href={appHref} className="icon-btn header-app" aria-label={tr("دانلود اپلیکیشن")} {...(appHref === apk ? { download: "" } : {})}>
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                     <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
                     <path d="M12 7v7m-3-3 3 3 3-3M10.5 18.5h3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  <span className="header-app-label">دانلود اپ</span>
+                  <span className="header-app-label">{tr("دانلود اپ")}</span>
                 </a>
               )}
+              <LangSwitch />
               <UserButton fan={fan ? { name: fan.name, avatar: fan.avatar } : null} />
-              <Link href="/search/" className="icon-btn" aria-label="جست‌وجو">
+              <Link href="/search/" className="icon-btn" aria-label={tr("جست‌وجو")}>
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                   <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
                   <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -108,43 +108,41 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={smallLogoUrl(settings)} alt="" width={64} height={64} loading="lazy" />
               <div>
-                <strong>{settings.title}</strong>
-                <p>{settings.description}</p>
+                <strong>{tr.x(settings.title)}</strong>
+                <p>{tr.x(settings.description)}</p>
               </div>
             </div>
-            <nav className="footer-links" aria-label="بخش‌ها">
+            <nav className="footer-links" aria-label={tr("بخش‌ها")}>
               {menus.footer.map((n, i) =>
                 isExternal(n.href) ? (
                   <a key={i} href={n.href} target="_blank" rel="noopener">
-                    {n.label}
+                    {tr.x(n.label)}
                   </a>
                 ) : (
                   <Link key={i} href={n.href}>
-                    {n.label}
+                    {tr.x(n.label)}
                   </Link>
                 ),
               )}
             </nav>
+            <LangLinks />
             <SocialIcons links={social} className="footer-social" />
-            <Link href="/app/" className="footer-app">📱 نصب اپلیکیشن نساجی اسپرت</Link>
+            <Link href="/app/" className="footer-app">{tr("📱 نصب اپلیکیشن نساجی اسپرت")}</Link>
           </div>
           <div className="footer-copy">
-            <p>© {settings.title}. تمامی حقوق محفوظ است.</p>
-            <p className="footer-credit">
-              تیم طراحی و پشتیبانی{" "}
-              <a href="https://behzadghodsi.ir" target="_blank" rel="noopener" dir="ltr">
+            <p>{tr.rich("© {0}. تمامی حقوق محفوظ است.", tr.x(settings.title))}</p>
+            <p className="footer-credit">{tr.rich("تیم طراحی و پشتیبانی {0}", <a href="https://behzadghodsi.ir" target="_blank" rel="noopener" dir="ltr">
                 BehzadGhodsi.ir
-              </a>
-            </p>
+              </a>)}</p>
           </div>
         </div>
       </footer>
       <TabBar ticketsUrl={ticketsUrl} />
       <ServiceWorker />
       {!fan && <JoinInvite />}
-      {quiz && <QuizPopup {...quiz} />}
+      {quiz && <QuizPopup q={tr.x(quiz.q)} options={quiz.options.map((o) => ({ ...o, text: tr.x(o.text) }))} />}
       {(!inApp || (oldApp && apk)) && <AppInvite apk={apk} update={inApp ? LATEST_APP.join(".") : undefined} />}
       {matchTime && <LiveRefresher every={Math.max(30, liveSet.every)} />}
-    </>
+    </I18nProvider>
   );
 }

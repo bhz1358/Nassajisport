@@ -1,5 +1,6 @@
 "use client";
 
+import { useTr } from "@/lib/i18n/client";
 import { useEffect, useRef, useState } from "react";
 import { AdMedia } from "./ad-media";
 
@@ -9,6 +10,7 @@ const EVERY = 10_000;
 
 /** One ad box; with more than one ad in the slot, the next one every 10 seconds. */
 export function AdRotator({ ads, start, slot, className }: { ads: ShownAd[]; start: number; slot: number; className: string }) {
+  const tr = useTr();
   const [i, setI] = useState(start);
   useEffect(() => {
     if (ads.length < 2) return;
@@ -25,7 +27,7 @@ export function AdRotator({ ads, start, slot, className }: { ads: ShownAd[]; sta
   }, [i]);
   const ad = ads[i] ?? ads[0];
   return (
-    <aside ref={box} className={`pbox pbox-${slot} ${ad.video ? "pbox-video" : ""} ${ad.mobileImage ? "pbox-mobile" : ""} ${className}`} aria-label="تبلیغات">
+    <aside ref={box} className={`pbox pbox-${slot} ${ad.video ? "pbox-video" : ""} ${ad.mobileImage ? "pbox-mobile" : ""} ${className}`} aria-label={tr("تبلیغات")}>
       {/* A phone number is dialled straight away (a redirect to tel: would leave an empty tab). */}
       <a key={ad.id} {...(ad.tel ? { href: ad.tel } : { href: `/go/ad/${ad.id}/`, target: "_blank" })} rel="sponsored noopener">
         {ad.video ? (
@@ -38,7 +40,7 @@ export function AdRotator({ ads, start, slot, className }: { ads: ShownAd[]; sta
           </picture>
         )}
       </a>
-      <span className="pbox-tag">تبلیغات</span>
+      <span className="pbox-tag">{tr("تبلیغات")}</span>
     </aside>
   );
 }

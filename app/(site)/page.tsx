@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { getTr } from "@/lib/i18n/server";
+import Link from "@/lib/i18n/client";
 import { permanentRedirect } from "next/navigation";
 import { AdSlot } from "./ad-slot";
 import { FitToColumn, HeroSlider, MediaRail, type HeroSlide } from "./client";
@@ -23,6 +24,9 @@ import {
 } from "./components";
 import { categoryName, getNews, getPublished, isSampleContent } from "@/lib/content";
 import { FAN_CATEGORY } from "@/lib/fan-reports";
+import { headerUrl } from "@/lib/form";
+import { LANG_INFO } from "@/lib/i18n/config";
+import { NoNews } from "./no-news";
 import { getLeague, getNextClubMatch } from "@/lib/league";
 import { postImage } from "@/lib/images";
 import { getSettings, smallLogoUrl } from "@/lib/settings";
@@ -34,17 +38,21 @@ import { HOME_TEAM } from "@/lib/site";
 
 /** The home page: a title with the words people search for, and the site's canonical address. */
 export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
   const s = getSettings();
-  const title = `${s.title} | اخبار نساجی مازندران، نتایج و جدول لیگ برتر`;
+  const name = tr.x(s.title);
+  const title = tr("{0} | اخبار نساجی مازندران، نتایج و جدول لیگ برتر", name);
   // The site's tagline alone (a few words) is too short for Google's snippet: the default follows it.
   const fallback =
-    "آخرین اخبار باشگاه نساجی مازندران قائمشهر: نتایج زنده، جدول لیگ برتر، ترکیب و بازیکنان، گزارش بازی‌ها، مسابقهٔ پیش‌بینی و نمرهٔ هواداران.";
-  const description = !s.description ? fallback : s.description.length < 80 ? `${s.description}؛ ${fallback}` : s.description;
-  return { title: { absolute: title }, description, alternates: { canonical: "/" }, ...shareMeta({ title, description, url: "/" }) };
+    tr("آخرین اخبار باشگاه نساجی مازندران قائمشهر: نتایج زنده، جدول لیگ برتر، ترکیب و بازیکنان، گزارش بازی‌ها، مسابقهٔ پیش‌بینی و نمرهٔ هواداران.");
+  const about = tr.x(s.description);
+  const description = !about ? fallback : about.length < 80 ? tr("{0}؛ {1}", about, fallback) : about;
+  return { title: { absolute: title }, description, alternates: tr.alt("/"), ...shareMeta({ tr, title, description, url: "/" }) };
 }
 
 /** WebSite (with the site search box in Google), the publisher, and the club. */
 async function HomeJsonLd() {
+  const tr = await getTr();
   const origin = await siteOrigin();
   const s = getSettings();
   const data = {
@@ -54,29 +62,30 @@ async function HomeJsonLd() {
       {
         "@type": "WebSite",
         "@id": `${origin}/#website`,
-        url: `${origin}/`,
-        name: s.title,
-        inLanguage: "fa-IR",
+        url: `${origin}${tr.href("/")}`,
+        name: tr.x(s.title),
+        inLanguage: LANG_INFO[tr.lang].locale,
         publisher: { "@id": `${origin}/#organization` },
-        potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${origin}/search/?q={search_term_string}` }, "query-input": "required name=search_term_string" },
+        potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${origin}${tr.href("/search/")}?q={search_term_string}` }, "query-input": "required name=search_term_string" },
       },
-      { "@type": "SportsTeam", "@id": `${origin}/team/#team`, name: HOME_TEAM, sport: "Soccer", url: `${origin}/team/`, location: { "@type": "Place", name: "قائمشهر، مازندران" } },
+      { "@type": "SportsTeam", "@id": `${origin}/team/#team`, name: tr.x(HOME_TEAM), sport: "Soccer", url: `${origin}/team/`, location: { "@type": "Place", name: tr("قائمشهر، مازندران") } },
     ],
   };
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(data) }} />;
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const tr = await getTr();
   const sp = await searchParams;
   // Old WordPress short links (/?p=123, /?page_id=123) → the post's own address.
   const wpId = Number(sp.p || sp.page_id);
   if (wpId) {
     const post = getPublished().find((x) => x.id === wpId);
-    if (post) permanentRedirect(post.path);
+    if (post) permanentRedirect(tr.href(headerUrl(post.path)));
   }
   const week = Number(sp.week) || undefined;
   const isSample = isSampleContent();
-  const news = getNews();
+  const news = tr.posts(getNews());
   const league = getLeague();
   const logo = smallLogoUrl(getSettings());
 
@@ -106,7 +115,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     path: p.path,
     title: p.title,
     excerpt: p.excerpt,
-    kicker: categoryName(p.categories[0] ?? "") || "خبر ویژه",
+    kicker: tr.x(categoryName(p.categories[0] ?? "")) || tr("خبر ویژه"),
     image: postImage(p),
     isVideo: p.categories.includes(VIDEO_CATEGORY),
   }));
@@ -122,18 +131,24 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   return (
     <>
       <HomeJsonLd />
-      <h1 className="sr-only">{getSettings().title}: اخبار نساجی مازندران، نتایج زنده و جدول لیگ برتر</h1>
+      <h1 className="sr-only">{tr.rich("{0}: اخبار نساجی مازندران، نتایج زنده و جدول لیگ برتر", tr.x(getSettings().title))}</h1>
       <LiveNow fixtures={league.fixtures} />
       <HomeBanner />
-      <HeroSlider slides={slides} logo={logo} />
-      <BreakingBar posts={breaking} />
+      {news.length > 0 ? (
+        <>
+          <HeroSlider slides={slides} logo={logo} />
+          <BreakingBar posts={breaking} />
+        </>
+      ) : (
+        <NoNews />
+      )}
       <AdSlot slot={1} className="pbox-top" />
 
-      {isSample && <SampleNotice>پیش‌نمایش با محتوای نمونه؛ با وارد کردن خروجی وردپرس، خبرهای واقعی جایگزین می‌شوند.</SampleNotice>}
+      {isSample && <SampleNotice>{tr("پیش‌نمایش با محتوای نمونه؛ با وارد کردن خروجی وردپرس، خبرهای واقعی جایگزین می‌شوند.")}</SampleNotice>}
 
       <div className="home-main">
         <section aria-labelledby="daily-title">
-          <SectionHeader title={<span id="daily-title">اخبار روزانه</span>} href="/category/news/" />
+          <SectionHeader title={<span id="daily-title">{tr("اخبار روزانه")}</span>} href="/category/news/" />
           <div className="daily-grid">
             {daily.map((p, i) => (
               <NewsCard key={p.id} post={p} withImage featured={i === 0} />
@@ -158,7 +173,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           <AdSlot slot={2} />
           {league.fixtures.some((f) => f.round) && (
             <div className="panel" id="home-weeks">
-              <SectionHeader title="دیدارهای هفته" href="/league/#schedule" />
+              <SectionHeader title={tr("دیدارهای هفته")} href="/league/#schedule" />
               <WeekSchedule
                 fixtures={league.fixtures}
                 week={week}
@@ -170,7 +185,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             </div>
           )}
           <div className="panel">
-            <SectionHeader title="جدول رده‌بندی لیگ" href="/league/" />
+            <SectionHeader title={tr("جدول رده‌بندی لیگ")} href="/league/" />
             <HomeStandings rows={league.standings} />
           </div>
           <AdSlot slot={4} className="pbox-sticky" />
@@ -181,8 +196,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
       {videos.length > 0 && (
         <section className="block" aria-labelledby="media-title">
-          <SectionHeader title={<span id="media-title">چندرسانه‌ای</span>} href="/category/video/" />
-          <MediaRail label="ویدیوها">
+          <SectionHeader title={<span id="media-title">{tr("چندرسانه‌ای")}</span>} href="/category/video/" />
+          <MediaRail label={tr("ویدیوها")}>
             {videos.map((p) => (
               <VideoCard key={p.id} post={p} />
             ))}
@@ -192,7 +207,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
       {fanPosts.length > 0 && (
         <section className="block" aria-labelledby="fans-title">
-          <SectionHeader title={<span id="fans-title">📸 خبرنگار هوادار</span>} href={`/category/${FAN_CATEGORY.slug}/`} />
+          <SectionHeader title={<span id="fans-title">{tr("📸 خبرنگار هوادار")}</span>} href={`/category/${FAN_CATEGORY.slug}/`} />
           <div className="fan-reporter-posts">
             {fanPosts.map((p) => (
               <NewsCard key={p.id} post={p} withImage />
@@ -203,7 +218,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
       {opinions.length > 0 && (
         <section className="block">
-          <SectionHeader title="تحلیل و یادداشت" href="/category/review/" />
+          <SectionHeader title={tr("تحلیل و یادداشت")} href="/category/review/" />
           <div className="rail rail-3">
             {opinions.map((p) => (
               <OpinionCard key={p.id} post={p} />
@@ -214,7 +229,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
       <div className="split block">
         <section>
-          <SectionHeader title="اخبار بیشتر" href="/category/news/" />
+          <SectionHeader title={tr("اخبار بیشتر")} href="/category/news/" />
           <div className="rows">
             {more.map((p) => (
               <StoryRow key={p.id} post={p} />
@@ -224,7 +239,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <aside className="side-stack">
           {press.length > 0 && (
             <div className="panel">
-              <SectionHeader title="نشست خبری" href="/category/press-conference/" />
+              <SectionHeader title={tr("نشست خبری")} href="/category/press-conference/" />
               <div className="quotes">
                 {press.map((p) => (
                   <QuoteCard key={p.id} post={p} />
@@ -236,10 +251,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={logo} alt="" width={56} height={56} />
             <span>
-              <strong>تیم نساجی مازندران</strong>
-              <small>ترکیب، بازیکنان و کادر فنی</small>
+              <strong>{tr("تیم نساجی مازندران")}</strong>
+              <small>{tr("ترکیب، بازیکنان و کادر فنی")}</small>
             </span>
-            <span aria-hidden="true">←</span>
+            <span aria-hidden="true">{tr.next}</span>
           </Link>
         </aside>
       </div>

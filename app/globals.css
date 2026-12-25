@@ -1833,3 +1833,62 @@ button.quiz-option:not(:disabled):hover { border-color: #c9a04f; background: col
 @keyframes quiz-pop-fade { from { opacity: 0; } }
 @keyframes quiz-pop-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .quiz-pop-wrap, .quiz-pop { animation: none; } }
+
+/* ---------- Languages: switcher, notes, and left-to-right (English) pages ---------- */
+.lang-switch { position: relative; }
+.lang-btn { font: inherit; font-size: 0.8rem; font-weight: 800; background: none; cursor: pointer; }
+.lang-menu {
+  position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 70; min-width: 132px; padding: 6px; display: grid; gap: 2px;
+  border-radius: 14px; border: 1px solid rgb(255 255 255 / 0.12); background: rgb(22 22 26 / 0.97); box-shadow: 0 18px 50px rgb(0 0 0 / 0.5);
+}
+.lang-menu a { padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; color: #ddd5c6; text-align: center; }
+.lang-menu a:hover, .lang-menu a:focus-visible { background: rgb(255 255 255 / 0.08); color: #fff; }
+.lang-menu a[aria-current] { color: var(--acc-500); }
+.lang-links { display: flex; gap: 16px; font-weight: 700; font-size: 0.88rem; }
+.lang-links a[aria-current] { color: var(--acc-500); }
+.lang-note { margin-top: 22px; font-size: 0.92rem; }
+.lang-note.is-post { margin: 0 0 12px; font-size: 0.82rem; color: var(--muted); }
+.lang-note a { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+
+html[dir="ltr"] .skip-link { right: auto; left: -9999px; }
+html[dir="ltr"] .skip-link:focus { left: 16px; }
+html[dir="ltr"] .pill-select select { padding: 4px 28px 4px 14px; }
+html[dir="ltr"] .pill-select::after { left: auto; right: 10px; }
+html[dir="ltr"] .play { padding-right: 0; padding-left: 3px; }
+html[dir="ltr"] .hero-play { border-right: 0; border-left: 8px solid currentColor; }
+html[dir="ltr"] .hero-count { left: auto; right: 16px; }
+html[dir="ltr"] .hero-item { text-align: left; }
+html[dir="ltr"] .hero-bar { transform-origin: left; }
+html[dir="ltr"] .hero-slide { clip-path: inset(0 100% 0 0); }
+html[dir="ltr"] .hero-slide.was-active, html[dir="ltr"] .hero-slide.is-active { clip-path: inset(0); }
+html[dir="ltr"] :is(.wk-home, .fx-home) { text-align: right; }
+html[dir="ltr"] .breaking { background: linear-gradient(to right, var(--brand-800), var(--brand-600) 45%, color-mix(in srgb, var(--acc-700) 85%, var(--brand-600))); }
+html[dir="ltr"] .breaking-track { mask-image: linear-gradient(to right, transparent, #000 4%, #000 90%, transparent); }
+html[dir="ltr"] .breaking-run { animation-name: ticker-ltr; }
+html[dir="ltr"] :is(.breaking-run a + a, .breaking-dup a)::before { margin-left: 0; margin-right: 22px; }
+@keyframes ticker-ltr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+html[dir="ltr"] .rail-prev { right: auto; left: -14px; }
+html[dir="ltr"] .rail-next { left: auto; right: -14px; }
+html[dir="ltr"] .rail-arrow svg { transform: scaleX(-1); }
+html[dir="ltr"] .quote-mark { left: auto; right: 14px; }
+html[dir="ltr"] .quote-card h3 { padding-left: 0; padding-right: 30px; }
+html[dir="ltr"] .team-cta:hover > span:last-child { transform: translateX(4px); }
+html[dir="ltr"] .standings .team-col { text-align: left; }
+html[dir="ltr"] .standings .deducted { margin-right: 0; margin-left: 2px; }
+html[dir="ltr"] .standings tr.is-club td:first-child { border-right: 0; border-left: 1px solid var(--line-gold); }
+html[dir="ltr"] .standings tr.is-club td:last-child { border-left: 0; border-right: 1px solid var(--line-gold); }
+html[dir="ltr"] .share > span { margin-left: 0; margin-right: 4px; }
+html[dir="ltr"] .pitch-team small { margin-right: 0; margin-left: 4px; }
+html[dir="ltr"] .facts dd { text-align: right; }
+html[dir="ltr"] .header-actions { margin-right: 0; margin-left: auto; }
+html[dir="ltr"] :is(.predict-mid, .ratings-scale) { direction: ltr; }
+html[dir="ltr"] .prose:not([dir="rtl"]) blockquote { border-right: 0; border-left: 3px solid var(--acc-600); }
+html[dir="ltr"] .weeks-arrow svg { transform: scaleX(-1); }
+/* Sidebar table: English names need the room the number columns can spare. */
+html[dir="ltr"] .home-side .standings { font-size: 0.8rem; letter-spacing: -0.01em; }
+html[dir="ltr"] .home-side .standings :is(th, td):not(.team-col) { padding-inline: 3px; }
+/* The Persian fonts draw 0-9 as Persian digits (ss01, Shabnam FD): not in English and Arabic. */
+html:not([lang="fa"]) body { font-feature-settings: normal; }
+html:not([lang="fa"]) :is(.prose, .article-lede):not([lang="fa"]) { font-family: Vazirmatn, Tahoma, sans-serif; }
+html[dir="ltr"] .standings td:first-child { border-radius: 10px 0 0 10px; }
+html[dir="ltr"] .standings td:last-child { border-radius: 0 10px 10px 0; }

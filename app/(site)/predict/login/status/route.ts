@@ -1,3 +1,4 @@
+import { getTr } from "@/lib/i18n/server";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { loginStatus, redeemBaleLink, rememberSiteUrl, siteUrl, startLogin, hasBaleToken } from "@/lib/bale-login";
@@ -13,14 +14,15 @@ const starts = new Map<string, { n: number; until: number }>();
 
 /** Starts a sign-in: returns the code and the bot link; the secret id goes in a cookie. */
 export async function POST() {
-  if (!hasBaleToken()) return NextResponse.json({ error: "ورود با بله هنوز راه‌اندازی نشده است." }, { status: 503 });
+  const tr = await getTr();
+  if (!hasBaleToken()) return NextResponse.json({ error: tr("ورود با بله هنوز راه‌اندازی نشده است.") }, { status: 503 });
   const h = await headers();
   const ip = clientIp(h);
   const host = h.get("x-forwarded-host") ?? h.get("host");
   if (host) rememberSiteUrl(`${(h.get("x-forwarded-proto") ?? "http").split(",")[0]}://${host}`);
   const s = starts.get(ip);
   const fresh = !s || Date.now() > s.until;
-  if (!isSharedIp(ip) && !fresh && s.n >= 10) return NextResponse.json({ error: "تعداد درخواست‌ها زیاد بود؛ چند دقیقهٔ دیگر دوباره امتحان کنید." }, { status: 429 });
+  if (!isSharedIp(ip) && !fresh && s.n >= 10) return NextResponse.json({ error: tr("تعداد درخواست‌ها زیاد بود؛ چند دقیقهٔ دیگر دوباره امتحان کنید.") }, { status: 429 });
   starts.set(ip, { n: fresh ? 1 : s.n + 1, until: fresh ? Date.now() + 600_000 : s.until });
   const { id, code, link } = await startLogin();
   (await cookies()).set(COOKIE, id, { httpOnly: true, sameSite: "lax", secure: secureCookies(), path: "/", maxAge: 900 });
@@ -32,6 +34,7 @@ export async function POST() {
  * Otherwise: where the sign-in is; when the bot has the phone, signs the fan in.
  */
 export async function GET(req: Request) {
+  const tr = await getTr();
   const t = new URL(req.url).searchParams.get("t");
   if (t) {
     const base = siteUrl() || new URL(req.url).origin;
@@ -53,5 +56,5 @@ export async function GET(req: Request) {
     jar.delete(COOKIE);
     return NextResponse.json({ status: "done", named: isRegistered(fan) });
   }
-  return NextResponse.json({ status: r.status, error: r.error ? "اتصال سایت به بله فعلاً برقرار نیست؛ کمی بعد دوباره امتحان کنید." : undefined });
+  return NextResponse.json({ status: r.status, error: r.error ? tr("اتصال سایت به بله فعلاً برقرار نیست؛ کمی بعد دوباره امتحان کنید.") : undefined });
 }

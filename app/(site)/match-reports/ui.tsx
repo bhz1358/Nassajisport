@@ -1,6 +1,6 @@
-import Link from "next/link";
+import { useTr } from "@/lib/i18n/server";
+import Link from "@/lib/i18n/client";
 import { Crest } from "../components";
-import { faNum } from "@/lib/format";
 import { kitColor, siteTeam, type SheetPlayer, type TeamSheet } from "@/lib/match-reports";
 import { getSquad } from "@/lib/squad";
 
@@ -11,12 +11,13 @@ const light = (hex: string) => {
 
 /** A shirt in the team's colour with the number on it. */
 export function Jersey({ number, color, size = 34 }: { number?: number; color: string; size?: number }) {
+  const tr = useTr();
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} className="jersey" aria-hidden="true">
       <path d="M22 6l-13 6-7 15 10 5 3-6v32h34V26l3 6 10-5-7-15-13-6c-1.2 4.6-5.2 7.5-10 7.5S23.2 10.6 22 6z" fill={color} stroke="rgb(0 0 0 / 0.35)" strokeWidth="1.5" />
       {number !== undefined && (
         <text x="32" y="44" textAnchor="middle" fontSize={number > 9 ? 17 : 19} fontWeight="900" fill={light(color) ? "#1a1a1a" : "#fff"}>
-          {faNum(number)}
+          {tr.num(number)}
         </text>
       )}
     </svg>
@@ -26,12 +27,13 @@ export function Jersey({ number, color, size = 34 }: { number?: number; color: s
 const norm = (s: string) => s.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s‌]+/g, "");
 
 function PlayerLine({ p, color, link }: { p: SheetPlayer; color: string; link?: string }) {
+  const tr = useTr();
   const name = (
     <span className="sheet-name">
-      {p.name}
-      {p.captain && <span className="sheet-captain" title="کاپیتان">C</span>}
-      {p.played && <span className="sheet-in" title="وارد زمین شد">▲</span>}
-      {p.goals ? <span className="sheet-goals" title={`${faNum(p.goals)} گل`}>{"⚽".repeat(Math.min(p.goals, 5))}</span> : null}
+      {tr.x(p.name)}
+      {p.captain && <span className="sheet-captain" title={tr("کاپیتان")}>C</span>}
+      {p.played && <span className="sheet-in" title={tr("وارد زمین شد")}>▲</span>}
+      {p.goals ? <span className="sheet-goals" title={tr("{0} گل", tr.num(p.goals))}>{"⚽".repeat(Math.min(p.goals, 5))}</span> : null}
     </span>
   );
   return (
@@ -43,7 +45,8 @@ function PlayerLine({ p, color, link }: { p: SheetPlayer; color: string; link?: 
 }
 
 /** One team's sheet: line-up, substitutes and staff, in the team's kit colour. */
-export function TeamSheetCard({ sheet, side }: { sheet: TeamSheet; side: "میزبان" | "میهمان" }) {
+export function TeamSheetCard({ sheet, side }: { sheet: TeamSheet; side: string }) {
+  const tr = useTr();
   const team = siteTeam(sheet.team);
   const color = kitColor(sheet.kit?.shirt);
   // Players of the club link to their profile.
@@ -58,22 +61,22 @@ export function TeamSheetCard({ sheet, side }: { sheet: TeamSheet; side: "میز
         <Crest team={team} size={44} />
         <div>
           <small>{side}</small>
-          <h2>{sheet.team}</h2>
+          <h2>{tr.x(sheet.team)}</h2>
         </div>
         {sheet.kit && (
-          <ul className="sheet-kit" aria-label="رنگ لباس">
+          <ul className="sheet-kit" aria-label={tr("رنگ لباس")}>
             {(["shirt", "shorts", "socks"] as const).map((k) =>
               sheet.kit?.[k] ? (
-                <li key={k} title={`${{ shirt: "پیراهن", shorts: "شورت", socks: "جوراب" }[k]}: ${sheet.kit[k]}`}>
+                <li key={k} title={`${{ shirt: tr("پیراهن"), shorts: tr("شورت"), socks: tr("جوراب") }[k]}: ${tr.x(sheet.kit[k])}`}>
                   <span style={{ background: kitColor(sheet.kit[k]) }} />
-                  {{ shirt: "پیراهن", shorts: "شورت", socks: "جوراب" }[k]}
+                  {{ shirt: tr("پیراهن"), shorts: tr("شورت"), socks: tr("جوراب") }[k]}
                 </li>
               ) : null,
             )}
           </ul>
         )}
       </header>
-      <h3>ترکیب اصلی</h3>
+      <h3>{tr("ترکیب اصلی")}</h3>
       <ol className="sheet-list">
         {sheet.starters.map((p, i) => (
           <PlayerLine key={i} p={p} color={color} link={link(p)} />
@@ -81,7 +84,7 @@ export function TeamSheetCard({ sheet, side }: { sheet: TeamSheet; side: "میز
       </ol>
       {sheet.subs.length > 0 && (
         <>
-          <h3>ذخیره‌ها</h3>
+          <h3>{tr("ذخیره‌ها")}</h3>
           <ol className="sheet-list is-subs">
             {sheet.subs.map((p, i) => (
               <PlayerLine key={i} p={p} color={color} link={link(p)} />
@@ -91,12 +94,12 @@ export function TeamSheetCard({ sheet, side }: { sheet: TeamSheet; side: "میز
       )}
       {sheet.staff.length > 0 && (
         <>
-          <h3>کادر فنی</h3>
+          <h3>{tr("کادر فنی")}</h3>
           <dl className="sheet-staff">
             {sheet.staff.map((s, i) => (
               <div key={i}>
-                <dt>{s.role}</dt>
-                <dd>{s.name}</dd>
+                <dt>{tr.x(s.role)}</dt>
+                <dd>{tr.x(s.name)}</dd>
               </div>
             ))}
           </dl>

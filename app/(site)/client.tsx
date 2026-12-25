@@ -2,8 +2,7 @@
 
 import { createPortal } from "react-dom";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link, { useSitePath, useSiteRouter, useTr } from "@/lib/i18n/client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { splitTitle } from "@/lib/title";
 
@@ -22,19 +21,16 @@ export function ReadingProgress() {
 }
 
 export function ShareBar({ title }: { title: string }) {
+  const tr = useTr();
   const [copied, setCopied] = useState(false);
   const [url, setUrl] = useState("");
   useEffect(() => setUrl(window.location.href), []);
   const text = encodeURIComponent(`${title}\n${url}`);
   return (
     <div className="share">
-      <span>اشتراک‌گذاری</span>
-      <a href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`} target="_blank" rel="noopener">
-        تلگرام
-      </a>
-      <a href={`https://wa.me/?text=${text}`} target="_blank" rel="noopener">
-        واتس‌اپ
-      </a>
+      <span>{tr("اشتراک‌گذاری")}</span>
+      <a href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`} target="_blank" rel="noopener">{tr("تلگرام")}</a>
+      <a href={`https://wa.me/?text=${text}`} target="_blank" rel="noopener">{tr("واتس‌اپ")}</a>
       <button
         type="button"
         onClick={async () => {
@@ -47,7 +43,7 @@ export function ShareBar({ title }: { title: string }) {
           }
         }}
       >
-        {copied ? "کپی شد" : "کپی لینک"}
+        {copied ? tr("کپی شد") : tr("کپی لینک")}
       </button>
     </div>
   );
@@ -77,7 +73,8 @@ function NavLink({ item, className, ...rest }: { item: NavItem; className?: stri
  * glass panel on hover (desktop) or with the arrow beside them (touch, keyboard).
  */
 export function MainNav({ items }: { items: NavItem[] }) {
-  const pathname = usePathname();
+  const tr = useTr();
+  const pathname = useSitePath();
   const nav = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [glide, setGlide] = useState<{ x: number; w: number } | null>(null);
@@ -158,7 +155,8 @@ export function MainNav({ items }: { items: NavItem[] }) {
       const w = el.offsetWidth;
       // RTL: line the panel up with the item's right edge, kept on screen.
       const right = Math.min(window.innerWidth - 8, r.right);
-      setPos({ left: Math.max(8, right - w), top: r.bottom + 6 });
+      const left = tr.dir === "ltr" ? Math.min(r.left, window.innerWidth - 8 - w) : right - w;
+      setPos({ left: Math.max(8, left), top: r.bottom + 6 });
     };
     place();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
@@ -179,7 +177,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown);
     };
-  }, [open]);
+  }, [open, tr]);
 
   const hoverOpen = (i: number) => {
     clearTimeout(closeTimer.current);
@@ -196,7 +194,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
     <nav
       ref={nav}
       className="nav has-glider"
-      aria-label="منوی اصلی"
+      aria-label={tr("منوی اصلی")}
       onMouseLeave={toActive}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) toActive();
@@ -227,7 +225,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
               <button
                 type="button"
                 className="nav-caret"
-                aria-label={`زیرمنوی ${item.label}`}
+                aria-label={tr("زیرمنوی {0}", item.label)}
                 aria-expanded={open === i}
                 aria-controls="nav-sub-panel"
                 onClick={() => setOpen(open === i ? null : i)}
@@ -246,7 +244,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
           id="nav-sub-panel"
           className="nav-sub"
           role="menu"
-          aria-label={`زیرمنوی ${openItem.label}`}
+          aria-label={tr("زیرمنوی {0}", openItem.label)}
           style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}
           onPointerEnter={(e) => isMouse(e) && clearTimeout(closeTimer.current)}
           onPointerLeave={(e) => isMouse(e) && hoverClose()}
@@ -277,9 +275,10 @@ const TABS = [
 
 /** Thumb-reachable navigation on phones. */
 export function TabBar({ ticketsUrl }: { ticketsUrl: string }) {
-  const pathname = usePathname();
+  const tr = useTr();
+  const pathname = useSitePath();
   return (
-    <nav className={`tabbar ${ticketsUrl ? "" : "no-tickets"}`} aria-label="دسترسی سریع" style={{ ["--tabs" as string]: TABS.length + (ticketsUrl ? 1 : 0) }}>
+    <nav className={`tabbar ${ticketsUrl ? "" : "no-tickets"}`} aria-label={tr("دسترسی سریع")} style={{ ["--tabs" as string]: TABS.length + (ticketsUrl ? 1 : 0) }}>
       {TABS.map((t) => {
         const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
         return (
@@ -287,17 +286,14 @@ export function TabBar({ ticketsUrl }: { ticketsUrl: string }) {
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d={t.icon} fill="currentColor" />
             </svg>
-            {t.label}
+            {tr(t.label)}
           </Link>
         );
       })}
       {ticketsUrl && (
-      <a href={ticketsUrl} target="_blank" rel="noopener" className="tab-tickets">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <a href={ticketsUrl} target="_blank" rel="noopener" className="tab-tickets">{tr.rich("{0}بلیت", <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
           <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z" fill="currentColor" />
-        </svg>
-        بلیت
-      </a>
+        </svg>)}</a>
       )}
     </nav>
   );
@@ -336,6 +332,7 @@ function HeroTitle({ title }: { title: string }) {
  * its own unless the reader is pointing at it, focused in it, or it is off screen.
  */
 export function HeroSlider({ slides, logo }: { slides: HeroSlide[]; logo: string }) {
+  const tr = useTr();
   const [index, setIndex] = useState(0);
   const [prev, setPrev] = useState(-1);
   const count = slides.length;
@@ -401,7 +398,7 @@ export function HeroSlider({ slides, logo }: { slides: HeroSlide[]; logo: string
       ref={root}
       className="hero"
       aria-roledescription="carousel"
-      aria-label="خبرهای ویژه"
+      aria-label={tr("خبرهای ویژه")}
       onPointerEnter={(e) => e.pointerType === "mouse" && pause(true)}
       onPointerLeave={() => pause(false)}
       onFocusCapture={() => pause(true)}
@@ -417,7 +414,7 @@ export function HeroSlider({ slides, logo }: { slides: HeroSlide[]; logo: string
             tabIndex={i === index ? 0 : -1}
             role="group"
             aria-roledescription="slide"
-            aria-label={`${i + 1} از ${count}: ${s.title}`}
+            aria-label={tr("{0} از {1}: {2}", i + 1, count, s.title)}
           >
             <span className="hero-media">
               {s.image ? (
@@ -442,12 +439,12 @@ export function HeroSlider({ slides, logo }: { slides: HeroSlide[]; logo: string
         ))}
         {count > 1 && (
           <span className="hero-count" aria-hidden="true">
-            <b>{faDigits(String(index + 1).padStart(2, "0"))}</b> / {faDigits(String(count).padStart(2, "0"))}
+            <b>{tr.digits(String(index + 1).padStart(2, "0"))}</b> / {tr.digits(String(count).padStart(2, "0"))}
           </span>
         )}
       </div>
       {count > 1 && (
-        <ol className="hero-list" ref={list} aria-label="انتخاب خبر">
+        <ol className="hero-list" ref={list} aria-label={tr("انتخاب خبر")}>
           {slides.map((s, i) => (
             <li key={s.id}>
               <button type="button" className={`hero-item ${i === index ? "is-active" : ""}`} aria-current={i === index} onClick={() => go(i)}>
@@ -474,28 +471,27 @@ export function HeroSlider({ slides, logo }: { slides: HeroSlide[]; logo: string
   );
 }
 
-const faDigits = (s: string) => s.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
-
 /** Horizontal rail with arrow buttons (swipe on touch screens). */
 export function MediaRail({ children, label }: { children: React.ReactNode; label: string }) {
+  const tr = useTr();
   const ref = useRef<HTMLDivElement>(null);
   const scroll = (dir: 1 | -1) => {
     const el = ref.current;
     if (!el) return;
     // RTL: moving "forward" means scrolling toward negative scrollLeft.
-    el.scrollBy({ left: -dir * el.clientWidth * 0.8, behavior: "smooth" });
+    el.scrollBy({ left: (tr.dir === "ltr" ? dir : -dir) * el.clientWidth * 0.8, behavior: "smooth" });
   };
   return (
     <div className="media-rail">
       <div className="media-rail-track" ref={ref} role="region" aria-label={label} tabIndex={0}>
         {children}
       </div>
-      <button type="button" className="rail-arrow rail-prev" aria-label="قبلی" onClick={() => scroll(-1)}>
+      <button type="button" className="rail-arrow rail-prev" aria-label={tr("قبلی")} onClick={() => scroll(-1)}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" />
         </svg>
       </button>
-      <button type="button" className="rail-arrow rail-next" aria-label="بعدی" onClick={() => scroll(1)}>
+      <button type="button" className="rail-arrow rail-next" aria-label={tr("بعدی")} onClick={() => scroll(1)}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" />
         </svg>
@@ -562,7 +558,7 @@ export function FitToColumn({
  * (scores, minute, table) without a full page reload. Paused while the tab is hidden.
  */
 export function LiveRefresher({ every = 60 }: { every?: number }) {
-  const router = useRouter();
+  const router = useSiteRouter();
   useEffect(() => {
     const t = setInterval(() => {
       if (document.visibilityState === "visible") router.refresh();
@@ -577,14 +573,13 @@ export function LiveRefresher({ every = 60 }: { every?: number }) {
  * JavaScript the form's «نمایش» button does the same.
  */
 export function WeekSelect({ basePath, anchor = "schedule", value, options }: { basePath: string; anchor?: string; value: number; options: { week: number; label: string }[] }) {
-  const router = useRouter();
+  const tr = useTr();
+  const router = useSiteRouter();
   const [js, setJs] = useState(false);
   useEffect(() => setJs(true), []);
   return (
-    <form action={basePath} method="get" className="week-select">
-      <label className="sr-only" htmlFor={`week-select-${anchor}`}>
-        انتخاب هفته
-      </label>
+    <form action={tr.href(basePath)} method="get" className="week-select">
+      <label className="sr-only" htmlFor={`week-select-${anchor}`}>{tr("انتخاب هفته")}</label>
       <select
         id={`week-select-${anchor}`}
         name="week"
@@ -598,7 +593,7 @@ export function WeekSelect({ basePath, anchor = "schedule", value, options }: { 
           </option>
         ))}
       </select>
-      {!js && <button type="submit">نمایش</button>}
+      {!js && <button type="submit">{tr("نمایش")}</button>}
     </form>
   );
 }
