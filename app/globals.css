@@ -1919,3 +1919,16 @@ html[dir="ltr"] .breaking a { unicode-bidi: isolate; }
   .user-btn:not(.is-in) { padding: 0 8px; gap: 4px; }
 }
 @media (max-width: 345px) { .header-actions .header-app { display: none; } }
+/* Bottom menu in the club's red, so it stands out from the dark page: white words, the current tab on solid gold. */
+@media (max-width: 1024px) {
+  .tabbar { background: linear-gradient(180deg, #a51d34, #7d1527); border-color: #e3bd6a; backdrop-filter: none; box-shadow: 0 -10px 28px rgb(0 0 0 / 0.6); }
+  .tabbar a, .tabbar .tab-tickets { color: #fff; }
+  .tabbar a[aria-current="page"] { color: #ffe09a; }
+  .tabbar a[aria-current="page"] svg { color: #3a0a12; }
+  .tabbar a[aria-current="page"]::before { background: linear-gradient(180deg, #f3d58c, #d9ae55); box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); }
+}
+/* Tablets: the same gold chip as on phones. */
+@media (min-width: 721px) and (max-width: 1024px) {
+  .tabbar a { position: relative; isolation: isolate; }
+  .tabbar a[aria-current="page"]::before { content: ""; position: absolute; left: 50%; transform: translateX(-50%); z-index: -1; }
+}
