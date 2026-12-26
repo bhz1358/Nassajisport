@@ -2,6 +2,7 @@ import { getTr } from "@/lib/i18n/server";
 import Link from "@/lib/i18n/client";
 import { permanentRedirect } from "next/navigation";
 import { AdSlot } from "./ad-slot";
+import { TopSlider } from "./client";
 import { FanClub } from "./fans/club";
 import { FanTile, Lead, LiveStrip, MatchBar, NewsRow, ReadRow, ShortTable, VideoTile } from "./home";
 import { SampleNotice, SectionHeader } from "./components";
@@ -56,6 +57,9 @@ async function HomeJsonLd() {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(data) }} />;
 }
 
+/** Stories in the slider at the top. */
+const SLIDES = 6;
+
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const tr = await getTr();
   const sp = await searchParams;
@@ -78,11 +82,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   };
   const inCat = (...slugs: string[]) => news.filter((p) => p.categories.some((c) => slugs.includes(c)));
 
-  // The top: the channel's newest posts (three at most, for two days), pinned stories, then the newest.
+  // The top: the channel's newest posts (for two days), pinned stories, then the newest.
   const recent = Date.now() - 2 * 86_400_000;
-  const fromChannel = news.filter((p) => p.createdBy === "telegram" && Date.parse(p.date) > recent).slice(0, 3);
+  const fromChannel = news.filter((p) => p.createdBy === "telegram" && Date.parse(p.date) > recent).slice(0, SLIDES);
   const top = [...new Set([...fromChannel, ...news.filter((p) => p.sticky), ...news])];
-  const [lead] = take(top, 1);
+  const slides = take(top, SLIDES);
   const beside = take(top, 3);
   // Fan reports, analysis and press conferences have a place of their own below.
   const reads = take(inCat(...OPINION_CATEGORIES, PRESS_CATEGORY), 3);
@@ -98,9 +102,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       <h1 className="sr-only">{tr.rich("{0}: اخبار نساجی مازندران، نتایج زنده و جدول لیگ برتر", tr.x(getSettings().title))}</h1>
       <MatchBar />
       <LiveStrip />
-      {lead && (
+      {slides.length > 0 && (
         <div className={`top-news${beside.length ? "" : " is-alone"}`}>
-          <Lead post={lead} />
+          <TopSlider>{slides.map((p, i) => <Lead key={p.id} post={p} first={i === 0} />)}</TopSlider>
           {beside.length > 0 && <ul className="nrows">{beside.map((p) => <NewsRow key={p.id} post={p} />)}</ul>}
         </div>
       )}

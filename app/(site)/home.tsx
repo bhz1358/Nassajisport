@@ -136,11 +136,11 @@ function Kicker({ post, reading = false }: { post: Post; reading?: boolean }) {
 
 const titleDir = (t: string) => (/[\u0600-\u06ff]/.test(t) ? "rtl" : "ltr");
 
-/** The day's first story, large. */
-export function Lead({ post }: { post: Post }) {
+/** A top story, large (a slide). */
+export function Lead({ post, first = false }: { post: Post; first?: boolean }) {
   return (
     <Link href={post.path} className="lead-story">
-      <Thumb post={post} eager sizes="(max-width: 960px) 100vw, 800px" />
+      <Thumb post={post} eager={first} sizes="(max-width: 960px) 100vw, 800px" />
       <span className="lead-cap">
         <Kicker post={post} />
         <h2 dir={titleDir(post.title)}>{post.title}</h2>

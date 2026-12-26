@@ -651,6 +651,10 @@ const UI: Record<string, [string, string]> = {
   // (words an admin may use in the menus)
   "نتایج": ["Scores", "النتائج"],
   "ویدیوها": ["Videos", "الفيديوهات"],
+  "خبرهای مهم": ["Top stories", "أهم الأخبار"],
+  "خبر قبلی": ["Previous story", "الخبر السابق"],
+  "خبر بعدی": ["Next story", "الخبر التالي"],
+  "خبر {0} از {1}": ["Story {0} of {1}", "الخبر {0} من {1}"],
   "آخرین خبرها": ["Latest news", "آخر الأخبار"],
   "جدول لیگ برتر": ["League table", "جدول الدوري"],
   "تحلیل و نشست خبری": ["Analysis and press", "تحليلات ومؤتمرات"],

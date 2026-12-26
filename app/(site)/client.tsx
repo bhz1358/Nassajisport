@@ -296,6 +296,74 @@ export function TabBar() {
 }
 
 /**
+ * The top stories, one at a time: swiped by hand, by the arrows or the dots, and moving on by
+ * itself every 6 seconds until the visitor takes over.
+ */
+export function TopSlider({ children }: { children: React.ReactNode[] }) {
+  const tr = useTr();
+  const track = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const [hold, setHold] = useState(false);
+  const [taken, setTaken] = useState(false);
+  const count = children.length;
+
+  const go = useCallback((i: number) => {
+    const el = track.current;
+    const slide = el?.children[i] as HTMLElement | undefined;
+    // offsetLeft is negative for the next slides of a right-to-left page, as scrollLeft is.
+    if (slide) el!.scrollTo({ left: slide.offsetLeft, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, []);
+
+  useEffect(() => {
+    if (hold || taken || count < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => !document.hidden && go((at + 1) % count), 6000);
+    return () => clearInterval(t);
+  }, [at, hold, taken, count, go]);
+
+  const pick = (i: number) => {
+    setTaken(true);
+    go((i + count) % count);
+  };
+  return (
+    <section
+      className="tslider"
+      aria-roledescription="carousel"
+      aria-label={tr("خبرهای مهم")}
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHold(true)}
+      onPointerLeave={() => setHold(false)}
+      onFocus={() => setHold(true)}
+      onBlur={() => setHold(false)}
+    >
+      <div
+        ref={track}
+        className="tslider-track"
+        onTouchStart={() => setTaken(true)}
+        onScroll={(e) => setAt(Math.round(Math.abs(e.currentTarget.scrollLeft) / e.currentTarget.clientWidth))}
+      >
+        {children.map((c, i) => (
+          <div key={i} inert={i !== at}>{c}</div>
+        ))}
+      </div>
+      {count > 1 && (
+        <>
+          <button type="button" className="tslider-arrow is-prev" aria-label={tr("خبر قبلی")} onClick={() => pick(at - 1)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <button type="button" className="tslider-arrow is-next" aria-label={tr("خبر بعدی")} onClick={() => pick(at + 1)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <div className="tslider-dots">
+            {children.map((_, i) => (
+              <button key={i} type="button" aria-label={tr("خبر {0} از {1}", tr.num(i + 1), tr.num(count))} aria-current={i === at ? "true" : undefined} onClick={() => pick(i)} />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
  * While a match of the league is being played, reloads the page's data every minute
  * (scores, minute, table) without a full page reload. Paused while the tab is hidden.
  */
