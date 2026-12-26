@@ -144,6 +144,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
       {isSample && <SampleNotice>{tr("پیش‌نمایش با محتوای نمونه؛ با وارد کردن خروجی وردپرس، خبرهای واقعی جایگزین می‌شوند.")}</SampleNotice>}
 
+      <HomeWall />
+
       <div className="home-main">
         <section aria-labelledby="daily-title">
           <SectionHeader title={<span id="daily-title">{tr("اخبار روزانه")}</span>} href="/category/news/" />
@@ -189,8 +191,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           <AdSlot slot={4} className="pbox-sticky" />
         </aside>
       </div>
-
-      <HomeWall />
 
       <AdSlot slot={3} className="pbox-wide" />
 
