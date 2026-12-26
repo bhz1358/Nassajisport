@@ -20,7 +20,7 @@ export function file(fd: FormData, key: string): File | null {
 /** Builds "/admin/x/?error=..." so a failed action can show its message. */
 export function withError(path: string, message: string) {
   const [page, hash] = path.split("#");
-  return `${page}?error=${encodeURIComponent(message)}${hash ? `#${hash}` : ""}`;
+  return `${page}${page.includes("?") ? "&" : "?"}error=${encodeURIComponent(message)}${hash ? `#${hash}` : ""}`;
 }
 
 /**

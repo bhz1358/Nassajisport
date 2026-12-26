@@ -5,7 +5,7 @@ import { Flash, PageHead } from "../../ui";
 import { CheckAll, SubmitButton } from "../../ui-client";
 import { requireAccess } from "@/lib/auth";
 import { deleteMessages, getWallMessages, likeCounts, saveWallMessages } from "@/lib/fan-wall";
-import { warningsOf, type WallMessage } from "@/lib/fan-wall-rules";
+import { MAX_MESSAGE, messageLength, tidyMessage, warningsOf, type WallMessage } from "@/lib/fan-wall-rules";
 import { str, withError } from "@/lib/form";
 import { faDate, faNum, faTime } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
@@ -31,6 +31,12 @@ async function review(fd: FormData) {
   if (act === "publish") set(() => ({ status: "published", ...seen }));
   if (act === "reject") set(() => ({ status: "rejected", star: undefined, ...seen }));
   if (act === "star") set((m) => ({ star: m.star ? undefined : true }));
+  if (act === "edit" && one) {
+    const text = tidyMessage(str(fd, `text-${one}`));
+    const n = messageLength(text);
+    if (n < 3 || n > MAX_MESSAGE) redirect(withError(`${BACK}?tab=${tab}`, `متن پیام باید بین ۳ تا ${faNum(MAX_MESSAGE)} حرف باشد (الان ${faNum(n)} حرف است).`));
+    set(() => ({ text }));
+  }
   if (act === "delete") deleteMessages(ids);
   redirect(`${BACK}?tab=${tab}&ok=saved`);
 }
@@ -77,7 +83,7 @@ export default async function MessagesAdmin({ searchParams }: { searchParams: Pr
           <div className="a-table-wrap">
             <table className="a-table">
               <thead>
-                <tr><th aria-label="انتخاب" /><th>پیام</th><th>گیرنده</th><th>فرستنده</th><th>تاریخ</th><th>❤️</th><th aria-label="برگزیده" /></tr>
+                <tr><th aria-label="انتخاب" /><th>پیام</th><th>گیرنده</th><th>فرستنده</th><th>تاریخ</th><th>❤️</th><th aria-label="کارها" /></tr>
               </thead>
               <tbody>
                 {list.map((m) => (
@@ -85,6 +91,11 @@ export default async function MessagesAdmin({ searchParams }: { searchParams: Pr
                     <td><input type="checkbox" name="ids" value={m.id} aria-label={`انتخاب پیام ${m.name}`} /></td>
                     <td style={{ minWidth: 240 }}>
                       {m.text} {warningsOf(m.text).map((w) => <span key={w} className="a-tag is-warn">{w}</span>)}
+                      <details>
+                        <summary className="a-hint">ویرایش</summary>
+                        <textarea name={`text-${m.id}`} defaultValue={m.text} rows={3} aria-label={`متن پیام ${m.name}`} style={{ width: "100%" }} />
+                        <SubmitButton name="act" value={`edit:${m.id}`} className="a-btn a-btn-small a-btn-primary">ذخیرهٔ متن</SubmitButton>
+                      </details>
                     </td>
                     <td>{m.to === "team" ? "تیم" : m.to === "coach" ? "سرمربی" : m.toName ?? m.to}</td>
                     <td className="a-nowrap">{m.name}{m.city ? `، ${m.city}` : ""}</td>
@@ -93,7 +104,8 @@ export default async function MessagesAdmin({ searchParams }: { searchParams: Pr
                     <td className="a-nowrap">
                       {tab === "published" && (
                         <SubmitButton name="act" value={`star:${m.id}`} className={`a-btn a-btn-small${m.star ? " a-btn-primary" : ""}`}>{m.star ? "★ برگزیده" : "☆ برگزیدن"}</SubmitButton>
-                      )}
+                      )}{" "}
+                      <SubmitButton name="act" value={`delete:${m.id}`} className="a-btn a-btn-small a-btn-danger" confirm="این پیام برای همیشه حذف شود؟">حذف</SubmitButton>
                     </td>
                   </tr>
                 ))}
