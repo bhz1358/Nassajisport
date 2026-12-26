@@ -1,3 +1,9 @@
+@import "./editor-fonts.css";
+
+/* The site's font: Vazirmatn (SIL OFL, by Saber Rastikerdar), one variable file for every weight,
+   cut in two: Persian and Arabic with the signs and digits, and Latin letters. */
+@font-face { font-family: Vazirmatn; src: url("/fonts/vazirmatn/Vazirmatn-fa.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Vazirmatn; src: url("/fonts/vazirmatn/Vazirmatn-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0041-005A, U+0061-007A, U+00C0-024F, U+1E00-1EFF; }
 /* News text: Shabnam (SIL OFL, by Saber Rastikerdar), Persian digits. */
 @font-face { font-family: Shabnam; src: url("/fonts/shabnam/Shabnam-FD.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: Shabnam; src: url("/fonts/shabnam/Shabnam-Medium-FD.woff2") format("woff2"); font-weight: 500; font-display: swap; }
@@ -18,6 +24,9 @@
   --win: #16a34a;
   --draw: #8a8579;
   --loss: #dc2626;
+  /* Small red text (points taken away, relegation), readable on each mode's rows. */
+  --loss-text: #b3151b;
+  --club-pts: var(--heading);
 
   /* Light mode (used when a light theme mode is chosen). */
   --bg: #f6f3ee;
@@ -27,7 +36,7 @@
   --glass: linear-gradient(160deg, #fff, #fbf8f3);
   --text: #1b1813;
   --text-2: #4a453c;
-  --muted: #7b7468;
+  --muted: #6f685d;
   --border: #e6dfd2;
   --line-gold: color-mix(in srgb, var(--acc-600) 45%, transparent);
   --accent: var(--acc-700);
@@ -64,7 +73,7 @@
     --line-gold: color-mix(in srgb, var(--acc-600) 32%, transparent);
     --accent: var(--acc-600);
     --brand: var(--acc-500);
-    --heading: #f6f2ea;
+    --heading: #f6f2ea; --loss-text: #ff8f8f; --club-pts: var(--acc-500);
     --acc-soft: color-mix(in srgb, var(--acc-600) 14%, #141417);
     --club-row: color-mix(in srgb, var(--brand-600) 42%, #141417);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 40px rgb(0 0 0 / 0.35);
@@ -84,7 +93,7 @@
   --line-gold: color-mix(in srgb, var(--acc-600) 32%, transparent);
   --accent: var(--acc-600);
   --brand: var(--acc-500);
-  --heading: #f6f2ea;
+  --heading: #f6f2ea; --loss-text: #ff8f8f; --club-pts: var(--acc-500);
   --acc-soft: color-mix(in srgb, var(--acc-600) 14%, #141417);
   --club-row: color-mix(in srgb, var(--brand-600) 42%, #141417);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 40px rgb(0 0 0 / 0.35);
@@ -165,9 +174,10 @@ button { font: inherit; }
 }
 .live-dot {
   width: 8px; height: 8px; border-radius: 50%; background: #ef4444; flex: none;
-  display: inline-block; animation: pulse 1.4s infinite;
+  display: inline-block; position: relative;
 }
-@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(239 68 68 / 0.6); } 50% { box-shadow: 0 0 0 6px rgb(239 68 68 / 0); } }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgb(239 68 68 / 0.6); animation: pulse 1.4s infinite; }
+@keyframes pulse { 0% { transform: scale(1); opacity: 1; } 60%, 100% { transform: scale(2.5); opacity: 0; } }
 .sample-notice {
   background: var(--acc-soft); border: 1px dashed var(--line-gold); color: var(--accent);
   padding: 9px 16px; border-radius: var(--radius-sm); margin: 22px 0 0; font-size: 0.85rem;
@@ -369,7 +379,7 @@ a:hover .play { transform: scale(1.08); }
 .hero-title { margin: 0; font-size: clamp(1.3rem, 2.3vw, 1.95rem); font-weight: 900; line-height: 1.5; text-wrap: balance; max-width: 32ch; }
 .hero-word { display: inline-block; white-space: pre; }
 .hero-slide.is-active .hero-word { animation: wordUp 0.7s var(--ease) both; }
-@keyframes wordUp { from { opacity: 0; transform: translateY(0.55em); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes wordUp { from { opacity: 0; transform: translateY(0.55em); } to { opacity: 1; transform: none; } }
 .hero-excerpt {
   color: #cdc6b8; font-size: 0.92rem; line-height: 1.85; max-width: 62ch;
   display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
@@ -510,7 +520,7 @@ a:hover .play { transform: scale(1.08); }
 .wk-mid { display: grid; justify-items: center; gap: 2px; }
 .wk-score { display: inline-flex; gap: 6px; align-items: center; font-weight: 900; font-size: 1rem; color: var(--heading); font-variant-numeric: tabular-nums; }
 .wk-score i { font-style: normal; color: var(--muted); font-weight: 400; }
-.wk-time { font-weight: 900; font-size: 0.95rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wk-time { font-weight: 900; font-size: 0.95rem; color: var(--heading); font-variant-numeric: tabular-nums; }
 .wk-status { font-size: 0.68rem; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .wk-match.is-live .wk-status { color: #ef4444; font-weight: 800; }
 /* Narrow version for the home page sidebar. */
@@ -733,12 +743,11 @@ a:hover .play { transform: scale(1.08); }
 .standings td.team-col { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .standings .pos { color: var(--muted); font-weight: 700; }
 .standings .pts { font-weight: 900; color: var(--heading); white-space: nowrap; }
-.standings .deducted { color: var(--loss); font-size: 0.65rem; font-weight: 800; margin-right: 2px; }
-.standings tr.is-club td { background: var(--club-row); color: #fff; font-weight: 800; border-block: 1px solid var(--line-gold); }
+.standings .deducted { color: var(--loss-text); font-size: 0.65rem; font-weight: 800; margin-right: 2px; }
+.standings tr.is-club td { background: var(--club-row); color: var(--heading); font-weight: 800; border-block: 1px solid var(--line-gold); }
 .standings tr.is-club td:first-child { border-right: 1px solid var(--line-gold); }
 .standings tr.is-club td:last-child { border-left: 1px solid var(--line-gold); }
-.standings tr.is-club .pos, .standings tr.is-club .pts { color: var(--acc-500); }
-:root[data-mode="light"] .standings tr.is-club td { color: var(--heading); }
+.standings tr.is-club .pos, .standings tr.is-club .pts { color: var(--club-pts); }
 .table-scroll { overflow-x: auto; }
 /* Home sidebar: the full table in a narrow column. */
 .standings.is-home-table { font-size: 0.82rem; border-spacing: 0 3px; }
@@ -1667,8 +1676,9 @@ button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(-
 /* Relegation zone: the last four teams */
 .standings .releg-arrow { color: #ff2d2d; font-weight: 900; font-size: 0.95em; margin-inline-end: 4px; text-shadow: 0 0 8px rgb(255 45 45 / 0.55); }
 .standings tr.is-relegation td { background: color-mix(in srgb, #ff2d2d 13%, var(--surface-2)); }
-.standings tr.is-relegation .pos { color: #ff5a5a; font-weight: 900; white-space: nowrap; }
-.standings tr.is-relegation .pts { color: #ff7a7a; }
+.standings tr.is-relegation .pos { color: var(--loss-text); font-weight: 900; white-space: nowrap; }
+.standings tr.is-relegation .pts { color: var(--loss-text); }
+.standings tr.is-relegation.is-club :is(.pos, .pts, .deducted) { color: var(--heading); }
 .standings tr.is-relegation-first td { border-top: 2px solid #ff2d2d; }
 .standings tr.is-relegation.is-club td { background: color-mix(in srgb, #ff2d2d 22%, var(--club-row)); }
 .releg-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.85rem; }

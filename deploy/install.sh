@@ -300,6 +300,10 @@ elif [[ -n "$DOMAIN" && -n "$EMAIL" ]]; then
   fi
 fi
 
+# HTTP/2: one connection carries all the files of a page, much faster on phones. HTTPS only, so
+# after the certificate part.
+bash "$(dirname "${BASH_SOURCE[0]}")/http2.sh" || warn "HTTP/2 was not switched on; the site keeps running as before."
+
 # ---------------------------------------------------------------- backups
 # Daily: the site's data files (posts, tables, settings, users: a few MB), 14 days kept.
 # Photos change rarely and take gigabytes, so they are kept as one mirror copy that is

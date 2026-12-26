@@ -1,3 +1,4 @@
+import { photoSet } from "@/lib/photo-sizes";
 import { useTr } from "@/lib/i18n/server";
 import Link from "@/lib/i18n/client";
 import { lineupRows, positionLabel } from "@/lib/squad";
@@ -35,7 +36,7 @@ export function PlayerPhoto({ player, className = "" }: { player: Player; classN
     <div className={`player-photo ${className}`}>
       {player.photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={player.photo} alt={tr.x(player.name)} loading="lazy" />
+        <img {...photoSet(player.photo, "(max-width: 720px) 46vw, 260px")} alt={tr.x(player.name)} loading="lazy" />
       ) : (
         <Shirt number={player.number} size={88} />
       )}

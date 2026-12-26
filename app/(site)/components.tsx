@@ -4,6 +4,7 @@ import { categoryName } from "@/lib/content";
 import { readingMinutes } from "@/lib/format";
 import { postImage } from "@/lib/images";
 import { getLeague, teamLogo } from "@/lib/league";
+import { photoSet } from "@/lib/photo-sizes";
 import { getSettings, smallLogoUrl } from "@/lib/settings";
 import { HOME_TEAM, VIDEO_CATEGORY } from "@/lib/site";
 import { splitTitle } from "@/lib/title";
@@ -21,13 +22,16 @@ export function HighlightTitle({ title }: { title: string }) {
   );
 }
 
-export function Thumb({ post, className = "", eager = false }: { post: Post; className?: string; eager?: boolean }) {
+/** How wide a card's photo is shown: the whole column on phones, about a third of the page on wide screens. */
+const CARD = "(max-width: 720px) 92vw, 440px";
+
+export function Thumb({ post, className = "", eager = false, sizes = CARD }: { post: Post; className?: string; eager?: boolean; sizes?: string }) {
   const src = postImage(post);
   return (
     <div className={`thumb ${className}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+        <img {...photoSet(src, sizes)} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" />
       ) : (
         <div className="thumb-empty" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -100,7 +104,7 @@ export function LeadStory({ post }: { post: Post }) {
   const tr = useTr();
   return (
     <Link href={post.path} className="lead">
-      <Thumb post={post} className="lead-media" eager />
+      <Thumb post={post} className="lead-media" eager sizes="(max-width: 960px) 100vw, 820px" />
       <div className="lead-body">
         <span className="tag">{tr.x(categoryName(post.categories[0] ?? "")) || tr("خبر")}</span>
         <h2>
@@ -131,7 +135,7 @@ export function StoryRow({ post }: { post: Post }) {
   const tr = useTr();
   return (
     <Link href={post.path} className="story-row">
-      <Thumb post={post} className="story-row-media" />
+      <Thumb post={post} className="story-row-media" sizes="150px" />
       <div>
         <span className="kicker">{tr.x(categoryName(post.categories[0] ?? ""))}</span>
         <h3>{post.title}</h3>
@@ -201,21 +205,22 @@ export function LatestTimeline({ posts }: { posts: Post[] }) {
 export function BreakingBar({ posts }: { posts: Post[] }) {
   const tr = useTr();
   if (posts.length === 0) return null;
-  const items = posts.map((p) => (
-    <Link key={p.id} href={p.path}>
-      {p.title}
-    </Link>
-  ));
+  const items = (copy: boolean) =>
+    posts.map((p) => (
+      <Link key={p.id} href={p.path} tabIndex={copy ? -1 : undefined}>
+        {p.title}
+      </Link>
+    ));
   return (
     <div className="breaking" role="region" aria-label={tr("اخبار فوری")}>
       <div className="breaking-inner">
         <strong className="breaking-label">{tr.rich("{0} اخبار فوری", <span className="live-dot" />)}</strong>
         <div className="breaking-track">
           <div className="breaking-run">
-            {items}
+            {items(false)}
             {/* Second copy makes the loop seamless; hidden from screen readers. */}
             <span aria-hidden="true" className="breaking-dup">
-              {items}
+              {items(true)}
             </span>
           </div>
         </div>

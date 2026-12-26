@@ -3,6 +3,7 @@ import path from "node:path";
 import { getPanelUser } from "@/lib/auth";
 import { PENDING_DIR } from "@/lib/fan-reports";
 import { MEDIA_TYPES, resolveUpload } from "@/lib/media";
+import { resizedPhoto } from "@/lib/photo-resize";
 import { can } from "@/lib/roles";
 
 /** Reads bytes start..end (inclusive) of a file. */
@@ -44,6 +45,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ path: st
     "Cache-Control": pending ? "private, no-store" : "public, max-age=31536000, immutable",
     "X-Content-Type-Options": "nosniff",
   };
+
+  // A smaller copy for a phone or a small card (lib/photo-sizes.ts).
+  const w = Number(new URL(req.url).searchParams.get("w"));
+  const small = w && !pending ? await resizedPhoto(full, stat, w) : undefined;
+  if (small) return new Response(new Uint8Array(small), { headers: { ...headers, "Accept-Ranges": "none", "Content-Type": "image/webp", "Content-Length": String(small.length) } });
 
   const range = req.headers.get("range");
   const m = range && /^bytes=(\d*)-(\d*)$/.exec(range.trim());

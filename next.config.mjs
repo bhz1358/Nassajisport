@@ -74,10 +74,11 @@ const nextConfig = {
     ];
     return [
       { source: "/:path*", headers: common },
-      // Site images in public/ keep their names: phones keep them a day and refresh them quietly.
-      ...["/logo:rest(.*)\\.webp", "/banners/:file*", "/icons/:file*", "/teams/:file*", "/fonts/:file*"].map((source) => ({
+      // Site images in public/ keep their names: kept for some days, then refreshed quietly.
+      // A changed logo, banner or font needs a new name.
+      ...[["/logo:rest(.*)\\.webp", 30], ["/banners/:file*", 30], ["/fonts/:file*", 365], ["/icons/:file*", 1], ["/teams/:file*", 1]].map(([source, days]) => ({
         source,
-        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+        headers: [{ key: "Cache-Control", value: `public, max-age=${days * 86400}, stale-while-revalidate=604800` }],
       })),
       // The panel and sign-in pages are never stored by browsers or proxies, nor indexed.
       ...["/admin/:path*", "/panel/:path*"].map((source) => ({

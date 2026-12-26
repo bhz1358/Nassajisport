@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSet } from "@/lib/photo-sizes";
 import { createPortal } from "react-dom";
 
 import Link, { useSitePath, useSiteRouter, useTr } from "@/lib/i18n/client";
@@ -405,14 +406,12 @@ export function HeroSlider({ slides, logo }: { slides: HeroSlide[]; logo: string
             className={`hero-slide ${i === index ? "is-active" : ""} ${i === prev ? "was-active" : ""}`}
             aria-hidden={i !== index}
             tabIndex={i === index ? 0 : -1}
-            role="group"
-            aria-roledescription="slide"
             aria-label={tr("{0} از {1}: {2}", i + 1, count, s.title)}
           >
             <span className="hero-media">
               {s.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={s.image} alt="" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} />
+                <img {...photoSet(s.image, "(max-width: 960px) 100vw, 850px")} alt="" width={1600} height={900} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} />
               ) : (
                 <span className="hero-empty">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -443,7 +442,7 @@ export function HeroSlider({ slides, logo }: { slides: HeroSlide[]; logo: string
               <button type="button" className={`hero-item ${i === index ? "is-active" : ""}`} aria-current={i === index} onClick={() => go(i)}>
                 {s.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img className="hero-thumb" src={s.image} alt="" loading="lazy" />
+                  <img className="hero-thumb" {...photoSet(s.image, "120px")} alt="" width={160} height={90} loading="lazy" />
                 ) : (
                   <span className="hero-thumb is-empty">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

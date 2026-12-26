@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import "vazirmatn/Vazirmatn-font-face.css";
 import "./globals.css";
-import "./editor-fonts.css";
 import { LANG_INFO } from "@/lib/i18n/config";
 import { getTr } from "@/lib/i18n/server";
 import { bannerUrl, getSettings, logoUrl } from "@/lib/settings";
@@ -61,6 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={tr.lang} dir={tr.dir} data-mode={theme.mode === "auto" ? undefined : theme.mode}>
       <head>
+        <link rel="preload" href="/fonts/vazirmatn/Vazirmatn-fa.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         {/* html:root outranks the defaults in globals.css whatever order the styles load in. */}
         <style dangerouslySetInnerHTML={{ __html: themeCss(brand, accent).replace(":root", "html:root") }} />
         {/* The news feed, for readers and Google News (kept out of metadata: a page's own alternates would replace it). */}

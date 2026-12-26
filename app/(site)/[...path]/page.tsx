@@ -138,7 +138,7 @@ export default async function PostPage({ params, searchParams }: Props) {
               </div>
             </div>
           </header>
-          {post.featuredImage && <Thumb post={post} className="article-image" />}
+          {post.featuredImage && <Thumb post={post} className="article-image" eager sizes="(max-width: 960px) 100vw, 820px" />}
           {/* Ad 3 sits after the second paragraph; short posts get it at the end. */}
           <div className="prose" {...textLang} dangerouslySetInnerHTML={{ __html: bodyStart }} />
           <AdSlot slot={3} className="pbox-inline" />

@@ -1,3 +1,4 @@
+import { photoSet } from "@/lib/photo-sizes";
 import { useTr, getTr } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { shareMeta } from "@/lib/seo-site";
@@ -94,7 +95,7 @@ export default function TeamPage() {
             <li key={s.name} className="panel">
               {s.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={s.photo} alt={tr.x(s.name)} width={64} height={64} className="avatar staff-photo" loading="lazy" />
+                <img {...photoSet(s.photo, "64px")} alt={tr.x(s.name)} width={64} height={64} className="avatar staff-photo" loading="lazy" />
               ) : (
                 <span className="avatar" aria-hidden="true">
                   {tr.x(s.name).charAt(0)}

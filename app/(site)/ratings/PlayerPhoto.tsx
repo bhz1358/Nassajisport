@@ -1,10 +1,12 @@
 import { useTr } from "@/lib/i18n/server";
+import { photoSet } from "@/lib/photo-sizes";
+
 /** A player's (or the coach's) photo, or a shirt with the number when there is none yet. */
 export function PlayerPhoto({ src, name, number, size = 56, className = "" }: { src?: string; name: string; number?: number; size?: number; className?: string }) {
   const tr = useTr();
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={name} width={size} height={size} className={`player-photo ${className}`} style={{ width: size, height: size }} loading="lazy" />;
+    return <img {...photoSet(src, `${size}px`)} alt={name} width={size} height={size} className={`player-photo ${className}`} style={{ width: size, height: size }} loading="lazy" />;
   }
   return (
     <span className={`player-photo is-empty ${className}`} style={{ width: size, height: size }} aria-hidden="true">

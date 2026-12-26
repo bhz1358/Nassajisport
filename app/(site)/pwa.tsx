@@ -271,7 +271,7 @@ export function JoinInvite() {
     setShow(false);
   };
   return (
-    <aside className="app-invite join-invite" role="dialog" aria-labelledby="join-invite-title">
+    <div className="app-invite join-invite" role="dialog" aria-labelledby="join-invite-title">
       <button type="button" className="app-invite-x" aria-label={tr("بستن")} onClick={close}>
         ×
       </button>
@@ -286,6 +286,6 @@ export function JoinInvite() {
           <button type="button" className="btn btn-ghost btn-sm" onClick={close}>{tr("بعداً")}</button>
         </div>
       </div>
-    </aside>
+    </div>
   );
 }

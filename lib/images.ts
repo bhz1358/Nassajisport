@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { resolveUpload } from "./media";
+import { bodyPhoto } from "./photo-sizes.ts";
 import { getSettings } from "./settings";
 import type { Post } from "./types";
 
@@ -32,11 +33,11 @@ function uploadExists(url: string): boolean {
 /** Points body images whose /uploads/ file is not on this server yet at the old site. */
 export function withImageFallbacks(html: string): string {
   const { sourceUrl } = getSettings();
-  if (!sourceUrl) return html;
-  const base = `${sourceUrl.replace(/\/$/, "")}/wp-content`;
-  return html.replace(/(<img\b[^>]*?\bsrc=["'])(\/uploads\/[^"']+)/gi, (all, pre: string, src: string) =>
-    uploadExists(src) ? all : `${pre}${base}${src}`,
-  ).replace(/\s(srcset|sizes)=["'][^"']*["']/gi, "");
+  const clean = html.replace(/\s(srcset|sizes)=["'][^"']*["']/gi, "");
+  const old = sourceUrl ? `${sourceUrl.replace(/\/$/, "")}/wp-content` : "";
+  return clean.replace(/(<img\b[^>]*?\bsrc=["'])(\/uploads\/[^"']+)/gi, (all, pre: string, src: string) =>
+    uploadExists(src) ? `${pre}${bodyPhoto(src)}` : `${pre}${old}${src}`,
+  );
 }
 
 /**
