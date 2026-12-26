@@ -16,6 +16,7 @@ export const NAMES: Record<string, [string, string]> = {
   "تحلیل": ["Analysis", "تحليل"],
   "نقد و بررسی": ["Analysis", "تحليل ونقد"],
   "نشست خبری": ["Press conference", "مؤتمر صحفي"],
+  "روایات نیمه شب": ["Midnight stories", "حكايات منتصف الليل"],
   "خبرنگار هوادار": ["Fan reporter", "مراسل الجماهير"],
   "نساجی‌شناسی": ["Quiz", "اختبار نساجي"],
   "ارتباط با ما": ["Contact", "اتصل بنا"],

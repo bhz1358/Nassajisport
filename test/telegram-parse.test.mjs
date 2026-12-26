@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasOldMark, isForSite, paragraphsToHtml, parsePost } from "../lib/telegram-parse.ts";
+import { isMidnight, hasOldMark, isForSite, paragraphsToHtml, parsePost } from "../lib/telegram-parse.ts";
 
 const post = `🔸 پیروزی ارزشمند نساجی مقابل پرسپولیس در قائمشهر
 
@@ -27,6 +27,18 @@ test("a ✅ post: first line is the headline, the rest the text", () => {
   const long = parsePost(`✅ ${"کلمه ".repeat(60)}`);
   assert.ok(long.title.length < 115 && long.title.endsWith("…"));
   assert.equal(long.paragraphs[0].split(" ").length, 60, "nothing is lost");
+});
+
+test("🎱 posts: the section's name is not taken for the headline", () => {
+  const want = { title: "شبی که وطنی نخوابید", paragraphs: ["متن روایت."], tags: [] };
+  for (const t of ["🎱 شبی که وطنی نخوابید\n\nمتن روایت.\n🆔 @nassajisport_ir", "🎱 روایات نیمه شب\nشبی که وطنی نخوابید\nمتن روایت.", "🎱 روایات نیمه‌شب | شبی که وطنی نخوابید 🎱\nمتن روایت.", "\u200f✅🎱 شبی که وطنی نخوابید\nمتن روایت.\n🎱"]) {
+    assert.ok(isForSite(t) && isMidnight(t), t);
+    assert.deepEqual(parsePost(t), want, t);
+  }
+  assert.deepEqual(parsePost("🎱 #روایات_نیمه_شب\nشبی که وطنی نخوابید\nمتن روایت."), { ...want, tags: ["روایات نیمه شب"] });
+  assert.equal(parsePost("🎱 روایات نیمه شبانه").title, "روایات نیمه شبانه");
+  assert.equal(isMidnight("✅ تیتر\nمتن 🎱"), false);
+  assert.deepEqual(parsePost("روایات نیمه شب\nشبی که وطنی نخوابید\nمتن روایت. 🎱"), want, "a past post with 🎱 at its end");
 });
 
 test("the old mark is still known, for posts already on the site", () => {

@@ -1,4 +1,5 @@
 import { readStore, seedFromContent, writeStore } from "./store";
+import { MIDNIGHT_CATEGORY } from "./site";
 import type { Category, Comment, Post } from "./types";
 
 // Posts imported from WordPress keep their ids; posts written in the admin panel
@@ -35,7 +36,9 @@ export function isSampleContent(): boolean {
 }
 
 export function getCategories(): Category[] {
-  return readStore<Category[]>("categories", () => seedFromContent("data/categories.json", "sample/categories.json"));
+  const list = readStore<Category[]>("categories", () => seedFromContent("data/categories.json", "sample/categories.json"));
+  // Always there: the menu links to it before its first post.
+  return list.some((c) => c.slug === MIDNIGHT_CATEGORY.slug) ? list : [...list, MIDNIGHT_CATEGORY];
 }
 
 export function saveCategories(categories: Category[]) {

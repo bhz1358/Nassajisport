@@ -8,6 +8,7 @@ export const NAV: { label: string; href: string }[] = [
   { label: "چندرسانه‌ای", href: "/category/video/" },
   { label: "تحلیل", href: "/category/review/" },
   { label: "نشست خبری", href: "/category/press-conference/" },
+  { label: "روایات نیمه شب", href: "/category/midnight-stories/" },
   { label: "خبرنگار هوادار", href: "/fan-reporter/" },
   { label: "نساجی‌شناسی", href: "/quiz/" },
   { label: "ارتباط با ما", href: "/contact/" },
@@ -33,3 +34,5 @@ export const VIDEO_CATEGORY = "video";
 export const OPINION_CATEGORIES = ["review", "article"];
 export const PRESS_CATEGORY = "press-conference";
 export const YOUTH_CATEGORY = "youth";
+/** «روایات نیمه شب»: the channel's 🎱 posts. A section of its own, kept out of the home page's news. */
+export const MIDNIGHT_CATEGORY = { slug: "midnight-stories", name: "روایات نیمه شب" };

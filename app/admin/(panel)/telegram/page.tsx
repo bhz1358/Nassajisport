@@ -7,7 +7,7 @@ import { requireAccess } from "@/lib/auth";
 import { str, withError } from "@/lib/form";
 import { faDate } from "@/lib/format";
 import { isoToJalaliParts } from "@/lib/jalali";
-import { backfillRunning, backfillState, botInfo, hasToken, previewBackfill, startBackfill, syncTelegram, telegramState } from "@/lib/telegram-sync";
+import { backfillRunning, backfillState, botInfo, hasToken, startBackfill, startPreview, syncTelegram, telegramState } from "@/lib/telegram-sync";
 import { jalaliPartsToIso } from "@/lib/jalali";
 import { faNum } from "@/lib/format";
 import { writeStore } from "@/lib/store";
@@ -15,12 +15,14 @@ import { writeStore } from "@/lib/store";
 export const metadata: Metadata = { title: "تلگرام" };
 
 const BACK = "/admin/telegram/";
+/** A new address each time: a redirect to the very same page would leave the old one on screen. */
+const pastPage = () => `${BACK}?t=${Date.now()}#past`;
 
 /** What the bot saw in plain words: posts read, posts skipped for lacking ✅, other chats. */
 function seenText(seen: number, withoutMark: number, otherChats: string[], created = 0, updated = 0) {
   const parts = [
     seen ? `ربات ${seen} پست تازه از کانال دید` : "ربات از آخرین بررسی پست تازه‌ای در کانال ندیده",
-    withoutMark ? `${withoutMark} پست با ✅ شروع نمی‌شد و خبر نشد` : "",
+    withoutMark ? `${withoutMark} پست با ✅ یا 🎱 شروع نمی‌شد و خبر نشد` : "",
     created || updated ? `${created} خبر تازه ساخته شد${updated ? ` و ${updated} خبر به‌روز شد` : ""}` : "",
     otherChats.length ? `پست‌هایی هم از ${otherChats.join("، ")} آمد که چون کانال تنظیم‌شده نیست نادیده گرفته شد` : "",
   ];
@@ -34,9 +36,21 @@ async function previewPast(fd: FormData) {
   const to = jalaliPartsToIso(str(fd, "to"), "23:59");
   if (!from || !to) redirect(withError(BACK, "تاریخ شروع و پایان را به شکل ۱۴۰۵/۰۷/۰۱ وارد کنید.") + "#past");
   if (Date.parse(from) > Date.parse(to)) redirect(withError(BACK, "تاریخ شروع بعد از تاریخ پایان است.") + "#past");
-  const r = await previewBackfill(from, to);
+  const r = startPreview(from, to);
   if (!r.ok) redirect(withError(BACK, r.error) + "#past");
-  redirect(`${BACK}?ok=${encodeURIComponent(`${r.scanned} پست کانال بررسی شد؛ ${r.found} پست با ✅ در این بازه پیدا شد. فهرست را ببینید و «ساخت خبرها» را بزنید.`)}#past`);
+  redirect(pastPage());
+}
+
+/** «روایات نیمه شب»: every 🎱 post of the last six months. */
+async function previewMidnight() {
+  "use server";
+  await requireAccess("publish");
+  const now = new Date();
+  const from = new Date(now);
+  from.setMonth(from.getMonth() - 6);
+  const r = startPreview(from.toISOString(), now.toISOString(), true);
+  if (!r.ok) redirect(withError(BACK, r.error) + "#past");
+  redirect(pastPage());
 }
 
 async function runPast(fd: FormData) {
@@ -45,7 +59,7 @@ async function runPast(fd: FormData) {
   const ids = fd.getAll("ids").map(Number).filter(Number.isInteger);
   const r = startBackfill(ids, str(fd, "mode") === "draft" ? "draft" : "publish");
   if (!r.ok) redirect(withError(BACK, r.error) + "#past");
-  redirect(`${BACK}#past`);
+  redirect(pastPage());
 }
 
 async function saveSettings(fd: FormData) {
@@ -89,7 +103,7 @@ export default async function TelegramPage({ searchParams }: { searchParams: Pro
       <p className="a-hint">
         پست‌های کانال که <b>با ✅ شروع می‌شوند</b> خودکار و مستقیم در سایت منتشر می‌شوند (بدون پیش‌نویس): خط اول (جلوی ✅) تیتر است و بقیه متن خبر. عکس پست (یا اولین عکس آلبوم) در کادر
         سایت قرار می‌گیرد، بالای صفحهٔ خبر می‌آید و خبر تا دو روز جزو اولین اسلایدهای بالای صفحهٔ اصلی است؛ پست بدون عکس یک کاور با رنگ و لوگوی نساجی می‌گیرد. سئو، برچسب‌ها و دسته خودکار است. اگر پستی بعداً در کانال ویرایش
-        شود، خبر سایت هم به‌روز می‌شود.
+        شود، خبر سایت هم به‌روز می‌شود. پست‌هایی که <b>با 🎱 شروع می‌شوند</b> به همین شکل فقط در بخش «روایات نیمه شب» منتشر می‌شوند و در صفحهٔ اصلی نمی‌آیند.
       </p>
 
       {!token && (
@@ -185,6 +199,8 @@ export default async function TelegramPage({ searchParams }: { searchParams: Pro
 function PastPosts() {
   const b = backfillState();
   const running = backfillRunning();
+  const searching = running && b.status === "searching";
+  const what = b.onlyMidnight ? "🎱" : "✅ یا 🎱";
   const pending = b.items.filter((i) => !i.postId).length;
   const made = b.items.filter((i) => i.postId).length;
   const existed = b.items.filter((i) => i.existed).length;
@@ -196,7 +212,7 @@ function PastPosts() {
       <h2>خواندن پست‌های قبلی کانال</h2>
       <p className="a-hint">
         ربات فقط پست‌های تازه را می‌بیند. برای پست‌هایی که قبلاً در کانال منتشر شده‌اند، بازه‌ی تاریخ را بدهید: سایت صفحه‌ی عمومی کانال (t.me/s/…) را می‌خواند و پست‌های
-        آن بازه را که با ✅ شروع می‌شوند فهرست می‌کند. اول فهرست را ببینید، بعد «ساخت خبرها» را بزنید؛ خبرها با تاریخ اصلی پستشان ساخته می‌شوند و پستی که قبلاً خبر شده تکراری
+        آن بازه را که با ✅ شروع می‌شوند یا 🎱 دارند فهرست می‌کند. اول فهرست را ببینید، بعد «ساخت خبرها» را بزنید؛ خبرها با تاریخ اصلی پستشان ساخته می‌شوند و پستی که قبلاً خبر شده تکراری
         نمی‌شود. کانال باید عمومی باشد.
       </p>
       <form action={previewPast} className="a-grid-fields">
@@ -212,15 +228,27 @@ function PastPosts() {
           </SubmitButton>
         </div>
       </form>
+      <form action={previewMidnight}>
+        <SubmitButton className="a-btn" pendingText="شروع…">
+          🎱 پیدا کردن «روایات نیمه شب» در شش ماه گذشته
+        </SubmitButton>
+      </form>
+      {searching && (
+        <p className="a-flash">
+          در حال گشتن در کانال… {faNum(b.scanned ?? 0)} پست بررسی شد، {faNum(b.items.length)} پست پیدا شد (چند دقیقه طول می‌کشد؛ این صفحه خودش به‌روز می‌شود)
+        </p>
+      )}
+      {!running && b.status === "searching" && <p className="a-flash is-error">گشتن در کانال نیمه‌کاره ماند (سایت دوباره راه‌اندازی شد). دوباره دکمه را بزنید.</p>}
+      {b.error && <p className="a-flash is-error">{b.error}</p>}
 
       {b.items.length > 0 && (
         <>
           <p className="a-section-gap">
-            {faNum(b.scanned ?? 0)} پست بررسی شد؛ <b>{faNum(b.items.length)}</b> پست با ✅ از {faDate(b.from!)} تا {faDate(b.to!)}
+            {faNum(b.scanned ?? 0)} پست بررسی شد؛ <b>{faNum(b.items.length)}</b> پست با {what} از {faDate(b.from!)} تا {faDate(b.to!)}
             {made ? ` · ${faNum(made)} خبر شده` : ""}
             {failed ? ` · ${faNum(failed)} خطا` : ""}
           </p>
-          {running && (
+          {running && !searching && (
             <p className="a-flash">
               در حال ساخت خبرها… {faNum(made - existed)} از {faNum(b.items.filter((i) => !i.skip && !i.existed).length)} (این صفحه خودش به‌روز می‌شود؛ می‌توانید ببندیدش، کار ادامه دارد)
             </p>
@@ -284,7 +312,9 @@ function PastPosts() {
                           <span className="a-tag is-warn" title={i.error}>
                             خطا
                           </span>
-                        ) : running && !i.skip ? (
+                        ) : i.moveId && !running ? (
+                          <span className="a-tag">خبر شده؛ به «روایات نیمه شب» می‌رود</span>
+                        ) : running && !searching && !i.skip ? (
                           <span className="a-tag">در صف</span>
                         ) : i.skip && b.status !== "preview" ? (
                           <span className="a-tag">انتخاب نشد</span>
@@ -300,7 +330,7 @@ function PastPosts() {
           </form>
         </>
       )}
-      {b.status === "preview" && b.items.length === 0 && b.from && <p className="muted">در این بازه پستی با ✅ پیدا نشد.</p>}
+      {b.status === "preview" && b.items.length === 0 && b.from && <p className="muted">در این بازه پستی با {what} پیدا نشد.</p>}
     </section>
   );
 }

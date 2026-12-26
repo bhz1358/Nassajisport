@@ -1,6 +1,6 @@
 // Turns posts of the site's Telegram channel into news posts. A bot (admin of the
 // channel) receives the channel's posts; every few minutes on page views (or with the
-// admin's «بررسی همین الان») they are read with getUpdates. Posts starting with ✅ become
+// admin's «بررسی همین الان») they are read with getUpdates. Posts starting with ✅ (or 🎱) become
 // news; their photo is fitted to the 16:9 frame, a post without one gets a cover.
 //
 // TELEGRAM_BOT_TOKEN (in /etc/nassaji.env) is the bot's token; TELEGRAM_API can point at
@@ -19,12 +19,12 @@ import { draftFromSheet, draftTarget, emptySheet, publishDraft, saveDraft, type 
 import { ocrAvailable, readSheet } from "./sheet-ocr";
 import { sanitizeHtml } from "./sanitize.ts";
 import { autoExcerpt, fillImageAlts, findTags, firstImage, plainText } from "./seo-auto.ts";
-import { HOME_TEAM } from "./site";
+import { HOME_TEAM, MIDNIGHT_CATEGORY } from "./site";
 import { slugify } from "./slug.ts";
 import { getSquad } from "./squad";
 import { fetchRetry, networkReason } from "./net-tuning.ts";
 import { readStore, writeStore } from "./store";
-import { hasOldMark, isForSite, isSignOff, paragraphsToHtml, parsePost } from "./telegram-parse.ts";
+import { hasMidnightMark, hasOldMark, isForSite, isMidnight, isSignOff, paragraphsToHtml, parsePost } from "./telegram-parse.ts";
 import { commentaryText, isCommentaryPost, matchAt, putLine } from "./match-commentary";
 import { fixtureKey } from "./predict-score";
 import { channelName, parseWebPage } from "./telegram-web.ts";
@@ -146,7 +146,7 @@ async function saveMedia(messages: TgMessage[], title: string) {
 
 
 /** One channel post, from the bot or from the channel's web page. */
-type Source = { id: number; date: number; text: string; /** The fan report it came from. */ report?: FanReport; media: (title: string) => Promise<{ photos: string[]; videos: string[] }> };
+type Source = { id: number; date: number; text: string; /** The fan report it came from. */ report?: FanReport; /** For «روایات نیمه شب», wherever its 🎱 is. */ midnight?: boolean; media: (title: string) => Promise<{ photos: string[]; videos: string[] }> };
 
 /** Builds (or rebuilds) the news post for one channel post: published at once, unless a run over past posts asks for drafts. */
 async function buildPost(src: Source, existing: Post | undefined, draft = false): Promise<Post> {
@@ -198,7 +198,8 @@ async function buildPost(src: Source, existing: Post | undefined, draft = false)
     author: fanName ?? existing?.author ?? "تحریریه نساجی اسپرت",
     excerpt: autoExcerpt(content),
     content,
-    categories: existing?.categories ?? (isFan ? [FAN_CATEGORY.slug, "news"] : category ? [category] : []),
+    // 🎱: «روایات نیمه شب», also when the mark is put on by an edit.
+    categories: (src.midnight ?? isMidnight(src.text)) && !existing?.categories.includes(MIDNIGHT_CATEGORY.slug) ? [MIDNIGHT_CATEGORY.slug] : existing?.categories ?? (isFan ? [FAN_CATEGORY.slug, "news"] : category ? [category] : []),
     tags,
     featuredImage: featuredImage ?? firstImage(content),
     status: existing?.status ?? (draft ? "draft" : "publish"),
@@ -477,6 +478,10 @@ export type BackfillItem = {
   photos: string[];
   videos: string[];
   postId?: number;
+  /** 🎱: for «روایات نیمه شب». */
+  midnight?: boolean;
+  /** News already, but not in «روایات نیمه شب»: this post is moved there. */
+  moveId?: number;
   /** Already news before this import (made by the bot or an earlier run). */
   existed?: boolean;
   /** Left out of this run (not ticked in the list). */
@@ -484,7 +489,7 @@ export type BackfillItem = {
   error?: string;
 };
 export type Backfill = {
-  status: "idle" | "preview" | "running" | "done";
+  status: "idle" | "searching" | "preview" | "running" | "done";
   from?: string;
   to?: string;
   /** How many channel posts were looked at while searching the range. */
@@ -495,12 +500,14 @@ export type Backfill = {
   error?: string;
   /** This run's choice: publish the posts or keep them as drafts. */
   mode?: "publish" | "draft";
+  /** Only 🎱 posts were looked for. */
+  onlyMidnight?: boolean;
 };
 export const backfillState = (): Backfill => ({ status: "idle", items: [], ...readStore<Partial<Backfill>>("telegram-backfill", () => ({})) });
 const saveBackfill = (b: Backfill) => writeStore("telegram-backfill", b);
 
 const web = () => (process.env.TELEGRAM_WEB || "https://t.me").replace(/\/$/, "");
-const MAX_PAGES = 300; // about 6,000 posts
+const MAX_PAGES = 600; // about 12,000 posts
 
 async function webPage(channel: string, before?: number) {
   let res: Response;
@@ -517,44 +524,64 @@ async function webPage(channel: string, before?: number) {
 }
 
 /**
- * Looks through the channel's past posts (newest to oldest) for those between `from`
- * and `to` that start with ✅, and keeps them as a list to check before anything is made.
+ * Looks through the channel's past posts (newest to oldest) for those between `from` and `to` that
+ * start with ✅ or carry 🎱 (only the 🎱 ones with `onlyMidnight`), and keeps them as a list to check
+ * before anything is made. Runs in the background: months of posts take minutes.
  */
-export async function previewBackfill(from: string, to: string): Promise<{ ok: true; found: number; scanned: number } | { ok: false; error: string }> {
-  const state = telegramState();
-  const channel = channelName(state.channel);
+export function startPreview(from: string, to: string, onlyMidnight = false): { ok: true } | { ok: false; error: string } {
+  const channel = channelName(telegramState().channel);
   if (!channel || /^-?\d+$/.test(channel)) return { ok: false, error: "برای خواندن پست‌های قبلی، آیدی عمومی کانال (مثل @nassajisport) را در تنظیمات وارد کنید." };
-  if (backfilling) return { ok: false, error: "ساخت خبرها هنوز در جریان است؛ صبر کنید تا تمام شود." };
-  const start = Date.parse(from);
-  const end = Date.parse(to);
-  const found = new Map<number, BackfillItem>();
-  let scanned = 0;
-  let before: number | undefined;
-  try {
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const posts = await webPage(channel, before);
-      if (!posts.length) {
-        if (page === 0) return { ok: false, error: "در صفحه‌ی وب کانال پستی پیدا نشد. کانال باید عمومی باشد (آیدی داشته باشد) و آیدی در تنظیمات درست باشد." };
-        break;
+  if (backfilling) return { ok: false, error: "گشتن در کانال یا ساخت خبرها هنوز در جریان است؛ صبر کنید تا تمام شود." };
+  backfilling = true;
+  const base = { from, to, onlyMidnight };
+  saveBackfill({ ...base, status: "searching", scanned: 0, items: [] });
+  void (async () => {
+    const start = Date.parse(from);
+    const end = Date.parse(to);
+    const found = new Map<number, BackfillItem>();
+    let scanned = 0;
+    let before: number | undefined;
+    let error: string | undefined;
+    const list = () => [...found.values()].sort((a, b) => a.id - b.id);
+    try {
+      const { processed } = telegramState();
+      const byId = new Map(getAllPosts().map((p) => [p.id, p]));
+      for (let page = 0; ; page++) {
+        const posts = await webPage(channel, before);
+        if (!posts.length) {
+          if (page === 0) error = "در صفحه‌ی وب کانال پستی پیدا نشد. کانال باید عمومی باشد (آیدی داشته باشد) و آیدی در تنظیمات درست باشد.";
+          break;
+        }
+        scanned += posts.length;
+        for (const p of posts) {
+          const t = Date.parse(p.date);
+          const midnight = hasMidnightMark(p.text);
+          if (t < start || t > end || !(midnight || (!onlyMidnight && isForSite(p.text)))) continue;
+          const made = findProcessed(processed, { username: channel }, p.id);
+          const move = midnight && made && byId.get(made)?.categories.includes(MIDNIGHT_CATEGORY.slug) === false;
+          const item = { id: p.id, date: p.date, title: parsePost(p.text).title || "خبر", text: p.text, photos: p.photos, videos: p.videos, midnight };
+          found.set(p.id, move ? { ...item, moveId: made } : { ...item, postId: made, existed: !!made });
+        }
+        const oldest = Math.min(...posts.map((p) => p.id));
+        const oldestAt = Math.min(...posts.map((p) => Date.parse(p.date)));
+        // Pages go back in time: once the oldest post on a page is before the range, stop.
+        if (oldestAt < start || oldest <= 1 || oldest === before) break;
+        before = oldest;
+        if (page + 1 >= MAX_PAGES) {
+          error = `کانال پست زیادی دارد؛ فقط تا ${new Date(oldestAt).toLocaleDateString("fa-IR")} گشته شد. برای قبل از آن، همان تاریخ را در «تا تاریخ» بنویسید و دوباره بگردید.`;
+          break;
+        }
+        saveBackfill({ ...base, status: "searching", scanned, items: list() });
+        await new Promise((r) => setTimeout(r, 150));
       }
-      scanned += posts.length;
-      for (const p of posts) {
-        const t = Date.parse(p.date);
-        if (t < start || t > end || !isForSite(p.text)) continue;
-        const postId = findProcessed(state.processed, { username: channel }, p.id);
-        found.set(p.id, { id: p.id, date: p.date, title: parsePost(p.text).title || "خبر", text: p.text, photos: p.photos, videos: p.videos, postId, existed: !!postId });
-      }
-      const oldest = Math.min(...posts.map((p) => p.id));
-      // Pages go back in time: once the oldest post on a page is before the range, stop.
-      if (Math.min(...posts.map((p) => Date.parse(p.date))) < start || oldest <= 1 || oldest === before) break;
-      before = oldest;
+    } catch (e) {
+      error = (e as Error).message;
+    } finally {
+      backfilling = false;
+      saveBackfill({ ...base, status: "preview", scanned, items: list(), error });
     }
-  } catch (e) {
-    return { ok: false, error: (e as Error).message };
-  }
-  const items = [...found.values()].sort((a, b) => a.id - b.id);
-  saveBackfill({ status: "preview", from, to, scanned, items });
-  return { ok: true, found: items.length, scanned };
+  })();
+  return { ok: true };
 }
 
 /** Photos and videos of a web post, saved on the site (photos fitted to the 16:9 frame). */
@@ -585,14 +612,14 @@ export const backfillRunning = () => backfilling;
 /** Makes the news posts of the previewed list, oldest first, in the background. */
 export function startBackfill(ids: number[], mode: "publish" | "draft"): { ok: true } | { ok: false; error: string } {
   const prev = backfillState();
-  if (backfilling) return { ok: false, error: "ساخت خبرها در جریان است." };
+  if (backfilling) return { ok: false, error: "گشتن در کانال یا ساخت خبرها در جریان است." };
   // Only the ticked posts are made; a post with an error can be ticked to try again.
   const chosen = new Set(ids);
   const b: Backfill = { ...prev, mode, items: prev.items.map((i) => (i.postId ? i : { ...i, skip: !chosen.has(i.id), error: chosen.has(i.id) ? undefined : i.error })) };
   saveBackfill(b);
   if (!chosen.size) return { ok: false, error: "هیچ پستی تیک نخورده است." };
   // "running" left over from a restart counts as a list that can be continued.
-  if (!["preview", "running", "done"].includes(b.status) || !b.items.some((i) => !i.postId && !i.skip)) return { ok: false, error: "اول «پیش‌نمایش» را بزنید؛ خبر تازه‌ای برای ساختن در فهرست نیست." };
+  if (!["searching", "preview", "running", "done"].includes(b.status) || !b.items.some((i) => !i.postId && !i.skip)) return { ok: false, error: "اول «پیش‌نمایش» را بزنید؛ خبر تازه‌ای برای ساختن در فهرست نیست." };
   backfilling = true;
   saveBackfill({ ...b, status: "running", startedAt: new Date().toISOString(), finishedAt: undefined, error: undefined });
   void (async () => {
@@ -606,9 +633,12 @@ export function startBackfill(ids: number[], mode: "publish" | "draft"): { ok: t
         const already = findProcessed(state.processed, { username: channel }, item.id);
         let postId = already;
         let error: string | undefined;
-        if (!already) {
+        if (item.moveId) {
+          postId = item.moveId;
+          savePosts(getAllPosts().map((p) => (p.id === postId ? { ...p, categories: [MIDNIGHT_CATEGORY.slug], modified: new Date().toISOString() } : p)));
+        } else if (!already) {
           try {
-            const post = await buildPost({ id: item.id, date: Date.parse(item.date) / 1000, text: item.text, media: (title) => saveWebMedia(item, title) }, undefined, runMode === "draft");
+            const post = await buildPost({ id: item.id, date: Date.parse(item.date) / 1000, text: item.text, midnight: item.midnight, media: (title) => saveWebMedia(item, title) }, undefined, runMode === "draft");
             savePosts([post, ...getAllPosts()]);
             postId = post.id;
             const s2 = telegramState();
@@ -621,7 +651,7 @@ export function startBackfill(ids: number[], mode: "publish" | "draft"): { ok: t
           }
         }
         const cur = backfillState();
-        saveBackfill({ ...cur, items: cur.items.map((i) => (i.id === item.id ? { ...i, postId, error, existed: !!already } : i)) });
+        saveBackfill({ ...cur, items: cur.items.map((i) => (i.id === item.id ? { ...i, postId, error, existed: !!already && !item.moveId } : i)) });
       }
       saveBackfill({ ...backfillState(), status: "done", finishedAt: new Date().toISOString() });
     } catch (e) {

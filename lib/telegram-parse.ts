@@ -3,6 +3,8 @@
 // the channel's own sign-off lines (its @id, t.me link, "join us") are left out.
 
 export const PUBLISH_MARK = "✅";
+/** On the first line: the post goes to the section «روایات نیمه شب». */
+export const MIDNIGHT_MARK = "🎱";
 /** The marks used until December 2026: 🌍 at the end, 🔸 before the headline. Posts already on the site still follow them when edited. */
 export const OLD_PUBLISH_MARK = "🌍";
 export const OLD_TITLE_MARK = "🔸";
@@ -11,8 +13,17 @@ const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{2
 /** Spaces and invisible direction marks a phone keyboard can leave before the ✅. */
 const LEAD = /^[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/;
 
-/** Does the post start with ✅? */
-export const isForSite = (text: string) => text.replace(LEAD, "").startsWith(PUBLISH_MARK);
+/** Is 🎱 on the post's first line? */
+export const isMidnight = (text: string) => text.replace(LEAD, "").split("\n")[0].includes(MIDNIGHT_MARK);
+
+/** 🎱 anywhere: for past posts, listed and checked by an admin before anything is made. */
+export const hasMidnightMark = (text: string) => text.includes(MIDNIGHT_MARK);
+
+/** Does the post start with ✅, or carry 🎱 on its first line? */
+export const isForSite = (text: string) => text.replace(LEAD, "").startsWith(PUBLISH_MARK) || isMidnight(text);
+
+/** The section's own name in front of a headline ("روایات نیمه شب: …"), or alone on the line above it. */
+const SECTION_NAME = /^روایات\s*نیمه[\s\u200c]*شب(?=$|[\s:：|،\-–—])[\s:：|،\-–—]*/u;
 
 /** Does the post end with 🌍, the old mark (ignoring spaces, hashtags and the channel's sign-off after it)? */
 export function hasOldMark(text: string): boolean {
@@ -53,16 +64,20 @@ export function parsePost(text: string): ParsedPost {
   // Hashtags anywhere become tags ("#نساجی_مازندران" → "نساجی مازندران").
   const tags = [...new Set([...text.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1].replace(/_/g, " ").trim()).filter((t) => t.length > 1))];
   const titleAt = isForSite(text) ? -1 : lines.findIndex((l) => l.includes(OLD_TITLE_MARK));
-  const clean = (l: string) => l.replace(EMOJI, " ").replace(/#[\p{L}\p{N}_]+/gu, " ").replace(/\s+/g, " ").trim();
+  const midnight = hasMidnightMark(text);
+  const clean = (l: string) => {
+    const c = l.replace(EMOJI, " ").replace(/#[\p{L}\p{N}_]+/gu, " ").replace(LEAD, "").replace(/\s+/g, " ").trim();
+    return midnight ? c.replace(SECTION_NAME, "") : c;
+  };
   const pick = titleAt >= 0 ? titleAt : lines.findIndex((l) => clean(l));
   const { title, rest } = splitLong(clean(lines[pick] ?? "").replace(/^[\s:،\-–]+|[\s:،\-–]+$/g, ""));
   // Body: everything else, without the marks, hashtag-only lines and the sign-off at the end.
-  const body = [rest, ...lines.filter((_, i) => i !== pick)].map((l) => l.replace(OLD_PUBLISH_MARK, "").trimEnd());
+  const body = [rest, ...lines.filter((_, i) => i !== pick && (i > pick || clean(lines[i])))].map((l) => l.replace(OLD_PUBLISH_MARK, "").replaceAll(MIDNIGHT_MARK, "").trimEnd());
   while (body.length && (!body.at(-1)!.trim() || isSignOff(body.at(-1)!) || /^(#\S+\s*)+$/.test(body.at(-1)!.trim()))) body.pop();
   const paragraphs = body
     .join("\n")
     .split(/\n\s*\n|\n/)
-    .map((p) => p.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/^[\s\u{1F538}\u{1F539}\u{25AA}\u{25AB}▫️▪️•◾◽🔻🔺✅☑️⚽️⚽]+/u, "").replace(/\s+/g, " ").trim())
+    .map((p) => p.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/^[\s\u{1F538}\u{1F539}\u{25AA}\u{25AB}▫️▪️•◾◽🔻🔺✅🎱☑️⚽️⚽]+/u, "").replace(/\s+/g, " ").trim())
     .filter((p) => p && p.replace(EMOJI, "").trim());
   return { title, paragraphs, tags };
 }

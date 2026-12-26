@@ -29,7 +29,7 @@ import { LANG_INFO } from "@/lib/i18n/config";
 import { getLeague, getNextClubMatch } from "@/lib/league";
 import { postImage } from "@/lib/images";
 import { getSettings, smallLogoUrl } from "@/lib/settings";
-import { OPINION_CATEGORIES, PRESS_CATEGORY, VIDEO_CATEGORY } from "@/lib/site";
+import { MIDNIGHT_CATEGORY, OPINION_CATEGORIES, PRESS_CATEGORY, VIDEO_CATEGORY } from "@/lib/site";
 import type { Post } from "@/lib/types";
 import type { Metadata } from "next";
 import { ldJson, organization, shareMeta, siteOrigin } from "@/lib/seo-site";
@@ -84,7 +84,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   }
   const week = Number(sp.week) || undefined;
   const isSample = isSampleContent();
-  const news = tr.posts(getNews());
+  // «روایات نیمه شب» has its own page; the home page is for news.
+  const news = tr.posts(getNews().filter((p) => !p.categories.includes(MIDNIGHT_CATEGORY.slug)));
   const league = getLeague();
   const logo = smallLogoUrl(getSettings());
 
