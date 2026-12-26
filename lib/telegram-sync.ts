@@ -27,6 +27,7 @@ import { readStore, writeStore } from "./store";
 import { hasMidnightMark, hasOldMark, isForSite, isMidnight, isSignOff, paragraphsToHtml, parsePost } from "./telegram-parse.ts";
 import { commentaryText, isCommentaryPost, matchAt, putLine } from "./match-commentary";
 import { fixtureKey } from "./predict-score";
+import { telegramGet } from "./telegram-net.ts";
 import { channelName, parseWebPage } from "./telegram-web.ts";
 import type { Post } from "./types";
 
@@ -512,12 +513,11 @@ const MAX_PAGES = 600; // about 12,000 posts
 async function webPage(channel: string, before?: number) {
   let res: Response;
   try {
-    res = await fetchRetry(`${web()}/s/${encodeURIComponent(channel)}${before ? `?before=${before}` : ""}`, {
+    res = await telegramGet(`${web()}/s/${encodeURIComponent(channel)}${before ? `?before=${before}` : ""}`, {
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36", "Accept-Language": "fa" },
-      cache: "no-store",
     });
   } catch (e) {
-    throw new Error(`صفحه‌ی کانال در t.me باز نشد (${networkReason(e)}).`);
+    throw new Error(`صفحه‌ی کانال در t.me باز نشد (${networkReason(e)}). اتصال سرور به تلگرام (تونل) را بررسی کنید و دوباره دکمه را بزنید.`);
   }
   if (!res.ok) throw new Error(`صفحه‌ی کانال در t.me جواب نداد (HTTP ${res.status}).`);
   return parseWebPage(await res.text());
@@ -590,12 +590,12 @@ async function saveWebMedia(item: BackfillItem, title: string) {
   const videos: string[] = [];
   const name = slugify(title).slice(0, 40) || "telegram";
   for (const url of item.photos) {
-    const res = await fetchRetry(url, { cache: "no-store", timeoutMs: 60_000 });
+    const res = await telegramGet(url, { timeoutMs: 60_000 });
     if (!res.ok) continue;
     photos.push(await saveNewsPhoto(new File([new Uint8Array(await res.arrayBuffer())], `${name}.jpg`, { type: "image/jpeg" })));
   }
   for (const url of item.videos) {
-    const res = await fetchRetry(url, { cache: "no-store", timeoutMs: 120_000 });
+    const res = await telegramGet(url, { timeoutMs: 120_000 });
     if (!res.ok) continue;
     const buf = new Uint8Array(await res.arrayBuffer());
     if (buf.length > 25 * 1024 * 1024) continue;
