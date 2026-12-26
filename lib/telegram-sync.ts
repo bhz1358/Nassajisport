@@ -28,7 +28,7 @@ import { hasMidnightMark, hasOldMark, isForSite, isMidnight, isSignOff, paragrap
 import { commentaryText, isCommentaryPost, matchAt, putLine } from "./match-commentary";
 import { fixtureKey } from "./predict-score";
 import { telegramGet } from "./telegram-net.ts";
-import { channelName, parseWebPage } from "./telegram-web.ts";
+import { channelName, parseWebPage, type WebPost } from "./telegram-web.ts";
 import type { Post } from "./types";
 
 export type TelegramState = {
@@ -489,6 +489,8 @@ export type BackfillItem = {
   skip?: boolean;
   error?: string;
 };
+/** ✅ posts (news) or 🎱 posts («روایات نیمه شب»). */
+export type PastKind = "news" | "midnight";
 export type Backfill = {
   status: "idle" | "searching" | "preview" | "running" | "done";
   from?: string;
@@ -501,8 +503,8 @@ export type Backfill = {
   error?: string;
   /** This run's choice: publish the posts or keep them as drafts. */
   mode?: "publish" | "draft";
-  /** Only 🎱 posts were looked for. */
-  onlyMidnight?: boolean;
+  /** Which posts were looked for. */
+  kind?: PastKind;
 };
 export const backfillState = (): Backfill => ({ status: "idle", items: [], ...readStore<Partial<Backfill>>("telegram-backfill", () => ({})) });
 const saveBackfill = (b: Backfill) => writeStore("telegram-backfill", b);
@@ -524,16 +526,37 @@ async function webPage(channel: string, before?: number) {
 }
 
 /**
+ * Where to start reading for posts up to `end`: a post id with only later posts from it on.
+ * Post ids grow with time, so the span is halved until it is about a page long.
+ */
+async function pageAt(channel: string, end: number, newest: WebPost[]): Promise<number | undefined> {
+  const first = newest.reduce((a, b) => (a.id < b.id ? a : b));
+  if (Date.parse(first.date) <= end) return undefined;
+  let low = 1;
+  let high = first.id;
+  while (high - low > 20) {
+    const mid = Math.floor((low + high) / 2);
+    const times = (await webPage(channel, mid)).map((p) => Date.parse(p.date));
+    // Nothing before `mid` (deleted posts), or all of it within reach: look later.
+    if (!times.length || Math.max(...times) <= end) low = mid;
+    else high = mid;
+    if (times.length && Math.max(...times) > end && Math.min(...times) <= end) break;
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  return high;
+}
+
+/**
  * Looks through the channel's past posts (newest to oldest) for those between `from` and `to` that
- * start with ✅ or carry 🎱 (only the 🎱 ones with `onlyMidnight`), and keeps them as a list to check
+ * start with ✅ (`news`) or carry 🎱 (`midnight`), and keeps them as a list to check
  * before anything is made. Runs in the background: months of posts take minutes.
  */
-export function startPreview(from: string, to: string, onlyMidnight = false): { ok: true } | { ok: false; error: string } {
+export function startPreview(from: string, to: string, kind: PastKind): { ok: true } | { ok: false; error: string } {
   const channel = channelName(telegramState().channel);
   if (!channel || /^-?\d+$/.test(channel)) return { ok: false, error: "برای خواندن پست‌های قبلی، آیدی عمومی کانال (مثل @nassajisport) را در تنظیمات وارد کنید." };
   if (backfilling) return { ok: false, error: "گشتن در کانال یا ساخت خبرها هنوز در جریان است؛ صبر کنید تا تمام شود." };
   backfilling = true;
-  const base = { from, to, onlyMidnight };
+  const base = { from, to, kind };
   saveBackfill({ ...base, status: "searching", scanned: 0, items: [] });
   void (async () => {
     const start = Date.parse(from);
@@ -546,17 +569,18 @@ export function startPreview(from: string, to: string, onlyMidnight = false): { 
     try {
       const { processed } = telegramState();
       const byId = new Map(getAllPosts().map((p) => [p.id, p]));
-      for (let page = 0; ; page++) {
-        const posts = await webPage(channel, before);
-        if (!posts.length) {
-          if (page === 0) error = "در صفحه‌ی وب کانال پستی پیدا نشد. کانال باید عمومی باشد (آیدی داشته باشد) و آیدی در تنظیمات درست باشد.";
-          break;
-        }
+      const newest = await webPage(channel);
+      if (!newest.length) error = "در صفحه‌ی وب کانال پستی پیدا نشد. کانال باید عمومی باشد (آیدی داشته باشد) و آیدی در تنظیمات درست باشد.";
+      // A range in the past: jump to its end instead of reading every post since.
+      else before = await pageAt(channel, end, newest);
+      for (let page = 0; !error; page++) {
+        const posts = before ? await webPage(channel, before) : newest;
+        if (!posts.length) break;
         scanned += posts.length;
         for (const p of posts) {
           const t = Date.parse(p.date);
           const midnight = hasMidnightMark(p.text);
-          if (t < start || t > end || !(midnight || (!onlyMidnight && isForSite(p.text)))) continue;
+          if (t < start || t > end || !(kind === "midnight" ? midnight : isForSite(p.text) && !midnight)) continue;
           const made = findProcessed(processed, { username: channel }, p.id);
           const move = midnight && made && byId.get(made)?.categories.includes(MIDNIGHT_CATEGORY.slug) === false;
           const item = { id: p.id, date: p.date, title: parsePost(p.text).title || "خبر", text: p.text, photos: p.photos, videos: p.videos, midnight };

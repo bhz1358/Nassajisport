@@ -7,7 +7,7 @@ import { requireAccess } from "@/lib/auth";
 import { str, withError } from "@/lib/form";
 import { faDate } from "@/lib/format";
 import { isoToJalaliParts } from "@/lib/jalali";
-import { backfillRunning, backfillState, botInfo, hasToken, startBackfill, startPreview, syncTelegram, telegramState } from "@/lib/telegram-sync";
+import { backfillRunning, backfillState, botInfo, hasToken, startBackfill, startPreview, syncTelegram, telegramState, type PastKind } from "@/lib/telegram-sync";
 import { jalaliPartsToIso } from "@/lib/jalali";
 import { faNum } from "@/lib/format";
 import { writeStore } from "@/lib/store";
@@ -36,19 +36,7 @@ async function previewPast(fd: FormData) {
   const to = jalaliPartsToIso(str(fd, "to"), "23:59");
   if (!from || !to) redirect(withError(BACK, "تاریخ شروع و پایان را به شکل ۱۴۰۵/۰۷/۰۱ وارد کنید.") + "#past");
   if (Date.parse(from) > Date.parse(to)) redirect(withError(BACK, "تاریخ شروع بعد از تاریخ پایان است.") + "#past");
-  const r = startPreview(from, to);
-  if (!r.ok) redirect(withError(BACK, r.error) + "#past");
-  redirect(pastPage());
-}
-
-/** «روایات نیمه شب»: every 🎱 post of the last six months. */
-async function previewMidnight() {
-  "use server";
-  await requireAccess("publish");
-  const now = new Date();
-  const from = new Date(now);
-  from.setMonth(from.getMonth() - 6);
-  const r = startPreview(from.toISOString(), now.toISOString(), true);
+  const r = startPreview(from, to, str(fd, "kind") === "midnight" ? "midnight" : "news");
   if (!r.ok) redirect(withError(BACK, r.error) + "#past");
   redirect(pastPage());
 }
@@ -195,44 +183,57 @@ export default async function TelegramPage({ searchParams }: { searchParams: Pro
   );
 }
 
+/** One of the two searches, with its own dates: the last ones used, else the last six months. */
+function PastSearch({ kind, title, hint, button }: { kind: PastKind; title: string; hint: string; button: string }) {
+  const b = backfillState();
+  const mine = b.kind === kind && b.from && b.to;
+  const now = new Date();
+  const half = new Date(now);
+  half.setMonth(half.getMonth() - 6);
+  const day = (iso: string) => isoToJalaliParts(iso).date;
+  return (
+    <form action={previewPast} className="a-past-box">
+      <h3>{title}</h3>
+      <p className="a-hint">{hint}</p>
+      <input type="hidden" name="kind" value={kind} />
+      <div className="a-grid-fields">
+        <Field label="از تاریخ" hint="شمسی">
+          <input name="from" defaultValue={day(mine ? b.from! : half.toISOString())} dir="ltr" placeholder="1405/01/01" required />
+        </Field>
+        <Field label="تا تاریخ" hint="شمسی">
+          <input name="to" defaultValue={day(mine ? b.to! : now.toISOString())} dir="ltr" placeholder="1405/06/31" required />
+        </Field>
+      </div>
+      <SubmitButton className="a-btn" pendingText="شروع…">
+        {button}
+      </SubmitButton>
+    </form>
+  );
+}
+
 /** First import: past channel posts in a date range, previewed and then made in the background. */
 function PastPosts() {
   const b = backfillState();
   const running = backfillRunning();
   const searching = running && b.status === "searching";
-  const what = b.onlyMidnight ? "🎱" : "✅ یا 🎱";
+  const what = b.kind === "midnight" ? "🎱" : b.kind === "news" ? "✅" : "✅ یا 🎱";
   const pending = b.items.filter((i) => !i.postId).length;
   const made = b.items.filter((i) => i.postId).length;
   const existed = b.items.filter((i) => i.existed).length;
   const failed = b.items.filter((i) => i.error).length;
-  const jal = (iso?: string) => (iso ? isoToJalaliParts(iso).date : "");
   return (
     <section className="a-card" id="past">
       {running && <AutoRefresh every={3} />}
       <h2>خواندن پست‌های قبلی کانال</h2>
       <p className="a-hint">
-        ربات فقط پست‌های تازه را می‌بیند. برای پست‌هایی که قبلاً در کانال منتشر شده‌اند، بازه‌ی تاریخ را بدهید: سایت صفحه‌ی عمومی کانال (t.me/s/…) را می‌خواند و پست‌های
-        آن بازه را که با ✅ شروع می‌شوند یا 🎱 دارند فهرست می‌کند. اول فهرست را ببینید، بعد «ساخت خبرها» را بزنید؛ خبرها با تاریخ اصلی پستشان ساخته می‌شوند و پستی که قبلاً خبر شده تکراری
+        ربات فقط پست‌های تازه را می‌بیند. برای پست‌هایی که قبلاً در کانال منتشر شده‌اند، بازه‌ی تاریخ را بدهید (هر چقدر قدیمی باشد) و جست‌وجوی ✅ یا 🎱 را بزنید: سایت
+        صفحه‌ی عمومی کانال (t.me/s/…) را می‌خواند و پست‌های آن بازه را فهرست می‌کند. اول فهرست را ببینید، بعد «ساخت خبرها» را بزنید؛ خبرها با تاریخ اصلی پستشان ساخته می‌شوند و پستی که قبلاً خبر شده تکراری
         نمی‌شود. کانال باید عمومی باشد.
       </p>
-      <form action={previewPast} className="a-grid-fields">
-        <Field label="از تاریخ" hint="شمسی">
-          <input name="from" defaultValue={jal(b.from)} dir="ltr" placeholder="1405/07/01" required />
-        </Field>
-        <Field label="تا تاریخ" hint="شمسی">
-          <input name="to" defaultValue={jal(b.to)} dir="ltr" placeholder="1405/08/18" required />
-        </Field>
-        <div>
-          <SubmitButton className="a-btn" pendingText="در حال گشتن در کانال…">
-            پیش‌نمایش
-          </SubmitButton>
-        </div>
-      </form>
-      <form action={previewMidnight}>
-        <SubmitButton className="a-btn" pendingText="شروع…">
-          🎱 پیدا کردن «روایات نیمه شب» در شش ماه گذشته
-        </SubmitButton>
-      </form>
+      <div className="a-past-search">
+        <PastSearch kind="news" title="✅ خبرها" hint="پست‌هایی که با ✅ شروع می‌شوند؛ به بخش اخبار می‌روند." button="جست‌وجوی ✅" />
+        <PastSearch kind="midnight" title="🎱 روایات نیمه شب" hint="پست‌های 🎱؛ به بخش «روایات نیمه شب» می‌روند." button="جست‌وجوی 🎱" />
+      </div>
       {searching && (
         <p className="a-flash">
           در حال گشتن در کانال… {faNum(b.scanned ?? 0)} پست بررسی شد، {faNum(b.items.length)} پست پیدا شد (چند دقیقه طول می‌کشد؛ این صفحه خودش به‌روز می‌شود)
