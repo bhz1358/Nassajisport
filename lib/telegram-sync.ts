@@ -34,7 +34,6 @@ export type TelegramState = {
   enabled: boolean;
   /** Channel @username (without @) or numeric id; posts from other chats are ignored. */
   channel: string;
-  mode: "publish" | "draft";
   /** Minutes between checks. */
   every: number;
   offset?: number;
@@ -54,7 +53,7 @@ export type TelegramState = {
   log: { at: string; postId: number; title: string; action: "created" | "updated" }[];
 };
 
-const DEFAULT: TelegramState = { enabled: true, channel: "", mode: "publish", every: 30, processed: {}, log: [] };
+const DEFAULT: TelegramState = { enabled: true, channel: "", every: 30, processed: {}, log: [] };
 export const telegramState = (): TelegramState => ({ ...DEFAULT, ...readStore<Partial<TelegramState>>("telegram", () => ({})) });
 const saveState = (patch: Partial<TelegramState>) => writeStore("telegram", { ...telegramState(), ...patch });
 
@@ -149,8 +148,8 @@ async function saveMedia(messages: TgMessage[], title: string) {
 /** One channel post, from the bot or from the channel's web page. */
 type Source = { id: number; date: number; text: string; /** The fan report it came from. */ report?: FanReport; media: (title: string) => Promise<{ photos: string[]; videos: string[] }> };
 
-/** Builds (or rebuilds) the news post for one channel post. */
-async function buildPost(src: Source, existing: Post | undefined, state: TelegramState): Promise<Post> {
+/** Builds (or rebuilds) the news post for one channel post: published at once, unless a run over past posts asks for drafts. */
+async function buildPost(src: Source, existing: Post | undefined, draft = false): Promise<Post> {
   const parsed = parsePost(src.text);
   const title = parsed.title || "خبر";
   // #خبرنگار_هوادار: a fan's report, under the fan's name and in its own category.
@@ -202,7 +201,7 @@ async function buildPost(src: Source, existing: Post | undefined, state: Telegra
     categories: existing?.categories ?? (isFan ? [FAN_CATEGORY.slug, "news"] : category ? [category] : []),
     tags,
     featuredImage: featuredImage ?? firstImage(content),
-    status: existing?.status ?? (state.mode === "draft" ? "draft" : "publish"),
+    status: existing?.status ?? (draft ? "draft" : "publish"),
     createdBy: existing?.createdBy ?? "telegram",
   };
 }
@@ -311,7 +310,7 @@ export async function syncTelegram(): Promise<SyncResult> {
         const report = wanted ? reportOf(g.messages, text) : undefined;
         const src: Source = { id: main.message_id, date: main.date, text, report, media: (title) => saveMedia(g.messages, title) };
         if (existing && wanted) {
-          const post = await buildPost(src, existing, state);
+          const post = await buildPost(src, existing);
           savePosts(getAllPosts().map((p) => (p.id === post.id ? post : p)));
           log.unshift({ at: new Date().toISOString(), postId: post.id, title: post.title, action: "updated" });
           updated++;
@@ -320,7 +319,7 @@ export async function syncTelegram(): Promise<SyncResult> {
           processed[keyOf(main.chat, main.message_id)] = report.postId;
         } else if (!existing && wanted) {
           const pending = report?.status === "pending" ? report : undefined;
-          const post = pending ? await publishFromChannel(pending, g.messages, text) : await buildPost(src, undefined, state);
+          const post = pending ? await publishFromChannel(pending, g.messages, text) : await buildPost(src, undefined);
           if (!pending) savePosts([post, ...getAllPosts()]);
           processed[keyOf(main.chat, main.message_id)] = post.id;
           log.unshift({ at: new Date().toISOString(), postId: post.id, title: post.title, action: "created" });
@@ -599,18 +598,17 @@ export function startBackfill(ids: number[], mode: "publish" | "draft"): { ok: t
   void (async () => {
     const channel = channelName(telegramState().channel);
     try {
-      const runMode = backfillState().mode ?? telegramState().mode;
+      const runMode = backfillState().mode;
       for (const item of backfillState().items) {
         if (item.postId || item.skip) continue;
-        // This run's publish/draft choice wins over the channel setting.
-        const state = { ...telegramState(), mode: runMode };
+        const state = telegramState();
         // Made meanwhile by the bot (or an earlier run)?
         const already = findProcessed(state.processed, { username: channel }, item.id);
         let postId = already;
         let error: string | undefined;
         if (!already) {
           try {
-            const post = await buildPost({ id: item.id, date: Date.parse(item.date) / 1000, text: item.text, media: (title) => saveWebMedia(item, title) }, undefined, state);
+            const post = await buildPost({ id: item.id, date: Date.parse(item.date) / 1000, text: item.text, media: (title) => saveWebMedia(item, title) }, undefined, runMode === "draft");
             savePosts([post, ...getAllPosts()]);
             postId = post.id;
             const s2 = telegramState();

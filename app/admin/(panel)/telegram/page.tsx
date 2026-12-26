@@ -54,7 +54,7 @@ async function saveSettings(fd: FormData) {
   const channel = str(fd, "channel").replace(/^https?:\/\/t\.me\//i, "").replace(/^@/, "").trim();
   if (channel && !/^(-?\d{5,}|[A-Za-z][A-Za-z0-9_]{3,31})$/.test(channel)) redirect(withError(BACK, "آیدی کانال را مثل @nassajisport یا لینک t.me/nassajisport وارد کنید."));
   const every = [15, 30, 60].includes(Number(str(fd, "every"))) ? Number(str(fd, "every")) : 30;
-  writeStore("telegram", { ...telegramState(), channel, every, enabled: fd.get("enabled") === "on", mode: str(fd, "mode") === "draft" ? "draft" : "publish" });
+  writeStore("telegram", { ...telegramState(), channel, every, enabled: fd.get("enabled") === "on" });
   redirect(`${BACK}?ok=saved`);
 }
 
@@ -87,7 +87,7 @@ export default async function TelegramPage({ searchParams }: { searchParams: Pro
       <PageHead title="تلگرام" />
       <Flash searchParams={searchParams} />
       <p className="a-hint">
-        پست‌های کانال که <b>با ✅ شروع می‌شوند</b> خودکار خبر سایت می‌شوند: خط اول (جلوی ✅) تیتر است و بقیه متن خبر. عکس پست (یا اولین عکس آلبوم) در کادر
+        پست‌های کانال که <b>با ✅ شروع می‌شوند</b> خودکار و مستقیم در سایت منتشر می‌شوند (بدون پیش‌نویس): خط اول (جلوی ✅) تیتر است و بقیه متن خبر. عکس پست (یا اولین عکس آلبوم) در کادر
         سایت قرار می‌گیرد، بالای صفحهٔ خبر می‌آید و خبر تا دو روز جزو اولین اسلایدهای بالای صفحهٔ اصلی است؛ پست بدون عکس یک کاور با رنگ و لوگوی نساجی می‌گیرد. سئو، برچسب‌ها و دسته خودکار است. اگر پستی بعداً در کانال ویرایش
         شود، خبر سایت هم به‌روز می‌شود.
       </p>
@@ -107,12 +107,6 @@ export default async function TelegramPage({ searchParams }: { searchParams: Pro
           </label>
           <Field label="کانال" hint="فقط پست‌های این کانال خوانده می‌شود">
             <input name="channel" defaultValue={s.channel ? `@${s.channel}` : ""} dir="ltr" placeholder="@nassajisport" />
-          </Field>
-          <Field label="خبرهای ساخته‌شده">
-            <select name="mode" defaultValue={s.mode}>
-              <option value="publish">مستقیم منتشر شوند</option>
-              <option value="draft">پیش‌نویس بمانند تا سردبیر منتشر کند</option>
-            </select>
           </Field>
           <Field label="هر چند وقت بررسی شود">
             <select name="every" defaultValue={String(s.every)}>
@@ -241,7 +235,7 @@ function PastPosts() {
             {!running && pending > 0 && (
               <div className="a-past-bar">
                 <CheckAll form="past-form" name="ids" />
-                <select name="mode" defaultValue={b.mode ?? telegramState().mode} aria-label="انتشار یا پیش‌نویس">
+                <select name="mode" defaultValue="publish" aria-label="انتشار یا پیش‌نویس">
                   <option value="publish">تیک‌خورده‌ها مستقیم منتشر شوند</option>
                   <option value="draft">تیک‌خورده‌ها پیش‌نویس بمانند (برای مرور قبل از انتشار)</option>
                 </select>
