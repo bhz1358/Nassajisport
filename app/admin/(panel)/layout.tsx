@@ -1,3 +1,4 @@
+import { pendingMessages } from "@/lib/fan-wall";
 import { getFanReports } from "@/lib/fan-reports";
 import Link from "next/link";
 import { logout } from "../actions";
@@ -22,7 +23,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <small>پنل مدیریت</small>
           </span>
         </Link>
-        <AdminNav role={user.role} pendingComments={pendingCount()} pendingReports={getFanReports().filter((r) => r.status === "pending").length} />
+        <AdminNav role={user.role} pendingComments={pendingCount()} pendingReports={getFanReports().filter((r) => r.status === "pending").length} pendingMessages={pendingMessages()} />
         <div className="a-side-foot">
           <Link href="/" target="_blank" className="a-btn a-btn-small">
             مشاهده سایت ↗

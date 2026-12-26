@@ -30,6 +30,7 @@ const GROUPS: { title: string; items: { href: string; label: string }[] }[] = [
       { href: "/admin/quiz/", label: "چالش نساجی‌شناسی" },
       { href: "/admin/fans/", label: "هواداران (ثبت‌نامی‌ها)" },
       { href: "/admin/fan-reports/", label: "خبرنگار هوادار" },
+      { href: "/admin/messages/", label: "پیام به تیم" },
     ],
   },
   {
@@ -49,7 +50,7 @@ const GROUPS: { title: string; items: { href: string; label: string }[] }[] = [
 ];
 
 /** Panel menu; sections the user's role cannot open are left out. */
-export function AdminNav({ role, pendingComments = 0, pendingReports = 0 }: { role: Role; pendingComments?: number; pendingReports?: number }) {
+export function AdminNav({ role, pendingComments = 0, pendingReports = 0, pendingMessages = 0 }: { role: Role; pendingComments?: number; pendingReports?: number; pendingMessages?: number }) {
   const pathname = usePathname();
   const allowed = (href: string) => {
     const section = sectionOfPath(href);
@@ -70,6 +71,7 @@ export function AdminNav({ role, pendingComments = 0, pendingReports = 0 }: { ro
             <Link key={i.href} href={i.href} aria-current={i.href === active ? "page" : undefined}>
               {i.label}
               {i.href === "/admin/comments/" && pendingComments > 0 && <span className="a-badge">{pendingComments.toLocaleString("fa-IR")}</span>}
+              {i.href === "/admin/messages/" && pendingMessages > 0 && <span className="a-badge">{pendingMessages.toLocaleString("fa-IR")}</span>}
               {i.href === "/admin/fan-reports/" && pendingReports > 0 && <span className="a-badge">{pendingReports.toLocaleString("fa-IR")}</span>}
             </Link>
           ))}

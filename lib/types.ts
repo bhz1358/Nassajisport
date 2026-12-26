@@ -161,6 +161,8 @@ export type LeagueData = {
 export type ColorMode = "auto" | "light" | "dark";
 
 export type Settings = {
+  /** «پیام به تیم» without an editor's approval (only the word filter). */
+  messagesDirect?: boolean;
   title: string;
   description: string;
   /** Site logo URL; the bundled /logo.webp when not set. */

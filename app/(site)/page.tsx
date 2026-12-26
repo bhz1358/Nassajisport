@@ -8,6 +8,7 @@ import { HomeBanner } from "./HomeBanner";
 import { PredictBox } from "./predict/PredictBox";
 import { TopFans } from "./predict/TopFans";
 import { BestPlayerBox } from "./ratings/BestPlayerBox";
+import { HomeWall } from "./messages/wall";
 import { FanReporterBox } from "./fan-reporter/box";
 import { QuizBox } from "./quiz/QuizBox";
 import {
@@ -188,6 +189,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           <AdSlot slot={4} className="pbox-sticky" />
         </aside>
       </div>
+
+      <HomeWall />
 
       <AdSlot slot={3} className="pbox-wide" />
 

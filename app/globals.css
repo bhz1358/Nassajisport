@@ -1954,3 +1954,122 @@ html[dir="ltr"] .breaking a { unicode-bidi: isolate; }
   }
 }
 @media (prefers-reduced-motion: reduce) { .tab-light > span, .tabbar a svg { transition: none; } }
+
+/* ---------- «پیام به تیم»: woven labels ----------
+   Nassaji means textile: the section is a dark cloth, each message a label sewn on it.
+   Its own colours, the same in light and dark mode. */
+.fw {
+  --fw-line: rgb(233 206 150 / 0.5);
+  color: #f7efe0; border-radius: 24px; border: 1px solid rgb(233 206 150 / 0.22); position: relative; isolation: isolate; overflow: hidden;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.022) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.14) 0 2px, transparent 2px 6px),
+    radial-gradient(90% 120% at 85% 0%, #7d1429 0%, transparent 60%),
+    radial-gradient(80% 120% at 0% 100%, #1d2c5c 0%, transparent 62%),
+    #1a0a12;
+}
+.fw h1, .fw h2 { color: #fff8ea; margin: 0; }
+.fw-page { padding: clamp(16px, 3.5vw, 40px); margin: 18px 0; display: grid; gap: clamp(28px, 4vw, 44px); }
+.fw-page > *, .fw-home > * { min-width: 0; }
+.fw-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(20px, 4vw, 48px); align-items: center; }
+.fw-hero h1 { font-size: clamp(2.1rem, 5.4vw, 3.6rem); line-height: 1.3; font-weight: 900; }
+.fw-hero-text p { color: #e3d3c0; margin: 8px 0 0; max-width: 34ch; }
+.fw-kicker { display: inline-block; border: 1px dashed var(--fw-line); border-radius: 999px; padding: 3px 14px; font-size: 0.84rem; font-weight: 700; color: #f0d79f; margin-bottom: 10px; }
+.fw-stats { display: flex; gap: 28px; margin: 18px 0 0; }
+.fw-stats div { display: flex; align-items: baseline; gap: 7px; }
+.fw-stats dd { margin: 0; font-size: 1.7rem; font-weight: 900; color: #f0d79f; }
+.fw-stats dt { color: #d5c3b0; font-size: 0.88rem; }
+
+/* The label: cloth, a stitched line inside the edge. */
+.fw-card, .fw-composer { position: relative; border-radius: 16px; padding: 24px 24px 20px; box-shadow: 0 12px 28px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.1); }
+.fw-card::before, .fw-composer::before { content: ""; position: absolute; inset: 8px; border: 1.5px dashed var(--stitch, var(--fw-line)); border-radius: 11px; pointer-events: none; }
+.fw-card { display: flex; flex-direction: column; gap: 14px; min-height: 212px; background: var(--weave), var(--cloth); --weave: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 4px); }
+.fw-card.is-red { --cloth: linear-gradient(155deg, #a01c36, #6d1023); }
+.fw-card.is-navy { --cloth: linear-gradient(155deg, #2a3f7e, #16224a); }
+.fw-card.is-ink { --cloth: linear-gradient(155deg, #37303a, #1c181f); }
+.fw-card.is-gold { --cloth: linear-gradient(155deg, #f6e4b8, #d8b46a); --stitch: rgb(110 20 38 / 0.55); color: #34130f; }
+.fw-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fw-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 700; color: inherit; min-width: 0; }
+a.fw-chip:hover { text-decoration: underline; }
+.fw-chip img, .fw-chip i { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: top; background: rgb(0 0 0 / 0.28); flex: none; }
+.fw-chip img.is-logo { object-fit: contain; background: none; }
+.fw-chip i { display: grid; place-items: center; font-style: normal; font-size: 0.8rem; color: #fff; }
+.fw-star { font-size: 0.76rem; font-weight: 800; background: #6d1023; color: #fbe9c0; border-radius: 999px; padding: 2px 11px; white-space: nowrap; }
+.fw-text { margin: 0; font-size: 1.14rem; font-weight: 700; line-height: 1.95; overflow-wrap: anywhere; flex: 1; }
+.fw-card footer { display: flex; align-items: center; gap: 10px; }
+.fw-by { display: grid; line-height: 1.55; flex: 1; min-width: 0; }
+.fw-by b { font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-by small { font-size: 0.76rem; opacity: 0.82; }
+.fw-like { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; min-width: 64px; justify-content: center; padding: 0 14px; border-radius: 999px; border: 1.5px solid currentColor; background: rgb(0 0 0 / 0.16); color: inherit; font: inherit; font-weight: 800; cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.fw-like svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; transition: fill 0.2s; }
+.fw-like:hover { background: rgb(0 0 0 / 0.3); }
+.fw-like[aria-pressed="true"] { background: #fff; border-color: #fff; color: #c2183a; }
+.fw-like[aria-pressed="true"] svg { fill: currentColor; }
+.fw-like:focus-visible, .fw a:focus-visible, .fw-dots button:focus-visible { outline: 3px solid #f0d79f; outline-offset: 2px; }
+.fw-like.is-pop svg { animation: fw-pop 0.45s var(--ease); }
+@keyframes fw-pop { 40% { transform: scale(1.45); } }
+
+/* Writing: a cream label. */
+.fw-composer { background: repeating-linear-gradient(90deg, rgb(120 80 30 / 0.05) 0 1px, transparent 1px 4px), linear-gradient(160deg, #fffaf0, #f1e2c3); --stitch: rgb(142 27 46 / 0.45); color: #34130f; display: grid; gap: 12px; }
+.fw-to { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.92rem; }
+.fw-composer select, .fw-composer input, .fw-composer textarea { font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1.5px solid rgb(142 27 46 / 0.35); border-radius: 0; min-width: 0; color-scheme: light; }
+.fw-composer select { flex: 1; min-height: 44px; font-weight: 800; color: #8e1b2e; }
+.fw-composer textarea { width: 100%; resize: none; font-size: 1.2rem; font-weight: 700; line-height: 1.9; border: 0; padding: 4px 0; field-sizing: content; min-height: 6.2em; }
+.fw-composer ::placeholder { color: #80614f; opacity: 1; font-weight: 500; }
+.fw-composer :is(select, input, textarea):focus-visible { outline: 2px solid #8e1b2e; outline-offset: 3px; border-radius: 4px; }
+.fw-composer-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fw-sign { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; min-width: 0; font-size: 0.92rem; }
+.fw-sign b { white-space: nowrap; }
+.fw-sign input { width: 100%; max-width: 150px; min-height: 40px; }
+.fw-ring { --c: #8e1b2e; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 0.84rem; background: radial-gradient(closest-side, #fbf2de 80%, transparent 82%), conic-gradient(var(--c) calc(var(--p) * 1turn), rgb(142 27 46 / 0.17) 0); }
+.fw-ring.is-near { --c: #b45309; color: #9a4508; }
+.fw-ring.is-over { --c: #dc2626; color: #b91c1c; }
+.fw-composer .btn { min-height: 46px; background: #8e1b2e; color: #fff; }
+.fw-composer .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.fw-error { margin: 0; color: #a01622; font-weight: 700; }
+.fw-gate { justify-items: start; }
+.fw-gate p { margin: 0; }
+.fw-sent { justify-items: center; text-align: center; padding-block: 40px; outline: none; }
+.fw-sent > span { font-size: 2.4rem; line-height: 1.2; }
+.fw-sent strong { font-size: 1.35rem; }
+.fw-sent p { margin: 0; }
+
+.fw-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.fw-wall { display: grid; gap: 18px; scroll-margin-top: 110px; }
+.fw-sort { display: inline-flex; background: rgb(0 0 0 / 0.32); border-radius: 999px; padding: 4px; }
+.fw-sort a, .fw-chips a { color: #ecdcc6; font-size: 0.9rem; font-weight: 700; border-radius: 999px; min-height: 40px; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px; white-space: nowrap; }
+.fw-sort a[aria-current], .fw-chips a[aria-current] { background: #f0d79f; color: #34130f; border-color: #f0d79f; }
+.fw-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fw-chips a { border: 1px dashed var(--fw-line); }
+.fw-chips a:not([aria-current]):hover { background: rgb(255 255 255 / 0.08); }
+.fw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 18px; }
+.fw-empty { margin: 0; padding: 34px 16px; text-align: center; border: 1.5px dashed var(--fw-line); border-radius: 16px; color: #ecdcc6; }
+.fw-next { margin: 6px 0 0; text-align: center; }
+.fw-past { display: grid; gap: 14px; }
+.fw-past h2 { font-size: 1.15rem; }
+
+.fw-home { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(20px, 4vw, 52px); align-items: center; padding: clamp(22px, 4vw, 44px); }
+.fw-home h2 { font-size: clamp(1.8rem, 4vw, 2.7rem); font-weight: 900; line-height: 1.35; }
+.fw-home-intro p { color: #e3d3c0; margin: 6px 0 18px; font-size: 1.04rem; }
+.fw-home-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.fw-more { color: #f0d79f; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+.fw-more:hover { text-decoration: underline; }
+.fw-first { justify-content: center; text-align: center; }
+.fw-first .fw-text { flex: none; }
+.fw-stage { display: grid; }
+.fw-stage > div { grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(10px) rotate(-1deg); transition: opacity 0.45s, transform 0.55s var(--ease), visibility 0s 0.45s; display: grid; }
+.fw-stage > .is-on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.fw-dots { display: flex; justify-content: center; margin-top: 8px; }
+.fw-dots button { width: 32px; height: 32px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.fw-dots button::before { content: ""; width: 9px; height: 9px; border-radius: 99px; background: rgb(255 255 255 / 0.36); transition: width 0.3s, background 0.3s; }
+.fw-dots button[aria-current]::before { width: 24px; background: #f0d79f; }
+.fw-player { padding: clamp(16px, 3vw, 28px); display: grid; gap: 18px; }
+.fw-player-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fw-player-head h2 { font-size: 1.3rem; }
+@media (max-width: 800px) {
+  .fw-hero, .fw-home { grid-template-columns: minmax(0, 1fr); }
+  .fw-composer-foot .btn { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fw-stage > div, .fw-like.is-pop svg { transition: none; animation: none; transform: none; }
+}

@@ -4,6 +4,7 @@ import { AdSlot } from "../../ad-slot";
 import Link from "@/lib/i18n/client";
 import { notFound } from "next/navigation";
 import { SampleNotice, SectionHeader, StoryCard } from "../../components";
+import { PlayerWall } from "../../messages/wall";
 import { PlayerCard, PlayerPhoto } from "../../squad-ui";
 import { ageOn, getPlayer, getSquad, newsAboutPlayer, positionLabel } from "@/lib/squad";
 import { absUrl, ldJson, shareMeta, siteOrigin } from "@/lib/seo-site";
@@ -151,6 +152,8 @@ export default async function PlayerPage({ params }: Props) {
           </dl>
         </aside>
       </div>
+
+      <PlayerWall slug={player.slug} name={tr.x(player.name)} />
 
       {teammates.length > 0 && (
         <section className="block">

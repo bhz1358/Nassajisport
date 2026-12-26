@@ -4,6 +4,7 @@ import { addGivenAds } from "./given-ads";
 import { checkGoals } from "./goal-notices";
 import { maybeLiveSync } from "./live-sync";
 import { maybeNightlyBackup } from "./backup";
+import { cleanWall } from "./fan-wall";
 import { flushReportNotices } from "./fan-report-notice";
 import { sendFinishedStories } from "./story-send";
 import { styleSquadPhotos } from "./player-photos";
@@ -23,6 +24,11 @@ export function startScheduler() {
     console.error("ads:", (e as Error).message);
   }
   const tick = async () => {
+    try {
+      cleanWall();
+    } catch (e) {
+      console.error("wall:", (e as Error).message);
+    }
     await runReminders().catch((e) => console.error("reminders:", (e as Error).message));
     await flushReportNotices().catch((e) => console.error("report notices:", (e as Error).message));
     await maybeNightlyBackup().catch((e) => console.error("backup:", (e as Error).message));

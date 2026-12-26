@@ -55,6 +55,7 @@ async function save(fd: FormData) {
     title: str(fd, "title") || s.title,
     description: str(fd, "description"),
     ticketsUrl,
+    messagesDirect: fd.get("messagesReview") === "on" ? undefined : true,
     social,
   });
   redirect("/admin/settings/?ok=saved");
@@ -139,6 +140,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Field label="لینک (اختیاری)" hint="با کلیک روی بنر باز می‌شود؛ مثلاً /team/ یا https://…">
             <input name="bannerLink" defaultValue={s.homeBanner?.link ?? ""} dir="ltr" />
           </Field>
+        </fieldset>
+        <fieldset className="a-fieldset" id="messages">
+          <legend>پیام به تیم</legend>
+          <label className="a-check">
+            <input type="checkbox" name="messagesReview" defaultChecked={!s.messagesDirect} /> پیام‌ها قبل از انتشار تأیید من را لازم دارند
+          </label>
+          <p className="a-hint">اگر خاموش باشد، پیام هواداران مستقیم منتشر می‌شود. فحش و توهین در هر دو حالت خودکار رد می‌شود و پیام دارای لینک، شماره یا آیدی همیشه منتظر تأیید می‌ماند.</p>
         </fieldset>
         <fieldset className="a-fieldset">
           <legend>شبکه‌های اجتماعی</legend>

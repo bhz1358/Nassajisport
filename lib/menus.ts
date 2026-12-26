@@ -32,6 +32,7 @@ export function getMenus(): Menus {
 const ADDED: { id: string; item: MenuItem }[] = [
   { id: "fan-reporter", item: { label: "خبرنگار هوادار", href: "/fan-reporter/" } },
   { id: "midnight-stories", item: { label: "روایات نیمه شب", href: "/category/midnight-stories/" } },
+  { id: "messages", item: { label: "پیام به تیم", href: "/messages/" } },
   { id: "quiz", item: { label: "نساجی‌شناسی", href: "/quiz/" } },
 ];
 
