@@ -2,34 +2,16 @@ import { getTr } from "@/lib/i18n/server";
 import Link from "@/lib/i18n/client";
 import { permanentRedirect } from "next/navigation";
 import { AdSlot } from "./ad-slot";
-import { FitToColumn, HeroSlider, MediaRail, type HeroSlide } from "./client";
-import { LiveNow, WeekSchedule } from "./week-schedule";
-import { HomeBanner } from "./HomeBanner";
-import { PredictBox } from "./predict/PredictBox";
-import { TopFans } from "./predict/TopFans";
-import { BestPlayerBox } from "./ratings/BestPlayerBox";
-import { HomeWall } from "./messages/wall";
-import { FanReporterBox } from "./fan-reporter/box";
-import { QuizBox } from "./quiz/QuizBox";
-import {
-  BreakingBar,
-  NewsCard,
-  NextMatchCard,
-  OpinionCard,
-  QuoteCard,
-  SampleNotice,
-  SectionHeader,
-  HomeStandings,
-  StoryRow,
-  VideoCard,
-} from "./components";
-import { categoryName, getNews, getPublished, isSampleContent } from "@/lib/content";
+import { FanClub } from "./fans/club";
+import { FanTile, Lead, LiveStrip, MatchBar, NewsRow, ReadRow, ShortTable, VideoTile } from "./home";
+import { SampleNotice, SectionHeader } from "./components";
+import { getNews, getPublished, isSampleContent } from "@/lib/content";
 import { FAN_CATEGORY } from "@/lib/fan-reports";
 import { headerUrl } from "@/lib/form";
 import { LANG_INFO } from "@/lib/i18n/config";
-import { getLeague, getNextClubMatch } from "@/lib/league";
-import { postImage } from "@/lib/images";
-import { getSettings, smallLogoUrl } from "@/lib/settings";
+import { navPath } from "@/lib/nav-icons";
+import { pickAd } from "@/lib/ads";
+import { getSettings } from "@/lib/settings";
 import { MIDNIGHT_CATEGORY, OPINION_CATEGORIES, PRESS_CATEGORY, VIDEO_CATEGORY } from "@/lib/site";
 import type { Post } from "@/lib/types";
 import type { Metadata } from "next";
@@ -83,180 +65,94 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     const post = getPublished().find((x) => x.id === wpId);
     if (post) permanentRedirect(tr.href(headerUrl(post.path)));
   }
-  const week = Number(sp.week) || undefined;
   const isSample = isSampleContent();
   // «روایات نیمه شب» has its own page; the home page is for news.
   const news = tr.posts(getNews().filter((p) => !p.categories.includes(MIDNIGHT_CATEGORY.slug)));
-  const league = getLeague();
-  const logo = smallLogoUrl(getSettings());
 
   // Each story appears once on the page: take() hands out posts that were not used yet.
   const used = new Set<number>();
   const take = (list: Post[], n: number) => {
-    const out: Post[] = [];
-    for (const p of list) {
-      if (out.length >= n) break;
-      if (used.has(p.id)) continue;
-      used.add(p.id);
-      out.push(p);
-    }
+    const out = list.filter((p) => !used.has(p.id)).slice(0, n);
+    out.forEach((p) => used.add(p.id));
     return out;
   };
   const inCat = (...slugs: string[]) => news.filter((p) => p.categories.some((c) => slugs.includes(c)));
 
-  // Daily news: the newest stories in order of their date, even when the slider shows them too.
-  const notVideo = news.filter((p) => !p.categories.includes(VIDEO_CATEGORY));
-  const daily = take(notVideo, 5);
-  // More news under the cards; FitToColumn shows as many as fit beside the sidebar.
-  const dailyMore = take(notVideo, 24);
-  // The top of the page: the channel's newest posts (three at most, for two days), pinned stories, then the newest.
+  // The top: the channel's newest posts (three at most, for two days), pinned stories, then the newest.
   const recent = Date.now() - 2 * 86_400_000;
   const fromChannel = news.filter((p) => p.createdBy === "telegram" && Date.parse(p.date) > recent).slice(0, 3);
-  const heroPosts = [...fromChannel, ...news.filter((p) => p.sticky), ...news].filter((p, i, all) => all.indexOf(p) === i).slice(0, 5);
-  heroPosts.forEach((p) => used.add(p.id));
-  const slides: HeroSlide[] = heroPosts.map((p) => ({
-    id: p.id,
-    path: p.path,
-    title: p.title,
-    excerpt: p.excerpt,
-    kicker: tr.x(categoryName(p.categories[0] ?? "")) || tr("خبر ویژه"),
-    image: postImage(p),
-    isVideo: p.categories.includes(VIDEO_CATEGORY),
-  }));
-  const breaking = news.slice(0, 6);
-  const videos = take(inCat(VIDEO_CATEGORY), 8);
-  const opinions = take(inCat(...OPINION_CATEGORIES), 3);
-  const fanPosts = inCat(FAN_CATEGORY.slug).slice(0, 5);
-  const press = take(inCat(PRESS_CATEGORY), 2);
-  const more = take(news, 6);
-
-  const nextMatch = getNextClubMatch(league);
+  const top = [...new Set([...fromChannel, ...news.filter((p) => p.sticky), ...news])];
+  const [lead] = take(top, 1);
+  const beside = take(top, 3);
+  // Fan reports, analysis and press conferences have a place of their own below.
+  const reads = take(inCat(...OPINION_CATEGORIES, PRESS_CATEGORY), 3);
+  const fanPosts = take(inCat(FAN_CATEGORY.slug), 4);
+  // The rest in order of their date; more of them next to a tall ad, so the columns end together.
+  const count = 8 + (pickAd(2) ? 4 : 0) + (pickAd(4) ? 8 : 0);
+  const latest = take(news.filter((p) => !p.categories.includes(VIDEO_CATEGORY)), count);
+  const videos = take(inCat(VIDEO_CATEGORY), 4);
 
   return (
     <>
       <HomeJsonLd />
       <h1 className="sr-only">{tr.rich("{0}: اخبار نساجی مازندران، نتایج زنده و جدول لیگ برتر", tr.x(getSettings().title))}</h1>
-      <LiveNow fixtures={league.fixtures} />
-      <HomeBanner />
-      <HeroSlider slides={slides} logo={logo} />
-      <BreakingBar posts={breaking} />
+      <MatchBar />
+      <LiveStrip />
+      {lead && (
+        <div className={`top-news${beside.length ? "" : " is-alone"}`}>
+          <Lead post={lead} />
+          {beside.length > 0 && <ul className="nrows">{beside.map((p) => <NewsRow key={p.id} post={p} />)}</ul>}
+        </div>
+      )}
       <AdSlot slot={1} className="pbox-top" />
-
       {isSample && <SampleNotice>{tr("پیش‌نمایش با محتوای نمونه؛ با وارد کردن خروجی وردپرس، خبرهای واقعی جایگزین می‌شوند.")}</SampleNotice>}
 
-      <HomeWall />
-
-      <div className="home-main">
-        <section aria-labelledby="daily-title">
-          <SectionHeader title={<span id="daily-title">{tr("اخبار روزانه")}</span>} href="/category/news/" />
-          <div className="daily-grid">
-            {daily.map((p, i) => (
-              <NewsCard key={p.id} post={p} withImage featured={i === 0} />
-            ))}
-          </div>
-          {dailyMore.length > 0 && (
-            <FitToColumn target=".home-side" mobileCount={6} className="daily-more">
-              {dailyMore.map((p) => (
-                <StoryRow key={p.id} post={p} />
-              ))}
-            </FitToColumn>
-          )}
-        </section>
-
-        <aside className="home-side">
-          <NextMatchCard f={nextMatch} />
-          <PredictBox />
-          <QuizBox />
-          <BestPlayerBox />
-          <TopFans />
-          <FanReporterBox />
+      <div className="home-cols">
+        {latest.length > 0 && (
+          <section className="hsec" aria-labelledby="latest-title">
+            <SectionHeader title={<span id="latest-title">{tr("آخرین خبرها")}</span>} href="/category/news/" />
+            <ul className="nrows is-latest">{latest.map((p) => <NewsRow key={p.id} post={p} />)}</ul>
+          </section>
+        )}
+        <aside>
+          <section className="hsec" aria-labelledby="table-title">
+            <SectionHeader title={<span id="table-title">{tr("جدول لیگ برتر")}</span>} href="/league/" />
+            <ShortTable />
+          </section>
           <AdSlot slot={2} />
-          {league.fixtures.some((f) => f.round) && (
-            <div className="panel" id="home-weeks">
-              <SectionHeader title={tr("دیدارهای هفته")} href="/league/#schedule" />
-              <WeekSchedule
-                fixtures={league.fixtures}
-                week={week}
-                totalWeeks={Math.max(0, (league.standings.length - 1) * 2)}
-                basePath="/"
-                anchor="home-weeks"
-                compact
-              />
-            </div>
-          )}
-          <div className="panel">
-            <SectionHeader title={tr("جدول رده‌بندی لیگ")} href="/league/" />
-            <HomeStandings rows={league.standings} />
-          </div>
-          <AdSlot slot={4} className="pbox-sticky" />
+          <AdSlot slot={4} />
         </aside>
       </div>
 
+      <FanClub />
       <AdSlot slot={3} className="pbox-wide" />
 
       {videos.length > 0 && (
-        <section className="block" aria-labelledby="media-title">
-          <SectionHeader title={<span id="media-title">{tr("چندرسانه‌ای")}</span>} href="/category/video/" />
-          <MediaRail label={tr("ویدیوها")}>
-            {videos.map((p) => (
-              <VideoCard key={p.id} post={p} />
-            ))}
-          </MediaRail>
+        <section className="hsec" aria-labelledby="media-title">
+          <SectionHeader title={<span id="media-title">{tr("ویدیو")}</span>} href="/category/video/" />
+          <div className="hrail">{videos.map((p) => <VideoTile key={p.id} post={p} />)}</div>
         </section>
       )}
 
-      {fanPosts.length > 0 && (
-        <section className="block" aria-labelledby="fans-title">
-          <SectionHeader title={<span id="fans-title">{tr("📸 خبرنگار هوادار")}</span>} href={`/category/${FAN_CATEGORY.slug}/`} />
-          <div className="fan-reporter-posts">
-            {fanPosts.map((p) => (
-              <NewsCard key={p.id} post={p} withImage />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {opinions.length > 0 && (
-        <section className="block">
-          <SectionHeader title={tr("تحلیل و یادداشت")} href="/category/review/" />
-          <div className="rail rail-3">
-            {opinions.map((p) => (
-              <OpinionCard key={p.id} post={p} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="split block">
-        <section>
-          <SectionHeader title={tr("اخبار بیشتر")} href="/category/news/" />
-          <div className="rows">
-            {more.map((p) => (
-              <StoryRow key={p.id} post={p} />
-            ))}
-          </div>
-        </section>
-        <aside className="side-stack">
-          {press.length > 0 && (
-            <div className="panel">
-              <SectionHeader title={tr("نشست خبری")} href="/category/press-conference/" />
-              <div className="quotes">
-                {press.map((p) => (
-                  <QuoteCard key={p.id} post={p} />
-                ))}
-              </div>
+      <div className={`home-pair${reads.length ? "" : " is-alone"}`}>
+        <section className="hsec" aria-labelledby="fans-title">
+          <SectionHeader title={<span id="fans-title">{tr("خبرنگار هوادار")}</span>} href={`/category/${FAN_CATEGORY.slug}/`} />
+          <div className="hrail is-tall">
+            {fanPosts.map((p) => <FanTile key={p.id} post={p} />)}
+            <div className="fan-send">
+              <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d={navPath("camera")} fill="currentColor" fillRule="evenodd" /></svg>
+              <strong>{tr("گزارش خودت را بفرست")}</strong>
+              <p>{tr("عکس یا ویدیو با نام خودت منتشر می‌شود")}</p>
+              <Link href="/fan-reporter/" className="btn btn-line">{tr("ارسال گزارش")}</Link>
             </div>
-          )}
-          <Link href="/team/" className="team-cta">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo} alt="" width={56} height={56} />
-            <span>
-              <strong>{tr("تیم نساجی مازندران")}</strong>
-              <small>{tr("ترکیب، بازیکنان و کادر فنی")}</small>
-            </span>
-            <span aria-hidden="true">{tr.next}</span>
-          </Link>
-        </aside>
+          </div>
+        </section>
+        {reads.length > 0 && (
+          <section className="hsec" aria-labelledby="reads-title">
+            <SectionHeader title={<span id="reads-title">{tr("تحلیل و نشست خبری")}</span>} href="/category/review/" />
+            <ul className="rrows">{reads.map((p) => <ReadRow key={p.id} post={p} />)}</ul>
+          </section>
+        )}
       </div>
     </>
   );

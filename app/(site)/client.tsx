@@ -1,11 +1,10 @@
 "use client";
 
-import { photoSet } from "@/lib/photo-sizes";
 import { createPortal } from "react-dom";
 
 import Link, { useSitePath, useSiteRouter, useTr } from "@/lib/i18n/client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { splitTitle } from "@/lib/title";
+import { openMore } from "./more-menu";
 
 export function ReadingProgress() {
   const [progress, setProgress] = useState(0);
@@ -50,7 +49,11 @@ export function ShareBar({ title }: { title: string }) {
   );
 }
 
-type NavItem = { label: string; href: string; icon?: string; children?: NavItem[] };
+type NavItem = { label: string; href: string; icon?: string; children?: NavItem[]; /** Other addresses under this item. */ also?: string[] };
+
+/** The fans' pages: all of them light «هواداران» in the menus. */
+export const FAN_PATHS = ["/fans/", "/predict/", "/messages/", "/quiz/", "/ratings/", "/fan-reporter/", "/category/fan-reporter/"];
+const MORE_ICON = "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z";
 
 const isExternal = (href: string) => /^https?:\/\//i.test(href);
 const pathOf = (href: string) => href.split(/[?#]/)[0];
@@ -82,7 +85,7 @@ function NavLink({ item, className, ...rest }: { item: NavItem; className?: stri
 }
 
 /**
- * Main menu, the twin of the bottom one: a picture over each word on a dark track, and a lamp
+ * Main menu of wide screens, the twin of the bottom one: a picture over each word, and a lamp
  * that shines on the current page and glides to whatever item the pointer or keyboard is on. Items with a submenu open a
  * glass panel on hover (desktop) or with the arrow beside them (touch, keyboard).
  */
@@ -100,7 +103,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
   // current when one of its submenu items is. External links never match.
   const activeIndex = items.reduce(
     (best, item, i) => {
-      const paths = [item.href, ...(item.children ?? []).map((c) => c.href)].filter((h) => h && !isExternal(h)).map(pathOf);
+      const paths = [item.href, ...(item.also ?? []), ...(item.children ?? []).map((c) => c.href)].filter((h) => h && !isExternal(h)).map(pathOf);
       const hit = paths.filter((p) => (p === "/" ? pathname === "/" : pathname.startsWith(p))).sort((x, y) => y.length - x.length)[0];
       return hit !== undefined && (best.len < 0 || hit.length > best.len) ? { i, len: hit.length } : best;
     },
@@ -181,7 +184,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
   return (
     <nav
       ref={nav}
-      className="nav has-glider"
+      className="mnav"
       aria-label={tr("منوی اصلی")}
       onMouseLeave={toActive}
       onBlur={(e) => {
@@ -227,6 +230,12 @@ export function MainNav({ items }: { items: NavItem[] }) {
           </span>
         );
       })}
+      <span className="nav-item" onMouseEnter={(e) => moveTo(e.currentTarget)} onFocus={(e) => moveTo(e.currentTarget)}>
+        <button type="button" className="nav-parent" aria-haspopup="dialog" onClick={openMore}>
+          <NavIcon d={MORE_ICON} />
+          {tr("بیشتر")}
+        </button>
+      </span>
       {openItem?.children?.length && typeof document !== "undefined" ? createPortal(
         <div
           ref={panel}
@@ -255,293 +264,34 @@ export function MainNav({ items }: { items: NavItem[] }) {
 }
 
 const TABS = [
-  { label: "خانه", href: "/", icon: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z" },
-  { label: "نتایج", href: "/league/", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4l3 2.2-1.2 3.6h-3.6L9 8.2z" },
-  { label: "پیش‌بینی", href: "/predict/", icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zm0 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z" },
-  { label: "تیم", href: "/team/", icon: "M8 3L2 6l2 6 3-1v10h10V11l3 1 2-6-6-3c-.5 1.7-2 3-4 3S8.5 4.7 8 3z" },
-  { label: "ویدیو", href: "/category/video/", icon: "M4 5h12a2 2 0 0 1 2 2v2.5l4-2.5v10l-4-2.5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" },
+  { label: "خانه", paths: ["/"], icon: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z" },
+  { label: "اخبار", paths: ["/category/news/"], icon: "M4 4h13v14a1.5 1.5 0 0 0 3 0V8h2v10.5a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 18.5V6a2 2 0 0 1 2-2zM5 7.5v4h4.5v-4zM11 7.5v1.5h3.5V7.5zM11 10.5V12h3.5v-1.5zM5 14v1.5h9.5V14zM5 17v1.5h9.5V17z" },
+  { label: "مسابقات", paths: ["/league/", "/match-reports/"], icon: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4l3 2.2-1.2 3.6h-3.6L9 8.2z" },
+  { label: "هواداران", paths: FAN_PATHS, icon: "M12 21S2.5 15 2.5 8.7A5 5 0 0 1 12 6.4a5 5 0 0 1 9.5 2.3C21.5 15 12 21 12 21z" },
 ];
 
 /** Thumb-reachable navigation on phones. */
-export function TabBar({ ticketsUrl }: { ticketsUrl: string }) {
+export function TabBar() {
   const tr = useTr();
   const pathname = useSitePath();
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const at = TABS.findIndex((t) => isActive(t.href));
+  const at = TABS.findIndex((t) => t.paths.some((p) => (p === "/" ? pathname === "/" : pathname.startsWith(p))));
   return (
-    <nav className={`tabbar ${ticketsUrl ? "" : "no-tickets"}`} aria-label={tr("دسترسی سریع")} style={{ ["--tabs" as string]: TABS.length + (ticketsUrl ? 1 : 0), ["--at" as string]: Math.max(0, at) }}>
+    <nav className="tabbar" aria-label={tr("دسترسی سریع")} style={{ ["--tabs" as string]: TABS.length + 1, ["--at" as string]: Math.max(0, at) }}>
       {/* The spotlight: one lamp that glides to the current tab. */}
       <span className={`tab-light ${at < 0 ? "is-off" : ""}`} aria-hidden="true">
         <span />
       </span>
-      {TABS.map((t) => {
-        return (
-          <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? "page" : undefined}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path d={t.icon} fill="currentColor" />
-            </svg>
-            {tr(t.label)}
-          </Link>
-        );
-      })}
-      {ticketsUrl && (
-      <a href={ticketsUrl} target="_blank" rel="noopener" className="tab-tickets">{tr.rich("{0}بلیت", <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z" fill="currentColor" />
-        </svg>)}</a>
-      )}
-    </nav>
-  );
-}
-
-export type HeroSlide = {
-  id: number;
-  path: string;
-  title: string;
-  excerpt: string;
-  kicker: string;
-  image?: string;
-  isVideo: boolean;
-};
-
-const SLIDE_MS = 7000;
-
-/** Splits a headline into words so they can rise one after another; the part before ":" is gold. */
-function HeroTitle({ title }: { title: string }) {
-  const [gold, rest] = splitTitle(title);
-  const words = [...(gold ? gold.split(/\s+/).map((w) => ({ w, gold: true })) : []), ...rest.split(/\s+/).map((w) => ({ w, gold: false }))].filter((x) => x.w);
-  return (
-    <h2 className="hero-title" dir={/[\u0600-\u06ff]/.test(title) ? "rtl" : "ltr"}>
-      {words.map((x, i) => (
-        <span key={i} className={`hero-word ${x.gold ? "gold-text" : ""}`} style={{ animationDelay: `${0.18 + i * 0.05}s` }}>
-          {x.w}{" "}
-        </span>
+      {TABS.map((t, i) => (
+        <Link key={t.label} href={t.paths[0]} aria-current={i === at ? "page" : undefined}>
+          <NavIcon d={t.icon} />
+          {tr(t.label)}
+        </Link>
       ))}
-    </h2>
-  );
-}
-
-/**
- * Featured stories, magazine style: the current story large, the whole list beside it.
- * A gold line under the current headline shows when the next story comes. Advances on
- * its own unless the reader is pointing at it, focused in it, or it is off screen.
- */
-export function HeroSlider({ slides, logo }: { slides: HeroSlide[]; logo: string }) {
-  const tr = useTr();
-  const [index, setIndex] = useState(0);
-  const [prev, setPrev] = useState(-1);
-  const count = slides.length;
-  const root = useRef<HTMLElement>(null);
-  const list = useRef<HTMLOListElement>(null);
-  const bars = useRef<(HTMLSpanElement | null)[]>([]);
-  const state = useRef({ elapsed: 0, paused: false, visible: true });
-
-  const go = useCallback(
-    (i: number) => {
-      setIndex((cur) => {
-        const next = ((i % count) + count) % count;
-        if (next !== cur) setPrev(cur);
-        return next;
-      });
-      state.current.elapsed = 0;
-    },
-    [count],
-  );
-
-  // Progress line and auto-advance, without re-rendering on every frame.
-  useEffect(() => {
-    if (count < 2) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const el = root.current;
-    const io = el ? new IntersectionObserver(([e]) => (state.current.visible = e.isIntersecting)) : undefined;
-    if (el) io?.observe(el);
-    let last = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const s = state.current;
-      const dt = Math.min(100, now - last);
-      last = now;
-      if (!reduce && !s.paused && s.visible && !document.hidden) s.elapsed += dt;
-      const bar = bars.current[index];
-      if (bar) bar.style.transform = `scaleX(${Math.min(1, s.elapsed / SLIDE_MS)})`;
-      if (s.elapsed >= SLIDE_MS) {
-        go(index + 1);
-        return;
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      io?.disconnect();
-    };
-  }, [index, count, go]);
-
-  // On phones the list is a horizontal strip: keep the current story in view.
-  useEffect(() => {
-    const ul = list.current;
-    const item = ul?.children[index] as HTMLElement | undefined;
-    if (!ul || !item || ul.scrollWidth <= ul.clientWidth + 4) return;
-    const target = item.offsetLeft - (ul.clientWidth - item.offsetWidth) / 2;
-    ul.scrollTo({ left: target, behavior: "smooth" });
-  }, [index]);
-
-  if (count === 0) return null;
-  const pause = (v: boolean) => (state.current.paused = v);
-  return (
-    <section
-      ref={root}
-      className="hero"
-      aria-roledescription="carousel"
-      aria-label={tr("خبرهای ویژه")}
-      onPointerEnter={(e) => e.pointerType === "mouse" && pause(true)}
-      onPointerLeave={() => pause(false)}
-      onFocusCapture={() => pause(true)}
-      onBlurCapture={() => pause(false)}
-    >
-      <div className="hero-main">
-        {slides.map((s, i) => (
-          <Link
-            key={s.id}
-            href={s.path}
-            className={`hero-slide ${i === index ? "is-active" : ""} ${i === prev ? "was-active" : ""}`}
-            aria-hidden={i !== index}
-            tabIndex={i === index ? 0 : -1}
-            aria-label={tr("{0} از {1}: {2}", i + 1, count, s.title)}
-          >
-            <span className="hero-media">
-              {s.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img {...photoSet(s.image, "(max-width: 960px) 100vw, 850px")} alt="" width={1600} height={900} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} />
-              ) : (
-                <span className="hero-empty">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={logo} alt="" />
-                </span>
-              )}
-            </span>
-            <span className="hero-cap">
-              <span className="hero-kicker">
-                {s.isVideo && <span className="hero-play" aria-hidden="true" />}
-                {s.kicker}
-              </span>
-              <HeroTitle title={s.title} />
-              {s.excerpt && <span className="hero-excerpt">{s.excerpt}</span>}
-            </span>
-          </Link>
-        ))}
-        {count > 1 && (
-          <span className="hero-count" aria-hidden="true">
-            <b>{tr.digits(String(index + 1).padStart(2, "0"))}</b> / {tr.digits(String(count).padStart(2, "0"))}
-          </span>
-        )}
-      </div>
-      {count > 1 && (
-        <ol className="hero-list" ref={list} aria-label={tr("انتخاب خبر")}>
-          {slides.map((s, i) => (
-            <li key={s.id}>
-              <button type="button" className={`hero-item ${i === index ? "is-active" : ""}`} aria-current={i === index} onClick={() => go(i)}>
-                {s.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="hero-thumb" {...photoSet(s.image, "120px")} alt="" width={160} height={90} loading="lazy" />
-                ) : (
-                  <span className="hero-thumb is-empty">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={logo} alt="" />
-                  </span>
-                )}
-                <span className="hero-item-text">
-                  <span className="hero-kicker">{s.kicker}</span>
-                  <span className="hero-item-title">{s.title}</span>
-                </span>
-                <span className="hero-bar" ref={(el) => void (bars.current[i] = el)} />
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
-}
-
-/** Horizontal rail with arrow buttons (swipe on touch screens). */
-export function MediaRail({ children, label }: { children: React.ReactNode; label: string }) {
-  const tr = useTr();
-  const ref = useRef<HTMLDivElement>(null);
-  const scroll = (dir: 1 | -1) => {
-    const el = ref.current;
-    if (!el) return;
-    // RTL: moving "forward" means scrolling toward negative scrollLeft.
-    el.scrollBy({ left: (tr.dir === "ltr" ? dir : -dir) * el.clientWidth * 0.8, behavior: "smooth" });
-  };
-  return (
-    <div className="media-rail">
-      <div className="media-rail-track" ref={ref} role="region" aria-label={label} tabIndex={0}>
-        {children}
-      </div>
-      <button type="button" className="rail-arrow rail-prev" aria-label={tr("قبلی")} onClick={() => scroll(-1)}>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" />
-        </svg>
+      <button type="button" aria-haspopup="dialog" onClick={openMore}>
+        <NavIcon d={MORE_ICON} />
+        {tr("بیشتر")}
       </button>
-      <button type="button" className="rail-arrow rail-next" aria-label={tr("بعدی")} onClick={() => scroll(1)}>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" />
-        </svg>
-      </button>
-    </div>
-  );
-}
-
-/**
- * Shows as many of its children as fit above the bottom of `target` (the sidebar),
- * so the main column ends level with it. When the columns stack (narrow screens)
- * the first `mobileCount` are shown instead. Everything is in the HTML for search
- * engines and no-JS readers; only the visible count changes.
- */
-export function FitToColumn({
-  target,
-  mobileCount,
-  className,
-  children,
-}: {
-  target: string;
-  mobileCount: number;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const box = ref.current;
-    const side = document.querySelector<HTMLElement>(target);
-    if (!box || !side) return;
-    const fit = () => {
-      const items = [...box.children] as HTMLElement[];
-      items.forEach((el) => (el.hidden = false));
-      const stacked = side.getBoundingClientRect().top >= box.getBoundingClientRect().top;
-      if (stacked) {
-        items.forEach((el, i) => (el.hidden = i >= mobileCount));
-        return;
-      }
-      const limit = side.getBoundingClientRect().bottom;
-      let hiding = false;
-      for (const el of items) {
-        if (!hiding && el.getBoundingClientRect().bottom > limit + 1) hiding = true;
-        el.hidden = hiding;
-      }
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(side);
-    window.addEventListener("resize", fit);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", fit);
-    };
-  }, [target, mobileCount]);
-  return (
-    <div ref={ref} className={className}>
-      {children}
-    </div>
+    </nav>
   );
 }
 

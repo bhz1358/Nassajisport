@@ -55,6 +55,20 @@ function addOnce(saved: Partial<Menus> & { added?: string[] }) {
   return next;
 }
 
+/** Pages with a place of their own in the main menu; the header holds these four, the rest opens with «بیشتر». */
+const MAIN = ["/", "/category/news/", "/league/", "/team/"];
+
+/**
+ * The header menu as the site shows it: the main pages in the panel's order, filled up with the
+ * next ones when a main page was removed, and all the others flat for «بیشتر».
+ */
+export function splitMenu(items: MenuItem[], room = MAIN.length): { main: MenuItem[]; more: MenuItem[] } {
+  const chosen = new Set(items.filter((i) => MAIN.includes(i.href)).slice(0, room));
+  for (const i of items) if (chosen.size < room) chosen.add(i);
+  const more = items.filter((i) => !chosen.has(i)).flatMap((i) => [...(i.href ? [{ label: i.label, href: i.href }] : []), ...(i.children ?? [])]);
+  return { main: items.filter((i) => chosen.has(i)), more };
+}
+
 export function saveMenu(key: MenuKey, items: MenuItem[] | null) {
   const saved = readStore<Partial<Menus>>("menus", () => ({}));
   const next = { ...saved };

@@ -1,6 +1,7 @@
 import { HOME_TEAM } from "./site";
 import { cleanTeamNames } from "./team-names";
 import { readStore, seedFromContent, writeStore } from "./store";
+export { barMatch, getNextClubMatch, timeLeft } from "./club-match";
 import type { Fixture, LeagueData, StandingRow } from "./types";
 
 // Edited in the admin panel. A live provider (football API, polled server-side) can write here later.
@@ -74,15 +75,6 @@ export function getClubMatch(league: LeagueData): Fixture | undefined {
   );
 }
 
-/** The club's next match (or the one being played now), if any is scheduled. */
-export function getNextClubMatch(league: LeagueData): Fixture | undefined {
-  const mine = league.fixtures.filter(involvesClub);
-  return (
-    mine.find((f) => f.status === "live") ??
-    mine.filter((f) => f.status === "scheduled").sort((a, b) => a.date.localeCompare(b.date))[0]
-  );
-}
-
 /** A slice of the table around the club, so the sidebar shows where it actually stands. */
 export function tableAroundClub(rows: StandingRow[], span = 2): { rows: StandingRow[]; offset: number } {
   const i = rows.findIndex((r) => r.team === HOME_TEAM);
@@ -90,4 +82,3 @@ export function tableAroundClub(rows: StandingRow[], span = 2): { rows: Standing
   const start = Math.max(0, Math.min(i - span, rows.length - (span * 2 + 1)));
   return { rows: rows.slice(start, start + span * 2 + 1), offset: start };
 }
-

@@ -2,9 +2,9 @@ import { clientMessages, getTr } from "@/lib/i18n/server";
 import fs from "node:fs";
 import { headers } from "next/headers";
 import Link, { I18nProvider } from "@/lib/i18n/client";
-import { navIcon } from "@/lib/nav-icons";
-import { HeaderAutoHide, LiveRefresher, MainNav, TabBar } from "./client";
-import { LiveButton } from "./components";
+import { navIcon, navPath } from "@/lib/nav-icons";
+import { FAN_PATHS, HeaderAutoHide, LiveRefresher, MainNav, TabBar } from "./client";
+import { MoreMenu, type MoreItem } from "./more-menu";
 import { getLeague } from "@/lib/league";
 import { maybeAutoSync } from "@/lib/league-sync";
 import { liveSettings, maybeLiveSync } from "@/lib/live-sync";
@@ -12,7 +12,7 @@ import { maybeSeasonSync } from "@/lib/season-sync";
 import { maybeTelegramSync } from "@/lib/telegram-sync";
 import { liveWindowOpen } from "@/lib/live-scores";
 import { getSettings, smallLogoUrl } from "@/lib/settings";
-import { getMenus, isExternal } from "@/lib/menus";
+import { getMenus, isExternal, splitMenu } from "@/lib/menus";
 import { FOUNDED } from "@/lib/site";
 import { LangLinks, LangSwitch } from "./LangSwitch";
 import { SocialIcons } from "./social";
@@ -53,49 +53,48 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const oldApp = !!appVersion && Number(appVersion[1]) * 1000 + Number(appVersion[2]) < LATEST_APP[0] * 1000 + LATEST_APP[1];
   const apk = fs.existsSync(APK_FILE) ? APK_URL : undefined;
   const appHref = apk && /Android/i.test(ua) ? apk : tr.href("/app/");
+  const live = getLeague().fixtures.filter((f) => f.status === "live").length;
+  const { main, more } = splitMenu(menus.header);
+  // «بیشتر»: what the header (wide screens) or the bottom menu (phones) has no room for.
+  const inTabs = ["/", "/category/news/", "/league/", "/fans/"];
+  const moreItems: MoreItem[] = [
+    ...main.filter((m) => m.href && !inTabs.includes(m.href)).map((m) => ({ ...m, only: "phone" as const })),
+    ...main.flatMap((m) => m.children ?? []).map((m) => ({ ...m, only: "phone" as const })),
+    ...more,
+    ...[{ label: tr("پیش‌بینی"), href: "/predict/" }, { label: tr("نمره به بازیکنان"), href: "/ratings/" }].filter((m) => !more.some((x) => x.href === m.href)),
+  ].map(({ label, href, ...m }) => ({ label: tr.x(label), href, icon: navIcon({ label, href }), ...("only" in m ? { only: m.only as "phone" } : {}) }));
+  if (ticketsUrl) moreItems.push({ label: tr("خرید بلیت"), href: ticketsUrl, icon: navPath("link") });
+  if (!inApp) moreItems.push({ label: tr("دانلود اپلیکیشن"), href: appHref === apk ? apk! : "/app/", icon: navPath("app"), download: appHref === apk });
 
   return (
     <I18nProvider lang={tr.lang} messages={clientMessages(tr.lang)}>
       <a href="#main" className="skip-link">{tr("رفتن به محتوا")}</a>
       <HeaderAutoHide />
       <header className="site-header">
-        <div className="container">
-          <div className="header-bar">
-            <Link href="/" className="logo" aria-label={tr.x(settings.title)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <span className="logo-mark">
-                <img src={smallLogoUrl(settings)} alt="" className="logo-img" width={60} height={60} />
-                <span className="logo-est">{tr.rich("تأسیس {0}", tr(FOUNDED))}</span>
-              </span>
-              <span className="logo-text">
-                <strong>{shortName(tr.x(settings.title))}</strong>
-              </span>
-            </Link>
-            <MainNav items={menus.header.map((m) => ({ ...m, icon: navIcon(m), label: tr.x(m.label), ...(m.children ? { children: m.children.map((c) => ({ ...c, label: tr.x(c.label) })) } : {}) }))} />
-            <div className="header-actions">
-              <LiveButton live={getLeague().fixtures.filter((f) => f.status === "live").length} />
-              {ticketsUrl && (
-                <a className="btn-outline btn-sm header-tickets" href={ticketsUrl} target="_blank" rel="noopener">{tr("خرید بلیت")}</a>
-              )}
-              <SocialIcons links={social} className="header-social" max={4} />
-              {!inApp && (
-                <a href={appHref} className="icon-btn header-app" aria-label={tr("دانلود اپلیکیشن")} {...(appHref === apk ? { download: "" } : {})}>
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                    <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M12 7v7m-3-3 3 3 3-3M10.5 18.5h3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="header-app-label">{tr("دانلود اپ")}</span>
-                </a>
-              )}
-              <LangSwitch />
-              <UserButton fan={fan ? { name: fan.name, avatar: fan.avatar } : null} />
-              <Link href="/search/" className="icon-btn" aria-label={tr("جست‌وجو")}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                  <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
+        <div className="container hbar">
+          <Link href="/" className="brand" aria-label={tr.x(settings.title)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={smallLogoUrl(settings)} alt="" width={52} height={52} />
+            <span>
+              <strong>{shortName(tr.x(settings.title))}</strong>
+              <small>{tr.rich("تأسیس {0}", tr(FOUNDED))}</small>
+            </span>
+          </Link>
+          <MainNav items={[...main.map((m) => ({ ...m, icon: navIcon(m), label: tr.x(m.label), ...(m.children ? { children: m.children.map((c) => ({ ...c, label: tr.x(c.label) })) } : {}) })), { label: tr("هواداران"), href: "/fans/", icon: navPath("fans"), also: FAN_PATHS }]} />
+          <div className="hacts">
+            {live > 0 && (
+              <Link href="/league/#schedule" className="live-pill" title={tr("{0} بازی در جریان است", tr.num(live))}>
+                <span className="live-dot" aria-hidden="true" /> {tr("زنده")}
               </Link>
-            </div>
+            )}
+            <LangSwitch />
+            <Link href="/search/" className="icon-btn" aria-label={tr("جست‌وجو")}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+                <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </Link>
+            <UserButton fan={fan ? { name: fan.name, avatar: fan.avatar } : null} />
           </div>
         </div>
       </header>
@@ -138,7 +137,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           </div>
         </div>
       </footer>
-      <TabBar ticketsUrl={ticketsUrl} />
+      <TabBar />
+      <MoreMenu items={moreItems} />
       <ServiceWorker />
       {!fan && <JoinInvite />}
       {quiz && <QuizPopup q={tr.x(quiz.q)} options={quiz.options.map((o) => ({ ...o, text: tr.x(o.text) }))} />}

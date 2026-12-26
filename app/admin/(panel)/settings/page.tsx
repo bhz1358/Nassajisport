@@ -46,11 +46,9 @@ async function save(fd: FormData) {
       redirect(withError("/admin/settings/", (e as Error).message));
     }
   }
-  const bannerLink = str(fd, "bannerLink");
-  if (bannerLink && !okUrl(bannerLink) && !/^\/(?!\/)/.test(bannerLink)) redirect(withError("/admin/settings/", "لینک بنر باید با https:// یا / شروع شود."));
   saveSettings({
     ...s,
-    homeBanner: { image: banner === DEFAULT_BANNER ? undefined : banner, link: bannerLink || undefined, hidden: fd.get("bannerShow") !== "on" },
+    homeBanner: { image: banner === DEFAULT_BANNER ? undefined : banner, hidden: fd.get("bannerShow") !== "on" },
     logo: logo === DEFAULT_LOGO ? undefined : logo,
     title: str(fd, "title") || s.title,
     description: str(fd, "description"),
@@ -131,15 +129,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <input name="ticketsUrl" defaultValue={s.ticketsUrl} dir="ltr" placeholder="https://" />
         </Field>
         <fieldset className="a-fieldset">
-          <legend>بنر بالای صفحهٔ اول</legend>
-          <p className="a-hint">زیر منوی اصلی و بالای اسلایدر. در دسکتاپ نواری با نسبت ۶ به ۱ و در موبایل ۴ به ۱ نمایش داده می‌شود (وسط عکس، کمی پایین‌تر از مرکز)؛ عکسی به اندازهٔ ۲۰۰۰ در ۶۶۷ پیکسل مناسب است. برای برگشت به بنر پیش‌فرض (هواداران نساجی)، عکس را حذف و ذخیره کنید.</p>
+          <legend>عکس پشت نوار مسابقه (صفحهٔ اول)</legend>
+          <p className="a-hint">کم‌رنگ پشت دیدار بعدی یا نتیجهٔ بازی دیده می‌شود و هنگام اشتراک‌گذاری لینک سایت هم همین عکس می‌آید. عکسی به اندازهٔ ۲۰۰۰ در ۶۶۷ پیکسل مناسب است. برای برگشت به عکس پیش‌فرض (هواداران نساجی)، عکس را حذف و ذخیره کنید.</p>
           <label className="a-check">
-            <input type="checkbox" name="bannerShow" defaultChecked={!s.homeBanner?.hidden} /> بنر نمایش داده شود
+            <input type="checkbox" name="bannerShow" defaultChecked={!s.homeBanner?.hidden} /> عکس پشت نوار مسابقه نمایش داده شود
           </label>
-          <ImageField name="banner" defaultValue={bannerUrl(s)} label="عکس بنر" />
-          <Field label="لینک (اختیاری)" hint="با کلیک روی بنر باز می‌شود؛ مثلاً /team/ یا https://…">
-            <input name="bannerLink" defaultValue={s.homeBanner?.link ?? ""} dir="ltr" />
-          </Field>
+          <ImageField name="banner" defaultValue={bannerUrl(s)} label="عکس" />
         </fieldset>
         <fieldset className="a-fieldset" id="messages">
           <legend>پیام به تیم</legend>

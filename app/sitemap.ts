@@ -25,6 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: u("/league/"), ...changed("league"), changeFrequency: "daily", priority: 0.9 },
     { url: u("/team/"), ...changed("squad"), changeFrequency: "weekly", priority: 0.8 },
     { url: u("/match-reports/"), ...changed("match-reports"), changeFrequency: "weekly", priority: 0.7 },
+    { url: u("/fans/"), changeFrequency: "daily", priority: 0.7 },
     { url: u("/predict/"), ...changed("predictions"), changeFrequency: "daily", priority: 0.7 },
     { url: u("/predict/table/"), ...changed("predictions"), changeFrequency: "daily", priority: 0.5 },
     { url: u("/ratings/"), ...changed("rating-votes"), changeFrequency: "weekly", priority: 0.6 },

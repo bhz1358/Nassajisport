@@ -64,31 +64,26 @@ export function MessageCard({ m }: { m: Shown }) {
 
 const HOME_COUNT = 6;
 
-/** The home page's strip: the chosen messages first, then the newest; an invitation when there are none. */
-export async function HomeWall() {
+/** The fan club's part: the chosen messages first, then the newest; an invitation when there are none. */
+export async function HomeMessages() {
   const tr = await getTr();
   const all = wall(await visitorIds());
   const now = all.filter((m) => m.current);
   const list = (now.length ? now : all.filter((m) => m.star)).toSorted((a, b) => Number(!!b.star) - Number(!!a.star)).slice(0, HOME_COUNT);
   const match = wallMatch();
   return (
-    <section className="fw fw-home block" aria-labelledby="fw-home-title">
-      <div className="fw-home-intro">
-        <h2 id="fw-home-title">{tr("پیام به تیم")}</h2>
-        <p>{match ? tr("برای {0} چه حرفی با بچه‌ها دارید؟", matchTitle(tr, match)) : tr("چه حرفی با بچه‌ها دارید؟")}</p>
-        <div className="fw-home-links">
-          <Link href={PAGE} className="btn btn-primary">{tr("پیام بنویسید")}</Link>
-          {all.length > 0 && <Link href={`${PAGE}#wall`} className="fw-more">{tr("همهٔ پیام‌ها")}</Link>}
-        </div>
-      </div>
+    <div className="club-msg">
+      <h3>{tr("پیام به تیم")}</h3>
       {list.length > 0 ? (
         <Rotator>{list.map((m) => <MessageCard key={m.id} m={m} />)}</Rotator>
       ) : (
-        <div className="fw-card is-red fw-first">
-          <p className="fw-text">{tr("اولین پیام این دیوار را شما بنویسید.")}</p>
-        </div>
+        <p className="club-ask">{match ? tr("برای {0} چه حرفی با بچه‌ها دارید؟", matchTitle(tr, match)) : tr("چه حرفی با بچه‌ها دارید؟")}</p>
       )}
-    </section>
+      <div className="club-msg-links">
+        <Link href={PAGE} className="btn btn-line">{tr("پیام بنویسید")}</Link>
+        {all.length > 0 && <Link href={`${PAGE}#wall`} className="club-more">{tr("همهٔ پیام‌ها")}</Link>}
+      </div>
+    </div>
   );
 }
 

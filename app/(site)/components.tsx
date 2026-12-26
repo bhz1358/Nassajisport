@@ -155,38 +155,6 @@ export function VideoCard({ post }: { post: Post }) {
   );
 }
 
-export function OpinionCard({ post }: { post: Post }) {
-  const tr = useTr();
-  const author = post.author ?? tr("تحریریه");
-  return (
-    <Link href={post.path} className="opinion">
-      <span className="avatar" aria-hidden="true">
-        {author.charAt(0)}
-      </span>
-      <div>
-        <span className="kicker">{tr.x(categoryName(post.categories[0] ?? ""))}</span>
-        <h3>{post.title}</h3>
-        <p className="meta">
-          <span>{tr.x(author)}</span>
-          <span>{tr.rich("{0} دقیقه مطالعه", tr.num(readingMinutes(post.content)))}</span>
-        </p>
-      </div>
-    </Link>
-  );
-}
-
-export function QuoteCard({ post }: { post: Post }) {
-  return (
-    <Link href={post.path} className="quote-card">
-      <span className="quote-mark" aria-hidden="true">
-        ”
-      </span>
-      <h3>{post.title}</h3>
-      <Meta post={post} />
-    </Link>
-  );
-}
-
 export function LatestTimeline({ posts }: { posts: Post[] }) {
   const tr = useTr();
   return (
@@ -198,34 +166,6 @@ export function LatestTimeline({ posts }: { posts: Post[] }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-/** Breaking-news bar: crimson to gold, headlines scroll slowly and pause on hover. */
-export function BreakingBar({ posts }: { posts: Post[] }) {
-  const tr = useTr();
-  if (posts.length === 0) return null;
-  const items = (copy: boolean) =>
-    posts.map((p) => (
-      <Link key={p.id} href={p.path} tabIndex={copy ? -1 : undefined}>
-        {p.title}
-      </Link>
-    ));
-  return (
-    <div className="breaking" role="region" aria-label={tr("اخبار فوری")}>
-      <div className="breaking-inner">
-        <strong className="breaking-label">{tr.rich("{0} اخبار فوری", <span className="live-dot" />)}</strong>
-        <div className="breaking-track">
-          <div className="breaking-run">
-            {items(false)}
-            {/* Second copy makes the loop seamless; hidden from screen readers. */}
-            <span aria-hidden="true" className="breaking-dup">
-              {items(true)}
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -274,66 +214,6 @@ function StatusLabel({ f }: { f: Fixture }) {
   return <span className="status">{tr.shortDate(f.date)}</span>;
 }
 
-/** Sidebar card: the club's next match with matchweek, crests, day, time and venue. */
-export function NextMatchCard({ f }: { f?: Fixture }) {
-  const tr = useTr();
-  if (!f) {
-    return (
-      <div className="next-match is-empty">
-        <span className="next-match-label">{tr("دیدار بعدی")}</span>
-        <p className="muted">{tr("برنامه‌ی بازی بعدی هنوز ثبت نشده.")}</p>
-      </div>
-    );
-  }
-  const live = f.status === "live";
-  return (
-    <Link href="/league/" className={`next-match ${live ? "is-live" : ""}`}>
-      <div className="next-match-top">
-        <span className="next-match-label">{live ? tr("در حال برگزاری") : tr("دیدار بعدی")}</span>
-        {f.round ? <span className="next-match-round">{tr.rich("هفته {0}", tr.num(f.round))}</span> : null}
-      </div>
-      <div className="next-match-teams">
-        <div className="nm-team">
-          <Crest team={f.home} size={60} />
-          <strong>{tr.x(f.home)}</strong>
-        </div>
-        <div className="nm-center">
-          {live ? (
-            <span className="nm-score" dir="ltr">
-              {tr.score(f.homeScore ?? 0, f.awayScore ?? 0)}
-            </span>
-          ) : (
-            <span className="nm-time">{tr.time(f.date)}</span>
-          )}
-          <span className="nm-date">{live ? liveText(tr, f) : tr.weekday(f.date)}</span>
-        </div>
-        <div className="nm-team">
-          <Crest team={f.away} size={60} />
-          <strong>{tr.x(f.away)}</strong>
-        </div>
-      </div>
-      {f.venue && <div className="next-match-foot">{tr.x(f.venue)}</div>}
-    </Link>
-  );
-}
-
-/** Compact result rows for the sidebar. */
-/**
- * «نتایج زنده» in the header: a blinking red dot and bold label, linking to the
- * results and table. Solid red and stronger while a league match is being played.
- */
-export function LiveButton({ live }: { live: number }) {
-  const tr = useTr();
-  return (
-    <Link href="/league/" className={`live-btn ${live ? "is-on" : ""}`} title={live ? tr("{0} بازی در جریان است", tr.num(live)) : tr("نتایج و جدول لیگ")}>
-      <span className="live-dot" aria-hidden="true" />
-      <span className="live-btn-text">{tr.rich("{0}زنده", <span className="live-btn-word">{tr("نتایج")}{" "}</span>)}</span>
-      {live > 0 && <span className="live-btn-count">{tr.num(live)}</span>}
-    </Link>
-  );
-}
-
-/** The club's featured match: the first thing a fan looks for. */
 export function MatchHero({ f, competition }: { f: Fixture; competition: string }) {
   const tr = useTr();
   const { ticketsUrl } = getSettings();
@@ -424,49 +304,6 @@ function Pos({ n, down }: { n: number; down: boolean }) {
       )}
       {tr.num(n)}
     </td>
-  );
-}
-
-/** Home page table: every team, only played / won / drawn / lost / points. */
-export function HomeStandings({ rows }: { rows: StandingRow[] }) {
-  const tr = useTr();
-  return (
-    <table className="standings is-home-table">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th className="team-col">{tr("تیم")}</th>
-          <th title={tr("بازی")}>{tr("بازی")}</th>
-          <th title={tr("برد")}>{tr("ب")}</th>
-          <th title={tr("مساوی")}>{tr("م")}</th>
-          <th title={tr("باخت (شکست)")}>{tr("ش")}</th>
-          <th title={tr("امتیاز")} className="pts-col">{tr("امتیاز")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => (
-          <tr key={r.team} className={`${r.team === HOME_TEAM ? "is-club" : ""}${relegationClass(i, rows.length)}`}>
-            <Pos n={i + 1} down={!!relegationClass(i, rows.length)} />
-            <td className="team-col">
-              <Crest team={r.team} size={18} />
-              <span className="team-name">{tr.x(r.team)}</span>
-            </td>
-            <td>{tr.num(r.played)}</td>
-            <td>{known(tr, r, r.won)}</td>
-            <td>{known(tr, r, r.drawn)}</td>
-            <td>{known(tr, r, r.lost)}</td>
-            <td className="pts">
-              {tr.num(r.points)}
-              {r.deducted ? (
-                <sup className="deducted" title={tr("{0} امتیاز کسر شده", tr.num(r.deducted))}>
-                  −{tr.num(r.deducted)}
-                </sup>
-              ) : null}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
 
