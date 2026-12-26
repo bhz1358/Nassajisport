@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isForSite, paragraphsToHtml, parsePost } from "../lib/telegram-parse.ts";
+import { hasOldMark, isForSite, paragraphsToHtml, parsePost } from "../lib/telegram-parse.ts";
 
 const post = `🔸 پیروزی ارزشمند نساجی مقابل پرسپولیس در قائمشهر
 
@@ -11,11 +11,29 @@ const post = `🔸 پیروزی ارزشمند نساجی مقابل پرسپو�
 🌍
 🆔 @nassajisport_ir`;
 
-test("only posts ending with 🌍 go to the site", () => {
-  assert.equal(isForSite(post), true, "🌍 before hashtags and the channel id");
-  assert.equal(isForSite("🔸 تیتر\nمتن 🌍"), true, "on the last line");
-  assert.equal(isForSite("🔸 تیتر\nمتن بدون علامت\n@nassajisport_ir"), false);
-  assert.equal(isForSite("🌍 در اول پست\nولی آخرش نیست"), false);
+test("only posts starting with ✅ go to the site", () => {
+  assert.equal(isForSite("✅ تیتر\nمتن"), true);
+  assert.equal(isForSite("\u200f\n ✅️تیتر"), true, "after invisible marks and spaces");
+  for (const t of ["", "تیتر ✅\nمتن", "تیتر\n✅ متن", "🔸 تیتر\nمتن 🌍", "☑️ تیتر"]) assert.equal(isForSite(t), false, t);
+});
+
+test("a ✅ post: first line is the headline, the rest the text", () => {
+  const p = parsePost("✅ برد نساجی در وطنی\n\nمتن اول.\n🔸 نکتهٔ دوم\n✅ نکتهٔ سوم\n\n#نساجی\n🆔 @nassajisport_ir");
+  assert.deepEqual(p, { title: "برد نساجی در وطنی", paragraphs: ["متن اول.", "نکتهٔ دوم", "نکتهٔ سوم"], tags: ["نساجی"] });
+  assert.equal(parsePost("✅\nتیتر در خط بعد\nمتن").title, "تیتر در خط بعد");
+  const one = parsePost(`✅ نساجی امروز در قائمشهر به پیروزی رسید. ${"ادامهٔ متن خبر ".repeat(15)}`);
+  assert.equal(one.title, "نساجی امروز در قائمشهر به پیروزی رسید");
+  assert.equal(one.paragraphs.length, 1);
+  const long = parsePost(`✅ ${"کلمه ".repeat(60)}`);
+  assert.ok(long.title.length < 115 && long.title.endsWith("…"));
+  assert.equal(long.paragraphs[0].split(" ").length, 60, "nothing is lost");
+});
+
+test("the old mark is still known, for posts already on the site", () => {
+  assert.equal(hasOldMark(post), true, "🌍 before hashtags and the channel id");
+  assert.equal(hasOldMark("🔸 تیتر\nمتن 🌍"), true, "on the last line");
+  assert.equal(hasOldMark("🔸 تیتر\nمتن بدون علامت\n@nassajisport_ir"), false);
+  assert.equal(hasOldMark("🌍 در اول پست\nولی آخرش نیست"), false);
 });
 
 test("headline, body, hashtags and sign-off", () => {

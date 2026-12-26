@@ -1,7 +1,7 @@
 // A fan report on its way through Telegram: the message an admin gets, ready to be forwarded to
 // the channel, and how the channel post is recognised as that report. Pure functions.
 
-import { parsePost, PUBLISH_MARK, TITLE_MARK } from "./telegram-parse.ts";
+import { OLD_PUBLISH_MARK, OLD_TITLE_MARK, parsePost, PUBLISH_MARK } from "./telegram-parse.ts";
 
 export const FAN_TAG = "خبرنگار هوادار";
 const CREDIT = "📸 خبرنگار هوادار: ";
@@ -12,9 +12,9 @@ const CAPTION_MAX = 980;
 const TEXT_MAX = 4000;
 
 export function channelText(r: { title: string; text: string; fanName: string }, hasMedia: boolean): string {
-  const clean = (s: string) => s.replaceAll(PUBLISH_MARK, "").replaceAll(TITLE_MARK, "").trim();
+  const clean = (s: string) => [PUBLISH_MARK, OLD_PUBLISH_MARK, OLD_TITLE_MARK].reduce((t, m) => t.replaceAll(m, ""), s).trim();
   const make = (body: string) =>
-    [`${TITLE_MARK} ${clean(r.title)}`, body, `${CREDIT}${clean(r.fanName)}`, `#${FAN_TAG.replace(/ /g, "_")}\n${PUBLISH_MARK}`].filter(Boolean).join("\n\n");
+    [`${PUBLISH_MARK} ${clean(r.title)}`, body, `${CREDIT}${clean(r.fanName)}`, `#${FAN_TAG.replace(/ /g, "_")}`].filter(Boolean).join("\n\n");
   const text = clean(r.text).replace(/\r/g, "");
   const max = hasMedia ? CAPTION_MAX : TEXT_MAX;
   const over = make(text).length - max;

@@ -16,11 +16,11 @@ export const metadata: Metadata = { title: "تلگرام" };
 
 const BACK = "/admin/telegram/";
 
-/** What the bot saw in plain words: posts read, posts skipped for lacking 🌍, other chats. */
+/** What the bot saw in plain words: posts read, posts skipped for lacking ✅, other chats. */
 function seenText(seen: number, withoutMark: number, otherChats: string[], created = 0, updated = 0) {
   const parts = [
     seen ? `ربات ${seen} پست تازه از کانال دید` : "ربات از آخرین بررسی پست تازه‌ای در کانال ندیده",
-    withoutMark ? `${withoutMark} پست 🌍 نداشت و خبر نشد` : "",
+    withoutMark ? `${withoutMark} پست با ✅ شروع نمی‌شد و خبر نشد` : "",
     created || updated ? `${created} خبر تازه ساخته شد${updated ? ` و ${updated} خبر به‌روز شد` : ""}` : "",
     otherChats.length ? `پست‌هایی هم از ${otherChats.join("، ")} آمد که چون کانال تنظیم‌شده نیست نادیده گرفته شد` : "",
   ];
@@ -36,7 +36,7 @@ async function previewPast(fd: FormData) {
   if (Date.parse(from) > Date.parse(to)) redirect(withError(BACK, "تاریخ شروع بعد از تاریخ پایان است.") + "#past");
   const r = await previewBackfill(from, to);
   if (!r.ok) redirect(withError(BACK, r.error) + "#past");
-  redirect(`${BACK}?ok=${encodeURIComponent(`${r.scanned} پست کانال بررسی شد؛ ${r.found} پست با 🌍 در این بازه پیدا شد. فهرست را ببینید و «ساخت خبرها» را بزنید.`)}#past`);
+  redirect(`${BACK}?ok=${encodeURIComponent(`${r.scanned} پست کانال بررسی شد؛ ${r.found} پست با ✅ در این بازه پیدا شد. فهرست را ببینید و «ساخت خبرها» را بزنید.`)}#past`);
 }
 
 async function runPast(fd: FormData) {
@@ -87,8 +87,8 @@ export default async function TelegramPage({ searchParams }: { searchParams: Pro
       <PageHead title="تلگرام" />
       <Flash searchParams={searchParams} />
       <p className="a-hint">
-        پست‌های کانال که <b>در انتهایشان 🌍</b> دارند خودکار خبر سایت می‌شوند: خطی که با 🔸 شروع می‌شود تیتر است و بقیه متن خبر. عکس پست (یا اولین عکس آلبوم) در کادر
-        سایت قرار می‌گیرد و تصویر شاخص می‌شود؛ پست بدون عکس یک کاور با رنگ و لوگوی نساجی می‌گیرد. سئو، برچسب‌ها و دسته خودکار است. اگر پستی بعداً در کانال ویرایش
+        پست‌های کانال که <b>با ✅ شروع می‌شوند</b> خودکار خبر سایت می‌شوند: خط اول (جلوی ✅) تیتر است و بقیه متن خبر. عکس پست (یا اولین عکس آلبوم) در کادر
+        سایت قرار می‌گیرد، بالای صفحهٔ خبر می‌آید و خبر تا دو روز جزو اولین اسلایدهای بالای صفحهٔ اصلی است؛ پست بدون عکس یک کاور با رنگ و لوگوی نساجی می‌گیرد. سئو، برچسب‌ها و دسته خودکار است. اگر پستی بعداً در کانال ویرایش
         شود، خبر سایت هم به‌روز می‌شود.
       </p>
 
@@ -202,7 +202,7 @@ function PastPosts() {
       <h2>خواندن پست‌های قبلی کانال</h2>
       <p className="a-hint">
         ربات فقط پست‌های تازه را می‌بیند. برای پست‌هایی که قبلاً در کانال منتشر شده‌اند، بازه‌ی تاریخ را بدهید: سایت صفحه‌ی عمومی کانال (t.me/s/…) را می‌خواند و پست‌های
-        آن بازه را که 🌍 دارند فهرست می‌کند. اول فهرست را ببینید، بعد «ساخت خبرها» را بزنید؛ خبرها با تاریخ اصلی پستشان ساخته می‌شوند و پستی که قبلاً خبر شده تکراری
+        آن بازه را که با ✅ شروع می‌شوند فهرست می‌کند. اول فهرست را ببینید، بعد «ساخت خبرها» را بزنید؛ خبرها با تاریخ اصلی پستشان ساخته می‌شوند و پستی که قبلاً خبر شده تکراری
         نمی‌شود. کانال باید عمومی باشد.
       </p>
       <form action={previewPast} className="a-grid-fields">
@@ -222,7 +222,7 @@ function PastPosts() {
       {b.items.length > 0 && (
         <>
           <p className="a-section-gap">
-            {faNum(b.scanned ?? 0)} پست بررسی شد؛ <b>{faNum(b.items.length)}</b> پست با 🌍 از {faDate(b.from!)} تا {faDate(b.to!)}
+            {faNum(b.scanned ?? 0)} پست بررسی شد؛ <b>{faNum(b.items.length)}</b> پست با ✅ از {faDate(b.from!)} تا {faDate(b.to!)}
             {made ? ` · ${faNum(made)} خبر شده` : ""}
             {failed ? ` · ${faNum(failed)} خطا` : ""}
           </p>
@@ -306,7 +306,7 @@ function PastPosts() {
           </form>
         </>
       )}
-      {b.status === "preview" && b.items.length === 0 && b.from && <p className="muted">در این بازه پستی با 🌍 پیدا نشد.</p>}
+      {b.status === "preview" && b.items.length === 0 && b.from && <p className="muted">در این بازه پستی با ✅ پیدا نشد.</p>}
     </section>
   );
 }

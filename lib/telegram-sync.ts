@@ -1,6 +1,6 @@
 // Turns posts of the site's Telegram channel into news posts. A bot (admin of the
 // channel) receives the channel's posts; every few minutes on page views (or with the
-// admin's «بررسی همین الان») they are read with getUpdates. Posts ending with 🌍 become
+// admin's «بررسی همین الان») they are read with getUpdates. Posts starting with ✅ become
 // news; their photo is fitted to the 16:9 frame, a post without one gets a cover.
 //
 // TELEGRAM_BOT_TOKEN (in /etc/nassaji.env) is the bot's token; TELEGRAM_API can point at
@@ -24,7 +24,7 @@ import { slugify } from "./slug.ts";
 import { getSquad } from "./squad";
 import { fetchRetry, networkReason } from "./net-tuning.ts";
 import { readStore, writeStore } from "./store";
-import { isForSite, isSignOff, paragraphsToHtml, parsePost } from "./telegram-parse.ts";
+import { hasOldMark, isForSite, isSignOff, paragraphsToHtml, parsePost } from "./telegram-parse.ts";
 import { commentaryText, isCommentaryPost, matchAt, putLine } from "./match-commentary";
 import { fixtureKey } from "./predict-score";
 import { channelName, parseWebPage } from "./telegram-web.ts";
@@ -131,6 +131,11 @@ async function saveMedia(messages: TgMessage[], title: string) {
       const best = [...m.photo].sort((a, b) => b.width * b.height - a.width * a.height)[0];
       const { buffer } = await download(best.file_id);
       photos.push(await saveNewsPhoto(new File([new Uint8Array(buffer)], `${slugify(title).slice(0, 40) || "telegram"}.jpg`, { type: "image/jpeg" })));
+    } else if (m.document && /^image\/(jpeg|png|webp)$/.test(m.document.mime_type ?? "") && (m.document.file_size ?? 0) <= 20 * 1024 * 1024) {
+      // A photo sent "as a file", in full quality.
+      const type = m.document.mime_type!;
+      const { buffer } = await download(m.document.file_id);
+      photos.push(await saveNewsPhoto(new File([new Uint8Array(buffer)], `${slugify(title).slice(0, 40) || "telegram"}.${type.split("/")[1].replace("jpeg", "jpg")}`, { type })));
     } else if (m.video && (m.video.file_size ?? 0) <= 20 * 1024 * 1024 && /mp4|webm/.test(m.video.mime_type ?? "video/mp4")) {
       const { buffer, name } = await download(m.video.file_id);
       const ext = name.endsWith(".webm") ? ".webm" : ".mp4";
@@ -213,6 +218,9 @@ const findProcessed = (processed: Record<string, number>, chat: { id?: number; u
 
 const uidsOf = (m: TgMessage) => [...(m.photo ?? []), m.video, m.animation, m.document].map((f) => f?.file_unique_id).filter((u): u is string => !!u);
 
+/** A fan report sent to an admin before the mark changed, forwarded to the channel now. */
+const isOldFanPost = (text: string) => hasOldMark(text) && parsePost(text).tags.includes(FAN_TAG);
+
 /** The fan report this channel post carries (sent to an admin by the bot, then put in the channel). */
 const reportOf = (messages: TgMessage[], text: string) => {
   const { title, tags } = parsePost(text);
@@ -270,7 +278,7 @@ export async function syncTelegram(): Promise<SyncResult> {
       }
       if (u.channel_post && (m.caption || m.text)) {
         seen++;
-        if (!isForSite(m.caption ?? m.text ?? "")) withoutMark++;
+        if (!isForSite(m.caption ?? m.text ?? "") && !isOldFanPost(m.caption ?? m.text ?? "")) withoutMark++;
       }
       const key = m.media_group_id ? `g${m.chat.id}:${m.media_group_id}` : `${m.chat.id}:${m.message_id}`;
       const g = groups.get(key) ?? { messages: [], edited: false, lastUpdate: u.update_id };
@@ -298,9 +306,11 @@ export async function syncTelegram(): Promise<SyncResult> {
           const line = commentaryText(text, isSignOff);
           if (f && line) putLine(fixtureKey(f), { id: keyOf(main.chat, main.message_id), at: new Date(main.date * 1000).toISOString(), text: line });
         }
-        const report = isForSite(text) ? reportOf(g.messages, text) : undefined;
+        // Posts made under the old mark (🌍) keep following their channel post.
+        const wanted = isForSite(text) || (existing ? hasOldMark(text) : isOldFanPost(text));
+        const report = wanted ? reportOf(g.messages, text) : undefined;
         const src: Source = { id: main.message_id, date: main.date, text, report, media: (title) => saveMedia(g.messages, title) };
-        if (existing && isForSite(text)) {
+        if (existing && wanted) {
           const post = await buildPost(src, existing, state);
           savePosts(getAllPosts().map((p) => (p.id === post.id ? post : p)));
           log.unshift({ at: new Date().toISOString(), postId: post.id, title: post.title, action: "updated" });
@@ -308,7 +318,7 @@ export async function syncTelegram(): Promise<SyncResult> {
         } else if (!existing && report?.postId && getAllPosts().some((p) => p.id === report.postId)) {
           // Already published (in the panel, or by another admin's post): not made twice.
           processed[keyOf(main.chat, main.message_id)] = report.postId;
-        } else if (!existing && isForSite(text)) {
+        } else if (!existing && wanted) {
           const pending = report?.status === "pending" ? report : undefined;
           const post = pending ? await publishFromChannel(pending, g.messages, text) : await buildPost(src, undefined, state);
           if (!pending) savePosts([post, ...getAllPosts()]);
@@ -509,7 +519,7 @@ async function webPage(channel: string, before?: number) {
 
 /**
  * Looks through the channel's past posts (newest to oldest) for those between `from`
- * and `to` that end with 🌍, and keeps them as a list to check before anything is made.
+ * and `to` that start with ✅, and keeps them as a list to check before anything is made.
  */
 export async function previewBackfill(from: string, to: string): Promise<{ ok: true; found: number; scanned: number } | { ok: false; error: string }> {
   const state = telegramState();

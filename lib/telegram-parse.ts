@@ -1,17 +1,24 @@
-// Reads a Telegram channel post into a news post: the 🌍 at the end marks a post for the
-// site, the line starting with 🔸 is the headline, hashtags become tags, and the
-// channel's own sign-off lines (its @id, t.me link, "join us") are left out.
+// Reads a Telegram channel post into a news post: a ✅ at the very start marks a post for the
+// site, the first line after it is the headline, the rest is the text, hashtags become tags, and
+// the channel's own sign-off lines (its @id, t.me link, "join us") are left out.
 
-export const PUBLISH_MARK = "🌍";
-export const TITLE_MARK = "🔸";
+export const PUBLISH_MARK = "✅";
+/** The marks used until December 2026: 🌍 at the end, 🔸 before the headline. Posts already on the site still follow them when edited. */
+export const OLD_PUBLISH_MARK = "🌍";
+export const OLD_TITLE_MARK = "🔸";
 
 const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu;
+/** Spaces and invisible direction marks a phone keyboard can leave before the ✅. */
+const LEAD = /^[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/;
 
-/** Does the post end with 🌍 (ignoring spaces, hashtags and the channel's sign-off after it)? */
-export function isForSite(text: string): boolean {
+/** Does the post start with ✅? */
+export const isForSite = (text: string) => text.replace(LEAD, "").startsWith(PUBLISH_MARK);
+
+/** Does the post end with 🌍, the old mark (ignoring spaces, hashtags and the channel's sign-off after it)? */
+export function hasOldMark(text: string): boolean {
   const lines = text.trim().split(/\n/).map((l) => l.trim()).filter(Boolean);
   for (let i = lines.length - 1; i >= 0; i--) {
-    if (lines[i].includes(PUBLISH_MARK)) return true;
+    if (lines[i].includes(OLD_PUBLISH_MARK)) return true;
     if (!isSignOff(lines[i]) && !/^(#\S+\s*)+$/.test(lines[i])) return false;
   }
   return false;
@@ -30,16 +37,27 @@ export function isSignOff(line: string): boolean {
 
 export type ParsedPost = { title: string; paragraphs: string[]; tags: string[] };
 
+const TITLE_MAX = 140;
+
+/** A first line that is really a whole text: its first sentence is the headline, the rest goes to the text. */
+function splitLong(line: string): { title: string; rest: string } {
+  if (line.length <= TITLE_MAX) return { title: line, rest: "" };
+  const end = [...line.matchAll(/[.!؟?؛](?=\s)/g)].map((m) => m.index).find((i) => i >= 15 && i <= TITLE_MAX);
+  if (end !== undefined) return { title: line.slice(0, end + 1).replace(/[.؛]$/, ""), rest: line.slice(end + 1).trim() };
+  // No sentence ends in time: a shortened headline, with the full text below.
+  return { title: `${line.slice(0, TITLE_MAX - 30).replace(/\s+\S*$/, "").replace(/[،:\-–\s]+$/, "")}…`, rest: line };
+}
+
 export function parsePost(text: string): ParsedPost {
   const lines = text.replace(/\r/g, "").split("\n");
   // Hashtags anywhere become tags ("#نساجی_مازندران" → "نساجی مازندران").
   const tags = [...new Set([...text.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1].replace(/_/g, " ").trim()).filter((t) => t.length > 1))];
-  const titleAt = lines.findIndex((l) => l.includes(TITLE_MARK));
+  const titleAt = isForSite(text) ? -1 : lines.findIndex((l) => l.includes(OLD_TITLE_MARK));
   const clean = (l: string) => l.replace(EMOJI, " ").replace(/#[\p{L}\p{N}_]+/gu, " ").replace(/\s+/g, " ").trim();
   const pick = titleAt >= 0 ? titleAt : lines.findIndex((l) => clean(l));
-  const title = clean(lines[pick] ?? "").replace(/^[\s:،\-–]+|[\s:،\-–]+$/g, "");
-  // Body: everything else, without the 🌍 line's mark, hashtag-only lines and the sign-off at the end.
-  const body = lines.filter((_, i) => i !== pick).map((l) => l.replace(PUBLISH_MARK, "").trimEnd());
+  const { title, rest } = splitLong(clean(lines[pick] ?? "").replace(/^[\s:،\-–]+|[\s:،\-–]+$/g, ""));
+  // Body: everything else, without the marks, hashtag-only lines and the sign-off at the end.
+  const body = [rest, ...lines.filter((_, i) => i !== pick)].map((l) => l.replace(OLD_PUBLISH_MARK, "").trimEnd());
   while (body.length && (!body.at(-1)!.trim() || isSignOff(body.at(-1)!) || /^(#\S+\s*)+$/.test(body.at(-1)!.trim()))) body.pop();
   const paragraphs = body
     .join("\n")

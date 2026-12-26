@@ -107,7 +107,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const daily = take(notVideo, 5);
   // More news under the cards; FitToColumn shows as many as fit beside the sidebar.
   const dailyMore = take(notVideo, 24);
-  const heroPosts = [...news.filter((p) => p.sticky), ...news].filter((p, i, all) => all.indexOf(p) === i).slice(0, 5);
+  // The top of the page: the channel's newest posts (three at most, for two days), pinned stories, then the newest.
+  const recent = Date.now() - 2 * 86_400_000;
+  const fromChannel = news.filter((p) => p.createdBy === "telegram" && Date.parse(p.date) > recent).slice(0, 3);
+  const heroPosts = [...fromChannel, ...news.filter((p) => p.sticky), ...news].filter((p, i, all) => all.indexOf(p) === i).slice(0, 5);
   heroPosts.forEach((p) => used.add(p.id));
   const slides: HeroSlide[] = heroPosts.map((p) => ({
     id: p.id,
