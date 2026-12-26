@@ -44,7 +44,7 @@
   --radius: 16px;
   --radius-sm: 10px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 30px rgb(40 30 10 / 0.07);
-  --header-h: 96px;
+  --header-h: 160px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   color-scheme: light;
 }
@@ -430,7 +430,6 @@ a:hover .play { transform: scale(1.08); }
 }
 /* Tablets: the menu gets its own row, as on phones. */
 @media (min-width: 721px) and (max-width: 960px) {
-  :root:root { --header-h: 150px; }
   .header-bar { height: auto; flex-wrap: wrap; padding: 10px 14px 8px; row-gap: 6px; }
   .nav { flex-basis: 100%; order: 3; }
 }
@@ -1033,7 +1032,6 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
   .hero-list li { scroll-snap-align: start; }
   .hero-item { background: var(--surface); border-color: var(--border); }
 
-  :root { --header-h: 88px; }
   .header-tickets { display: none; }
   .logo-img { width: 54px; height: 54px; }
   .home-main, .split, .article-layout, .league-grid, .lineup-grid, .player-layout { grid-template-columns: minmax(0, 1fr); }
@@ -1441,12 +1439,6 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 .live-btn { padding: 5px 10px; font-size: 0.78rem; }
 .header-social a { width: 32px; height: 32px; }
 .header-social svg { width: 16px; height: 16px; }
-/* Too many menu items for one row (set by the menu's script): the menu gets its own row, whole. */
-@media (min-width: 961px) {
-  .header-bar.is-crowded { height: auto; flex-wrap: wrap; padding-block: 10px 8px; row-gap: 8px; }
-  .header-bar.is-crowded .nav { flex-basis: 100%; order: 3; justify-content: center; }
-  .header-bar.is-crowded .header-actions { margin-inline-start: auto; }
-}
 /* The home table (with the draws column) always fits its sidebar column. */
 .standings.is-home-table { width: 100%; table-layout: fixed; }
 .standings.is-home-table th:first-child, .standings.is-home-table td:first-child { width: 26px; }
@@ -1561,7 +1553,6 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 /* ===== Laptop & desktop: a bigger, wider glass header ===== */
 @media (min-width: 1200px) {
   .site-header > .container { max-width: 1520px; padding-inline: 24px; }
-  :root { --header-h: 104px; }
   .header-bar { gap: 22px; padding: 0 26px; border-radius: 26px; }
   .logo-img { width: 68px; height: 68px; }
   .logo-text strong { font-size: 1.55rem; }
@@ -1579,7 +1570,6 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
   .live-btn { padding: 8px 14px; font-size: 0.9rem; }
   .header-social a { width: 38px; height: 38px; }
   .header-social svg { width: 18px; height: 18px; }
-  .header-bar.is-crowded { padding-block: 14px 12px; row-gap: 12px; }
 }
 @media (min-width: 1600px) {
   .site-header > .container { max-width: 1680px; }
@@ -1673,16 +1663,6 @@ button.user-btn { font: inherit; cursor: pointer; }
 button.user-btn { background: rgb(255 255 255 / 0.04); appearance: none; -webkit-appearance: none; }
 button.user-btn.is-in { color: var(--acc-500); }
 button.user-btn:hover, button.user-btn[aria-expanded="true"] { background: var(--acc-600); color: var(--on-acc); }
-/* Laptop/desktop header that is a little too full: compact menu and buttons, still one row. */
-@media (min-width: 961px) {
-  .header-bar.is-snug { gap: 12px; padding-inline: 16px; }
-  .header-bar.is-snug .nav a, .header-bar.is-snug .nav-parent { font-size: 0.84rem; padding: 7px 9px; }
-  .header-bar.is-snug .header-social { display: none; }
-  .header-bar.is-snug .user-btn.is-in .user-btn-label { display: none; }
-  .header-bar.is-snug .user-btn.is-in { padding: 0 6px; }
-  .header-bar.is-snug .logo-text strong { font-size: 1.25rem; }
-  .header-bar.is-snug .logo-img { width: 58px; height: 58px; }
-}
 
 /* Relegation zone: the last four teams */
 .standings .releg-arrow { color: #ff2d2d; font-weight: 900; font-size: 0.95em; margin-inline-end: 4px; text-shadow: 0 0 8px rgb(255 45 45 / 0.55); }
@@ -2073,3 +2053,57 @@ a.fw-chip:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   .fw-stage > div, .fw-like.is-pop svg { transition: none; animation: none; transform: none; }
 }
+
+/* ---------- Header menu, the twin of the bottom one ----------
+   Its own row under the logo at every width: a dark track with a gold edge, a picture over each
+   word, and a lamp shining down on the current item. */
+.header-bar { height: auto; flex-wrap: wrap; padding-block: 10px; row-gap: 10px; }
+.header-actions { margin-inline-start: auto; }
+.nav {
+  flex: 1 0 100%; order: 3; margin: 0; padding: 0 4px; gap: 0; display: flex; flex-wrap: wrap; justify-content: center; overflow: visible;
+  border: 1px solid rgb(201 164 92 / 0.45); border-top: 2px solid #c9a45c; border-radius: 16px;
+  background: linear-gradient(180deg, #1d1d23, #0c0c0f); box-shadow: 0 8px 22px rgb(0 0 0 / 0.45);
+}
+.nav-item { flex: 1 1 auto; justify-content: center; }
+.nav .nav-item > a, .nav .nav-parent {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 70px; padding: 9px 8px 7px;
+  color: #fff; font-size: 0.9rem; font-weight: 800; line-height: 1.35; text-align: center; white-space: nowrap; border-radius: 10px;
+}
+.nav svg { transition: transform 0.35s ease; }
+.nav .nav-item > a:hover, .nav .nav-parent:hover, .nav .nav-item > [aria-current="page"] { color: #ffe3a3; background: none; }
+.nav .nav-item > [aria-current="page"] { text-shadow: 0 0 12px rgb(255 214 130 / 0.55); }
+.nav .nav-item > [aria-current="page"] > svg { transform: scale(1.12); filter: drop-shadow(0 0 7px rgb(255 214 130 / 0.75)); }
+.nav .nav-item > a:focus-visible, .nav .nav-parent:focus-visible { outline: 2px solid #ffe3a3; outline-offset: -4px; }
+.nav .nav-caret { position: absolute; top: 6px; inset-inline-start: calc(50% + 15px); z-index: 2; margin: 0; width: 26px; height: 30px; color: #e9ce96; }
+.nav .nav-caret svg { width: 14px; height: 14px; }
+/* The lamp, then its beam. */
+.nav .nav-glider { display: block; top: 0; bottom: auto; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+.nav .nav-glider::before {
+  content: ""; position: absolute; top: -2px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 0 0 6px 6px;
+  background: #fff1cc; box-shadow: 0 0 10px 2px rgb(255 214 130 / 0.9), 0 3px 20px 5px rgb(255 200 100 / 0.5);
+}
+.nav .nav-glider::after {
+  content: ""; position: absolute; inset: 2px 0 0; height: auto; max-width: 104px; margin: 0 auto; border-radius: 0; box-shadow: none; clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgb(255 226 160 / 0.55), rgb(255 214 130 / 0.2) 60%, rgb(255 214 130 / 0.03));
+}
+@media (min-width: 1025px) {
+  .logo-img { width: 56px; height: 56px; }
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  .nav .nav-item > a, .nav .nav-parent { font-size: 0.78rem; padding-inline: 3px; }
+}
+@media (min-width: 1500px) {
+  .nav .nav-item > a, .nav .nav-parent { font-size: 1rem; }
+}
+@media (max-width: 960px) {
+  .nav-item { flex: 0 1 16.66%; min-width: 0; }
+  .nav .nav-item > a, .nav .nav-parent { min-width: 0; white-space: normal; text-wrap: balance; }
+}
+@media (max-width: 720px) {
+  .header-bar { padding-block: 8px; row-gap: 8px; }
+  .nav-item { flex-basis: 25%; }
+  .nav .nav-item > a, .nav .nav-parent { min-height: 54px; padding: 6px 2px 4px; gap: 2px; font-size: clamp(0.72rem, 3.3vw, 0.86rem); line-height: 1.3; }
+  .nav svg { width: 23px; height: 23px; }
+  .nav .nav-item > [aria-current="page"] { background: none; }
+}
+@media (prefers-reduced-motion: reduce) { .nav svg, .nav .nav-glider { transition: none; } }

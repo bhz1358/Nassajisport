@@ -49,27 +49,40 @@ export function ShareBar({ title }: { title: string }) {
   );
 }
 
-type NavItem = { label: string; href: string; children?: NavItem[] };
+type NavItem = { label: string; href: string; icon?: string; children?: NavItem[] };
 
 const isExternal = (href: string) => /^https?:\/\//i.test(href);
 const pathOf = (href: string) => href.split(/[?#]/)[0];
 
+const NavIcon = ({ d }: { d?: string }) =>
+  d ? (
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+      <path d={d} fill="currentColor" fillRule="evenodd" />
+    </svg>
+  ) : null;
+
 /** One menu link: other sites open in a new tab. */
 function NavLink({ item, className, ...rest }: { item: NavItem; className?: string } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
+  const inner = (
+    <>
+      <NavIcon d={item.icon} />
+      {item.label}
+    </>
+  );
   return isExternal(item.href) ? (
     <a href={item.href} target="_blank" rel="noopener" className={className} {...rest}>
-      {item.label}
+      {inner}
     </a>
   ) : (
     <Link href={item.href} className={className} {...rest}>
-      {item.label}
+      {inner}
     </Link>
   );
 }
 
 /**
- * Main menu as a glass track: a frosted "glider" sits under the current page and
- * slides to whatever item the pointer or keyboard is on. Items with a submenu open a
+ * Main menu, the twin of the bottom one: a picture over each word on a dark track, and a lamp
+ * that shines on the current page and glides to whatever item the pointer or keyboard is on. Items with a submenu open a
  * glass panel on hover (desktop) or with the arrow beside them (touch, keyboard).
  */
 export function MainNav({ items }: { items: NavItem[] }) {
@@ -77,7 +90,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
   const pathname = useSitePath();
   const nav = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [glide, setGlide] = useState<{ x: number; w: number } | null>(null);
+  const [glide, setGlide] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -95,7 +108,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
 
   const itemEl = (i: number) => nav.current?.querySelectorAll<HTMLElement>(":scope > .nav-item")[i];
   const moveTo = useCallback((el: HTMLElement | null | undefined) => {
-    setGlide(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    setGlide(el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null);
   }, []);
   const toActive = useCallback(() => {
     moveTo(activeIndex >= 0 ? nav.current?.querySelectorAll<HTMLElement>(":scope > .nav-item")[activeIndex] : null);
@@ -105,36 +118,10 @@ export function MainNav({ items }: { items: NavItem[] }) {
     toActive();
     const el = nav.current;
     if (!el) return;
-    const bar = el.closest<HTMLElement>(".header-bar");
-    // When every item can't fit beside the logo and the buttons, the menu takes its own row
-    // under them (class is-crowded) instead of scrolling. Measured from the items' own widths,
-    // so the decision doesn't flip once the menu has the whole row.
-    // First the header gets snug (smaller menu, fewer buttons); only if that still doesn't fit
-    // does the menu take its own row.
-    const fits = () => {
-      if (!bar) return true;
-      const items = [...el.querySelectorAll<HTMLElement>(":scope > .nav-item")].reduce((w, i) => w + i.offsetWidth, 0) + 12;
-      const logo = bar.querySelector<HTMLElement>(".logo")?.offsetWidth ?? 0;
-      const actions = bar.querySelector<HTMLElement>(".header-actions")?.offsetWidth ?? 0;
-      const style = getComputedStyle(bar);
-      const room = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - logo - actions - 2 * parseFloat(style.columnGap || "0");
-      return items <= room;
-    };
-    const fit = () => {
-      if (!bar) return;
-      bar.classList.remove("is-crowded", "is-snug");
-      if (window.innerWidth <= 960 || fits()) return;
-      bar.classList.add("is-snug");
-      if (!fits()) bar.classList.add("is-crowded");
-    };
-    fit();
-    // Fonts loading or the window resizing change link widths.
-    const ro = new ResizeObserver(() => {
-      toActive();
-      fit();
-    });
+    // Fonts loading or the window resizing move the links.
+    const ro = new ResizeObserver(toActive);
     ro.observe(el);
-    if (bar) ro.observe(bar);
+    el.querySelectorAll(":scope > .nav-item").forEach((i) => ro.observe(i));
     return () => ro.disconnect();
   }, [toActive]);
 
@@ -200,7 +187,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) toActive();
       }}
     >
-      <span className="nav-glider" aria-hidden="true" style={glide ? { width: glide.w, transform: `translateX(${glide.x}px)` } : { opacity: 0 }} />
+      <span className="nav-glider" aria-hidden="true" style={glide ? { width: glide.w, height: glide.h, transform: `translate(${glide.x}px, ${glide.y}px)` } : { opacity: 0 }} />
       {items.map((item, i) => {
         const sub = item.children?.length ? item.children : undefined;
         const current = i === activeIndex ? ("page" as const) : undefined;
@@ -218,6 +205,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
             ) : (
               // A parent without an address of its own just opens its submenu.
               <button type="button" className="nav-parent" aria-current={current} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+                <NavIcon d={item.icon} />
                 {item.label}
               </button>
             )}

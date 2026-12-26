@@ -2,6 +2,7 @@ import { clientMessages, getTr } from "@/lib/i18n/server";
 import fs from "node:fs";
 import { headers } from "next/headers";
 import Link, { I18nProvider } from "@/lib/i18n/client";
+import { navIcon } from "@/lib/nav-icons";
 import { HeaderAutoHide, LiveRefresher, MainNav, TabBar } from "./client";
 import { LiveButton } from "./components";
 import { getLeague } from "@/lib/league";
@@ -70,7 +71,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
                 <strong>{shortName(tr.x(settings.title))}</strong>
               </span>
             </Link>
-            <MainNav items={menus.header.map((m) => ({ ...m, label: tr.x(m.label), ...(m.children ? { children: m.children.map((c) => ({ ...c, label: tr.x(c.label) })) } : {}) }))} />
+            <MainNav items={menus.header.map((m) => ({ ...m, icon: navIcon(m), label: tr.x(m.label), ...(m.children ? { children: m.children.map((c) => ({ ...c, label: tr.x(c.label) })) } : {}) }))} />
             <div className="header-actions">
               <LiveButton live={getLeague().fixtures.filter((f) => f.status === "live").length} />
               {ticketsUrl && (
