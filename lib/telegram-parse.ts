@@ -17,7 +17,9 @@ const LEAD = /^[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/;
 export const isMidnight = (text: string) => text.replace(LEAD, "").split("\n")[0].includes(MIDNIGHT_MARK);
 
 /** 🎱 anywhere: for past posts, listed and checked by an admin before anything is made. */
-export const hasMidnightMark = (text: string) => text.includes(MIDNIGHT_MARK);
+export const hasMidnightMark = (text: string) => text.includes(MIDNIGHT_MARK) || SERIES.test(text.trim().split("\n")[0]);
+/** The channel's own headline for these stories («نیمه شب به وقت …»), sometimes posted with another emoji. */
+const SERIES = /^[^\p{L}]*نیمه[\s\u200c]*(ی\s*)?شب به وقت/u;
 
 /** Does the post start with ✅, or carry 🎱 on its first line? */
 export const isForSite = (text: string) => text.replace(LEAD, "").startsWith(PUBLISH_MARK) || isMidnight(text);
@@ -62,7 +64,7 @@ function splitLong(line: string): { title: string; rest: string } {
 export function parsePost(text: string): ParsedPost {
   const lines = text.replace(/\r/g, "").split("\n");
   // Hashtags anywhere become tags ("#نساجی_مازندران" → "نساجی مازندران").
-  const tags = [...new Set([...text.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1].replace(/_/g, " ").trim()).filter((t) => t.length > 1))];
+  const tags = [...new Set([...text.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1].replace(/_/g, " ").trim()).filter((t) => t.length > 1 && !/^admin\s*\d*$/i.test(t)))]; // «#admin13» signs the channel's editor
   const titleAt = isForSite(text) ? -1 : lines.findIndex((l) => l.includes(OLD_TITLE_MARK));
   const midnight = hasMidnightMark(text);
   const clean = (l: string) => {

@@ -44,7 +44,9 @@ export function webText(html: string): string {
 
 export function parseWebPage(html: string): WebPost[] {
   const out: WebPost[] = [];
-  for (const block of html.split('<div class="tgme_widget_message_wrap').slice(1)) {
+  for (const raw of html.split('<div class="tgme_widget_message_wrap').slice(1)) {
+    // A reply shows the start of the post it answers first: that isn't this post's text.
+    const block = raw.replace(/<a class="tgme_widget_message_reply[\s\S]*?<\/a>/g, "");
     const id = Number(block.match(/data-post="[^"/]+\/(\d+)"/)?.[1]);
     const date = block.match(/<time datetime="([^"]+)"/)?.[1];
     if (!id || !date) continue;

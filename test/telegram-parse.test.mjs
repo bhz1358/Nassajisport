@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isMidnight, hasOldMark, isForSite, paragraphsToHtml, parsePost } from "../lib/telegram-parse.ts";
+import { hasMidnightMark, isMidnight, hasOldMark, isForSite, paragraphsToHtml, parsePost } from "../lib/telegram-parse.ts";
 
 const post = `🔸 پیروزی ارزشمند نساجی مقابل پرسپولیس در قائمشهر
 
@@ -39,6 +39,12 @@ test("🎱 posts: the section's name is not taken for the headline", () => {
   assert.equal(parsePost("🎱 روایات نیمه شبانه").title, "روایات نیمه شبانه");
   assert.equal(isMidnight("✅ تیتر\nمتن 🎱"), false);
   assert.deepEqual(parsePost("روایات نیمه شب\nشبی که وطنی نخوابید\nمتن روایت. 🎱"), want, "a past post with 🎱 at its end");
+});
+
+test("the stories' usual headline counts for past posts; an editor's #admin tag is no tag", () => {
+  assert.ok(hasMidnightMark("🫆 نیمه شب به وقت شهر بغلی\nمتن") && hasMidnightMark("🎱 نیمه‌ی شب به وقتِ ساعت"));
+  assert.ok(!hasMidnightMark("بازی نیمه شب به وقت تهران است") && !isForSite("🫆 نیمه شب به وقت شهر بغلی"));
+  assert.deepEqual(parsePost("✅ تیتر\nمتن\n#نساجی #admin13").tags, ["نساجی"]);
 });
 
 test("the old mark is still known, for posts already on the site", () => {
