@@ -1,12 +1,14 @@
 "use client";
 
 import { useSiteRouter, useTr } from "@/lib/i18n/client";
+import { SmsLogin } from "./SmsLogin";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Via = "bale" | "telegram";
 type Step =
   | { kind: "idle" }
   | { kind: "wait"; via: Via; code: string; link?: string; app?: string; bot?: string; inBot: boolean; error?: string }
+  | { kind: "sms" }
   | { kind: "expired"; via: Via }
   | { kind: "error"; message: string };
 
@@ -15,23 +17,30 @@ const MESSENGERS: Record<Via, { url: string; app: string; bot: string; start: st
   telegram: { url: "/predict/login/telegram/", app: "تلگرام", bot: "ربات نساجی اسپرت", start: "ورود با تلگرام", botWord: "ربات", host: /\/([^/?]+)\?start=/ },
 };
 
-/** Sign-in through the site's bot in Bale and/or Telegram: a code, the bot, the fan's own number. */
-export function BaleLogin({ next, via = ["bale"] }: { next: string; via?: Via[] }) {
+/** Sign-in through the site's bot in Bale and/or Telegram (a code, the bot, the fan's own number), or by text message. */
+export function BaleLogin({ next, via, sms = false }: { next: string; via: Via[]; sms?: boolean }) {
   const tr = useTr();
   const router = useSiteRouter();
-  const [step, setStep] = useState<Step>({ kind: "idle" });
+  // Text message alone: its form is there at once.
+  const [step, setStep] = useState<Step>(via.length ? { kind: "idle" } : { kind: "sms" });
   const [busy, setBusy] = useState<Via | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const waitingVia = step.kind === "wait" ? step.via : null;
+
+  const done = useCallback(
+    (named: boolean) => {
+      router.replace(named ? next : `/predict/me/?welcome=1&next=${encodeURIComponent(next)}`);
+      router.refresh();
+    },
+    [next, router],
+  );
 
   const check = useCallback(async () => {
     if (!waitingVia) return;
     try {
       const r = await fetch(tr.href(MESSENGERS[waitingVia].url), { cache: "no-store" }).then((x) => x.json());
       if (r.status === "done") {
-        router.replace(r.named ? next : `/predict/me/?welcome=1&next=${encodeURIComponent(next)}`);
-        router.refresh();
-        return;
+        return done(r.named);
       }
       if (r.status === "expired") return setStep({ kind: "expired", via: waitingVia });
       if (r.status === "blocked") return setStep({ kind: "error", message: tr("حساب شما در مسابقه غیرفعال شده است.") });
@@ -40,7 +49,7 @@ export function BaleLogin({ next, via = ["bale"] }: { next: string; via?: Via[] 
       /* offline for a moment: try again */
     }
     timer.current = setTimeout(check, 2000);
-  }, [next, router, waitingVia, tr]);
+  }, [done, waitingVia, tr]);
 
   // Poll while waiting; come back at once when the fan returns to this tab.
   useEffect(() => {
@@ -74,6 +83,8 @@ export function BaleLogin({ next, via = ["bale"] }: { next: string; via?: Via[] 
       setBusy(null);
     }
   }
+
+  if (step.kind === "sms") return <SmsLogin onDone={done} onBack={via.length ? () => setStep({ kind: "idle" }) : undefined} />;
 
   if (step.kind === "wait") {
     const own = MESSENGERS[step.via];
@@ -111,8 +122,8 @@ export function BaleLogin({ next, via = ["bale"] }: { next: string; via?: Via[] 
           <span className="live-dot" /> {step.inBot ? tr("منتظر شمارهٔ شما در {0}…", m.app) : tr("منتظر شروع در {0}…", m.app)}
         </p>
         {step.error && <p className="form-error">{step.error}</p>}
-        {via.length > 1 && (
-          <button type="button" className="btn-link bale-switch" onClick={() => setStep({ kind: "idle" })}>{tr("انتخاب پیام‌رسان دیگر")}</button>
+        {via.length + (sms ? 1 : 0) > 1 && (
+          <button type="button" className="btn-link bale-switch" onClick={() => setStep({ kind: "idle" })}>{tr("راه‌های دیگر ورود")}</button>
         )}
       </div>
     );
@@ -128,8 +139,11 @@ export function BaleLogin({ next, via = ["bale"] }: { next: string; via?: Via[] 
             {busy === v ? tr("لطفاً صبر کنید…") : tr(MESSENGERS[v].start)}
           </button>
         ))}
+        {sms && (
+          <button type="button" className="btn bale-start via-sms" onClick={() => setStep({ kind: "sms" })} disabled={!!busy}>{tr("ورود با پیامک")}</button>
+        )}
       </div>
-      <p className="muted">{tr.rich("ثبت‌نام و ورود یکی است و رمز عبور لازم ندارد.{0} شمارهٔ شما فقط برای جلوگیری از حساب تکراری و تماس با برندگان است و در سایت نمایش داده نمی‌شود.", via.length > 1 ? tr(" با هر دو پیام‌رسان و یک شماره، حساب شما یکی است.") : "")}</p>
+      <p className="muted">{tr.rich("ثبت‌نام و ورود یکی است و رمز عبور لازم ندارد.{0} شمارهٔ شما فقط برای جلوگیری از حساب تکراری و تماس با برندگان است و در سایت نمایش داده نمی‌شود.", via.length + (sms ? 1 : 0) > 1 ? tr(" از هر راهی با یک شماره وارد شوید، حساب شما یکی است.") : "")}</p>
     </div>
   );
 }

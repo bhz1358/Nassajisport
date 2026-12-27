@@ -38,7 +38,7 @@ const FILTERS = [
   ["blocked", "غیرفعال"],
 ] as const;
 
-/** The fans' database: everyone who signed in with their phone (Bale/Telegram). Admins only. */
+/** The fans' database: everyone who signed in with their phone (Bale, Telegram or SMS). Admins only. */
 export default async function FansPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireAccess("users");
   const sp = await searchParams;
@@ -76,6 +76,7 @@ export default async function FansPage({ searchParams }: { searchParams: Promise
         {stat(all.filter((f) => f.avatar).length, "با عکس")}
         {stat(all.filter((f) => f.baleId || f.baleChat).length, "ورود با بله")}
         {stat(all.filter((f) => f.tgId || f.tgChat).length, "ورود با تلگرام")}
+        {stat(all.filter((f) => f.sms).length, "ورود با پیامک")}
         {stat(all.filter((f) => Date.parse(f.createdAt) > week).length, "عضو ۷ روز اخیر")}
       </div>
 

@@ -10,6 +10,8 @@ import { reminderState, runReminders } from "@/lib/reminders";
 import { writeStore } from "@/lib/store";
 import { fanReach } from "@/lib/fans";
 import { hasTelegramLogin, telegramLoginBotInfo, telegramLoginState, telegramLoginUsable } from "@/lib/telegram-login";
+import { normalizePhone } from "@/lib/predict-score";
+import { hasSmsKey, saveSms, smsByPattern, smsState, startSmsLogin } from "@/lib/sms-login";
 import { str, withError } from "@/lib/form";
 import { faDate, faNum } from "@/lib/format";
 import { getLeague } from "@/lib/league";
@@ -42,6 +44,25 @@ async function testTelegram() {
     redirect(withError(BACK, (e as Error).message));
   }
   redirect(`${BACK}?ok=${encodeURIComponent(msg)}`);
+}
+
+async function saveSmsSettings(fd: FormData) {
+  "use server";
+  await requireAccess("users");
+  const limit = Number(str(fd, "limit"));
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100_000) redirect(withError(BACK, "سقف پیامک روزانه باید عددی بین ۱ تا ۱۰۰۰۰۰ باشد."));
+  saveSms({ enabled: fd.get("enabled") === "on", limit });
+  redirect(`${BACK}?ok=saved`);
+}
+
+async function testSms(fd: FormData) {
+  "use server";
+  await requireAccess("users");
+  const phone = normalizePhone(str(fd, "phone"));
+  if (!phone) redirect(withError(BACK, "شمارهٔ موبایل درست نیست."));
+  const r = await startSmsLogin(phone);
+  if (!r.ok) redirect(withError(BACK, r.why === "failed" ? `پیامک فرستاده نشد: ${r.text}` : r.why === "wait" ? `${r.wait} ثانیهٔ دیگر دوباره امتحان کنید.` : "سقف پیامک امروز (برای این شماره یا کل سایت) پر شده است."));
+  redirect(`${BACK}?ok=${encodeURIComponent("ملی پیامک ارسال را پذیرفت؛ گوشی را ببینید.")}`);
 }
 
 async function toggleBlock(fd: FormData) {
@@ -86,6 +107,7 @@ export default async function PredictAdmin({ searchParams }: { searchParams: Pro
   const token = hasBaleToken();
   const rem = reminderState();
   const reachable = fans.filter((f) => fanReach(f) && f.remind !== false && !f.blocked).length;
+  const sms = smsState();
   const tg = telegramLoginState();
   const tgToken = hasTelegramLogin();
   const table = (rows: ReturnType<typeof seasonTable>) =>
@@ -171,8 +193,38 @@ export default async function PredictAdmin({ searchParams }: { searchParams: Pro
           )}
         </div>
         <div className="a-card">
+          <h2>ورود با پیامک</h2>
+          <p>
+            کلید ملی پیامک: {hasSmsKey() ? <span className="a-tag is-ok">تنظیم شده</span> : <span className="a-tag">تنظیم نشده</span>}
+            {hasSmsKey() && <> · متن: {smsByPattern() ? "پترن خودتان" : "پیامک کد یک‌بارمصرف ملی پیامک"}</>}
+          </p>
+          {hasSmsKey() ? (
+            <>
+              <p className="a-hint">پیامک‌های امروز: {faNum(sms.day.total)} از {faNum(sms.limit)}</p>
+              {sms.last && (
+                <p className={sms.last.ok ? "a-hint" : "a-flash is-error"}>
+                  آخرین ارسال ({faDate(sms.last.at)}): {sms.last.ok ? "پذیرفته شد" : "ناموفق"}{sms.last.text ? `؛ ${sms.last.text}` : ""}
+                </p>
+              )}
+              <form action={saveSmsSettings} className="a-row" style={{ alignItems: "center", gap: 12 }}>
+                <label className="a-check"><input type="checkbox" name="enabled" defaultChecked={sms.enabled} /> دکمه در صفحهٔ ورود باشد</label>
+                <label>سقف پیامک در روز <input name="limit" type="number" min={1} max={100000} defaultValue={sms.limit} style={{ width: 100 }} /></label>
+                <SubmitButton className="a-btn a-btn-small">ذخیره</SubmitButton>
+              </form>
+              <form action={testSms} className="a-row" style={{ alignItems: "center", gap: 12, marginTop: 12 }}>
+                <input name="phone" inputMode="tel" dir="ltr" placeholder="09…" aria-label="شماره برای پیامک آزمایشی" required style={{ width: 150 }} />
+                <SubmitButton className="a-btn" pendingText="در حال ارسال…">ارسال پیامک آزمایشی</SubmitButton>
+              </form>
+            </>
+          ) : (
+            <p className="a-hint">
+              روی سرور <code dir="ltr">bash deploy/sms-key.sh</code> را اجرا کنید و کلید را همان‌جا بدهید. کلید را در پنل یا چت ننویسید.
+            </p>
+          )}
+        </div>
+        <div className="a-card">
           <h2>آمار</h2>
-          <p>هواداران ثبت‌نام‌کرده: <b>{faNum(fans.length)}</b> (بله: {faNum(fans.filter((f) => f.baleId || f.baleChat).length)} · تلگرام: {faNum(fans.filter((f) => f.tgId || f.tgChat).length)})</p>
+          <p>هواداران ثبت‌نام‌کرده: <b>{faNum(fans.length)}</b> (بله: {faNum(fans.filter((f) => f.baleId || f.baleChat).length)} · تلگرام: {faNum(fans.filter((f) => f.tgId || f.tgChat).length)} · پیامک: {faNum(fans.filter((f) => f.sms).length)})</p>
           <p>پیش‌بینی‌های ثبت‌شده: <b>{faNum(preds.length)}</b></p>
           <p className="a-hint">شماره‌ها فقط در همین صفحه و فقط برای مدیر کل نمایش داده می‌شود (برای تماس با برندگان).</p>
         </div>

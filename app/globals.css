@@ -1135,6 +1135,14 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 .ratings-who .ratings-mine { color: var(--acc-600, #c9a24a); font-weight: 700; }
 .bale-choices { display: grid; gap: 10px; }
 .bale-start.via-telegram { background: #229ed9; border-color: #229ed9; color: #fff; }
+.bale-start.via-sms { background: var(--surface-2); border: 1px solid var(--border); color: var(--heading); }
+.sms-login label { display: grid; gap: 6px; font-weight: 700; color: var(--heading); }
+.sms-login input { height: 52px; width: 100%; min-width: 0; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--heading); padding: 0 14px; font: inherit; font-size: 1.1rem; }
+.sms-login input:focus { outline: 2px solid var(--acc-600); outline-offset: 1px; }
+.sms-login .sms-code { text-align: center; letter-spacing: 0.3em; font-size: 1.5rem; }
+.sms-captcha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sms-captcha input { flex: 1 1 110px; }
+.sms-captcha img { border-radius: 10px; }
 .bale-switch { justify-self: start; background: none; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.88rem; }
 .bale-open.via-telegram { background: #229ed9; border-color: #229ed9; color: #fff; }
 .bale-alt { display: block; margin-top: 8px; color: var(--muted); font-size: 0.85rem; line-height: 1.8; }

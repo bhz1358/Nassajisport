@@ -53,9 +53,12 @@ export function leaderboard(predictions: Prediction[], fixtures: Fixture[], fans
   return [...rows.values()].sort((a, b) => b.points - a.points || b.exact - a.exact || a.firstAt.localeCompare(b.firstAt));
 }
 
+/** Persian and Arabic digits → 0-9. */
+export const latinDigits = (s: string) => s.replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c))).replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)));
+
 /** "۰۹۱۲…" / "+98 912…" / "98912…" / Persian digits → "09121234567"; undefined if not an Iranian mobile. */
 export function normalizePhone(raw: string): string | undefined {
-  const d = raw.replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c))).replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/\D/g, "");
+  const d = latinDigits(raw).replace(/\D/g, "");
   const m = d.match(/^(?:0098|98|0)?(9\d{9})$/);
   return m ? `0${m[1]}` : undefined;
 }

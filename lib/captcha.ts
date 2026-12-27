@@ -13,7 +13,8 @@ const LEN = 5;
 const DIGITS = "23456789";
 
 const FONT = path.join(process.cwd(), "node_modules", "vazirmatn", "fonts", "ttf", "Vazirmatn-Bold.ttf");
-const digest = (answer: string, nonce: string) => crypto.createHash("sha256").update(`${nonce}:${answer}`).digest("base64url");
+// Signed with the site's secret: a plain hash would give the few possible answers away.
+const digest = (answer: string, nonce: string) => crypto.createHash("sha256").update(signValue({ nonce, answer })).digest("base64url");
 
 const used = new Map<string, number>();
 

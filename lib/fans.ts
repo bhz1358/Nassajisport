@@ -1,5 +1,5 @@
 // Fans who sign in to take part in the prediction contest (phone verified through the Bale or
-// Telegram bot; the same number is the same fan in both).
+// Telegram bot or a text message; the same number is always the same fan).
 
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
@@ -8,7 +8,7 @@ import { readStore, writeStore } from "./store";
 
 export type Fan = {
   id: string;
-  /** 09xxxxxxxxx, verified by Bale or Telegram; never shown on the site. */
+  /** 09xxxxxxxxx, verified by Bale, Telegram or a text message; never shown on the site. */
   phone: string;
   baleId?: number;
   /** The fan's private chat with the bot (reminders go there). */
@@ -16,6 +16,8 @@ export type Fan = {
   /** Telegram account and private chat with the login bot, when the fan signed in with Telegram. */
   tgId?: number;
   tgChat?: number;
+  /** Has signed in with a code sent by text message. */
+  sms?: boolean;
   /** Reminders in Bale; on unless the fan turned them off. */
   remind?: boolean;
   /** Display name in the contest tables (defaults to first + last name). */
@@ -41,13 +43,14 @@ export const getFans = () => readStore<Fan[]>("fans", () => []);
 export const saveFans = (fans: Fan[]) => writeStore("fans", fans);
 
 /** The fan with this phone, created on first sign-in with a placeholder name. */
-export function fanForPhone(phone: string, baleId?: number, baleChat?: number, tg?: { tgId?: number; tgChat?: number }): Fan {
+export function fanForPhone(phone: string, baleId?: number, baleChat?: number, other?: { tgId?: number; tgChat?: number; sms?: boolean }): Fan {
   const fans = getFans();
   const ids = {
     ...(baleId ? { baleId } : {}),
     ...(baleChat ? { baleChat } : {}),
-    ...(tg?.tgId ? { tgId: tg.tgId } : {}),
-    ...(tg?.tgChat ? { tgChat: tg.tgChat } : {}),
+    ...(other?.tgId ? { tgId: other.tgId } : {}),
+    ...(other?.tgChat ? { tgChat: other.tgChat } : {}),
+    ...(other?.sms ? { sms: true } : {}),
   };
   const found = fans.find((f) => f.phone === phone);
   if (found) {
@@ -63,8 +66,8 @@ export function fanForPhone(phone: string, baleId?: number, baleChat?: number, t
 /** Has filled in first and last name (needed for the contest and ratings). */
 export const isRegistered = (f: Pick<Fan, "firstName" | "lastName">) => !!(f.firstName?.trim() && f.lastName?.trim());
 
-/** Which messenger(s) the fan signed in with. */
-export const fanVia = (f: Fan) => [f.baleId || f.baleChat ? "بله" : "", f.tgId || f.tgChat ? "تلگرام" : ""].filter(Boolean).join(" و ") || "—";
+/** How the fan has signed in. */
+export const fanVia = (f: Fan) => [f.baleId || f.baleChat ? "بله" : "", f.tgId || f.tgChat ? "تلگرام" : "", f.sms ? "پیامک" : ""].filter(Boolean).join(" و ") || "—";
 
 /** Checks a first or last name; the reason it can't be used, or undefined. */
 export function personNameProblem(v: string, label: string): string | undefined {
