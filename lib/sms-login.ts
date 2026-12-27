@@ -9,8 +9,8 @@
 import crypto from "node:crypto";
 import { signValue } from "./auth";
 import { tehranDay } from "./backup-plan.ts";
-import { networkReason } from "./net-tuning.ts";
 import { CODE_MS, countSms, DAY_LIMIT, readSmsAnswer, smsRefusal, TRIES, type SmsDay } from "./sms-code.ts";
+import { postSms } from "./sms-post.ts";
 import { readStore, writeStore } from "./store";
 
 const key = () => (process.env.MELIPAYAMAK_KEY || "").trim();
@@ -42,23 +42,17 @@ export const smsUsable = () => hasSmsKey() && smsState().enabled;
 
 const hashOf = (id: string, code: string) => crypto.createHash("sha256").update(signValue({ id, code })).digest("base64url");
 
-/** Sends one code. Never tried twice: a message whose answer got lost may have gone out. */
+/** Sends one code. */
 async function send(phone: string): Promise<string> {
   const pattern = smsByPattern();
   const own = String(crypto.randomInt(100000, 1000000));
   const kind = pattern ? "shared" : "otp";
   let r: ReturnType<typeof readSmsAnswer>;
   try {
-    const res = await fetch(`${api()}/api/send/${kind}/${key()}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(pattern ? { bodyId: bodyId(), to: phone, args: [own] } : { to: phone }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-    });
-    r = readSmsAnswer(kind, res.status, await res.text());
+    const res = await postSms(`${api()}/api/send/${kind}/${key()}`, pattern ? { bodyId: bodyId(), to: phone, args: [own] } : { to: phone });
+    r = readSmsAnswer(kind, res.status, res.body);
   } catch (e) {
-    r = { error: `اتصال به ملی پیامک برقرار نشد (${networkReason(e)})` };
+    r = { error: `اتصال به ملی پیامک برقرار نشد (${(e as Error).message})` };
   }
   const text = hide("error" in r ? r.error : r.status);
   saveSms({ last: { at: new Date().toISOString(), ok: !("error" in r), text } });
