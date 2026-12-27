@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AGAIN_MS, countSms, PER_PHONE, readSmsAnswer, smsRefusal } from "../lib/sms-code.ts";
+import { AGAIN_MS, countSms, PER_PHONE, readPanelAnswer, readSmsAnswer, smsRefusal } from "../lib/sms-code.ts";
 
 test("only an answer with a code or a real message id counts as sent", () => {
   assert.deepEqual(readSmsAnswer("otp", 200, '{"code":"48213","status":"ok"}'), { code: "48213", status: "ok" });
@@ -24,4 +24,16 @@ test("limits: two minutes between codes, a number's day, the site's day", () => 
   assert.deepEqual(smsRefusal(d, "09121111111", 1, now), { why: "day" });
   for (let i = 1; i < PER_PHONE; i++) d = countSms(d, phone, (now += AGAIN_MS));
   assert.deepEqual(smsRefusal(d, phone, 100, now + AGAIN_MS), { why: "phone" });
+});
+
+test("the panel's web service: only RetStatus 1 with a long id is sent", () => {
+  assert.deepEqual(readPanelAnswer(200, '{"Value":"5084123456789012345","RetStatus":1,"StrRetStatus":"Ok"}'), { status: "" });
+  for (const [body, says] of [
+    ['{"Value":"0","RetStatus":0,"StrRetStatus":"UserNameAndPasswordFailed"}', /نام کاربری/],
+    ['{"Value":"2","RetStatus":1,"StrRetStatus":"Ok"}', /اعتبار/],
+    ['{"Value":"-110","RetStatus":35,"StrRetStatus":"InvalidData"}', /APIKey.*-110/],
+    ['{"Value":"99","RetStatus":25}', /RetStatus 25، Value 99/],
+    ["<html>", /HTTP 200/],
+    ["null", /HTTP 200/],
+  ]) assert.match(readPanelAnswer(200, body).error, says);
 });

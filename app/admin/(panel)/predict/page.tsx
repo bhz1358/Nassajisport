@@ -11,7 +11,7 @@ import { writeStore } from "@/lib/store";
 import { fanReach } from "@/lib/fans";
 import { hasTelegramLogin, telegramLoginBotInfo, telegramLoginState, telegramLoginUsable } from "@/lib/telegram-login";
 import { normalizePhone } from "@/lib/predict-score";
-import { hasSmsKey, saveSms, smsByPattern, smsState, startSmsLogin } from "@/lib/sms-login";
+import { hasSmsKey, saveSms, smsByPanel, smsByPattern, smsState, startSmsLogin } from "@/lib/sms-login";
 import { str, withError } from "@/lib/form";
 import { faDate, faNum } from "@/lib/format";
 import { getLeague } from "@/lib/league";
@@ -196,7 +196,7 @@ export default async function PredictAdmin({ searchParams }: { searchParams: Pro
           <h2>ورود با پیامک</h2>
           <p>
             کلید ملی پیامک: {hasSmsKey() ? <span className="a-tag is-ok">تنظیم شده</span> : <span className="a-tag">تنظیم نشده</span>}
-            {hasSmsKey() && <> · متن: {smsByPattern() ? "پترن خودتان" : "پیامک کد یک‌بارمصرف ملی پیامک"}</>}
+            {hasSmsKey() && <> · نوع کلید: {smsByPanel() ? "پنل پیامک" : "کنسول"} · متن: {smsByPattern() ? "پترن خودتان" : "پیامک کد یک‌بارمصرف ملی پیامک"}</>}
           </p>
           {hasSmsKey() ? (
             <>

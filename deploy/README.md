@@ -75,7 +75,7 @@ sudo bash deploy/update.sh
 ### ورود هواداران با پیامک (ملی پیامک)
 
 ```bash
-sudo bash deploy/sms-key.sh          # کلید API را می‌پرسد؛ شمارهٔ پترن (bodyId) اختیاری است
+sudo bash deploy/sms-key.sh          # کلید کنسول، یا کلید پنل پیامک همراه نام کاربری و شمارهٔ پترن (یا خط اختصاصی)
 sudo bash deploy/sms-key.sh remove   # خاموش کردن
 ```
 

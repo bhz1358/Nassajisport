@@ -46,3 +46,32 @@ export function readSmsAnswer(kind: "otp" | "shared", http: number, body: string
   }
   return { error: status || `HTTP ${http}` };
 }
+
+/** What Melipayamak's result numbers mean (the ones an admin can do something about). */
+const PANEL_ERRORS: Record<string, string> = {
+  "0": "نام کاربری یا کلید (APIKey) درست نیست",
+  "2": "اعتبار پنل پیامک کافی نیست",
+  "6": "سامانهٔ ملی پیامک در حال به‌روزرسانی است",
+  "7": "متن پیامک کلمهٔ فیلترشده دارد",
+  "10": "کاربر پنل پیامک فعال نیست",
+  "35": "شماره در لیست سیاه مخابرات است یا اطلاعات درست نیست",
+  "-108": "نشانی (IP) سرور در ملی پیامک بسته شده است",
+  "-109": "نشانی (IP) سرور باید در تنظیمات وب‌سرویس ملی پیامک مجاز شود",
+  "-110": "به‌جای رمز پنل باید کلید (APIKey) داده شود",
+};
+
+/** The answer of the panel's own web service: sent only with RetStatus 1 and a long message id. */
+export function readPanelAnswer(http: number, body: string): SmsAnswer {
+  let j: { Value?: unknown; RetStatus?: unknown; StrRetStatus?: unknown } | null = null;
+  try {
+    j = JSON.parse(body);
+  } catch {
+    /* an error page */
+  }
+  if (!j || typeof j !== "object") return { error: `HTTP ${http}` };
+  const value = String(j.Value ?? "").trim();
+  if (http >= 200 && http < 300 && Number(j.RetStatus) === 1 && /^\d{5,}$/.test(value)) return { status: "" };
+  const known = PANEL_ERRORS[value] ?? (Number(j.RetStatus) === 0 ? PANEL_ERRORS["0"] : undefined);
+  const raw = [`RetStatus ${j.RetStatus ?? "-"}`, value && `Value ${value}`, j.StrRetStatus].filter(Boolean).join("، ");
+  return { error: `${known ? `${known} ` : ""}(${raw})`.slice(0, 200) };
+}

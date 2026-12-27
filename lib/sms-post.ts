@@ -16,7 +16,7 @@ import type { TLSSocket } from "node:tls";
 export class NotConnected extends Error {}
 
 /** Last resort when no name server answers. Safe: the certificate is checked against the name. */
-const KNOWN: Record<string, string> = { "console.melipayamak.com": "85.198.11.3" };
+const KNOWN: Record<string, string> = { "console.melipayamak.com": "85.198.11.3", "rest.payamak-panel.com": "46.245.77.196" };
 
 type Ask = (host: string) => Promise<string[]>;
 const direct: Ask = (host) => new dns.promises.Resolver({ timeout: 1500, tries: 2 }).resolve4(host);
@@ -43,7 +43,7 @@ export async function addressOf(host: string, ask: Ask[] = [direct, system], ms 
 
 type Options = { tries?: number; connectMs?: number; answerMs?: number; tls?: https.RequestOptions };
 
-async function once(url: URL, body: string, { connectMs = 6000, answerMs = 15_000, tls = {} }: Options): Promise<{ status: number; body: string }> {
+async function once(url: URL, body: string, type: string, { connectMs = 6000, answerMs = 15_000, tls = {} }: Options): Promise<{ status: number; body: string }> {
   const address = await addressOf(url.hostname);
   return new Promise((resolve, reject) => {
     const secure = url.protocol === "https:";
@@ -52,7 +52,7 @@ async function once(url: URL, body: string, { connectMs = 6000, answerMs = 15_00
       method: "POST",
       agent: false,
       lookup: (_h, o, cb) => (o.all ? cb(null, [{ address, family: 4 }]) : cb(null, address, 4)),
-      headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) },
+      headers: { "Content-Type": type, "Content-Length": Buffer.byteLength(body) },
       ...(secure ? { ecdhCurve: "X25519:P-256:P-384", ...tls } : {}),
     });
     const fail = (e: Error & { code?: string }) => {
@@ -86,11 +86,14 @@ async function once(url: URL, body: string, { connectMs = 6000, answerMs = 15_00
   });
 }
 
+/** `data`: an object goes as JSON, URLSearchParams as a form. */
 export async function postSms(address: string, data: object, options: Options = {}): Promise<{ status: number; body: string }> {
   const tries = options.tries ?? 3;
   for (let i = 1; ; i++) {
     try {
-      return await once(new URL(address), JSON.stringify(data), options);
+      return await (data instanceof URLSearchParams
+        ? once(new URL(address), data.toString(), "application/x-www-form-urlencoded", options)
+        : once(new URL(address), JSON.stringify(data), "application/json", options));
     } catch (e) {
       if (!(e instanceof NotConnected) || i >= tries) throw e;
       await new Promise((r) => setTimeout(r, 500));

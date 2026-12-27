@@ -1,22 +1,29 @@
-// Sign-in with a code sent by text message through Melipayamak's console API.
+// Sign-in with a code sent by text message through Melipayamak, which has two kinds of key:
+// - the console's (console.melipayamak.com): the key alone;
+// - the SMS panel's own (APIKey under «تنظیمات وب‌سرویس»): works with the panel's username.
 //
 // In /etc/nassaji.env (deploy/sms-key.sh writes them):
-//   MELIPAYAMAK_KEY      the console's API key
+//   MELIPAYAMAK_KEY      the key
+//   MELIPAYAMAK_USER     the panel's username, for the panel's key only
+//   MELIPAYAMAK_FROM     the account's own line, for the panel's key without a pattern
 //   MELIPAYAMAK_BODY_ID  optional: a pattern with one variable (the code); without it
 //                        Melipayamak's own one-time-code message is used
-// The key is part of the address, so it is taken out of every message shown or stored.
+// The key can be part of the address, so it is taken out of every message shown or stored.
 
 import crypto from "node:crypto";
 import { signValue } from "./auth";
 import { tehranDay } from "./backup-plan.ts";
-import { CODE_MS, countSms, DAY_LIMIT, readSmsAnswer, smsRefusal, TRIES, type SmsDay } from "./sms-code.ts";
+import { CODE_MS, countSms, DAY_LIMIT, readPanelAnswer, readSmsAnswer, smsRefusal, TRIES, type SmsDay } from "./sms-code.ts";
 import { NotConnected, postSms } from "./sms-post.ts";
 import { readStore, writeStore } from "./store";
 
 const key = () => (process.env.MELIPAYAMAK_KEY || "").trim();
 const bodyId = () => Number(process.env.MELIPAYAMAK_BODY_ID) || 0;
 const api = () => (process.env.MELIPAYAMAK_API || "https://console.melipayamak.com").replace(/\/$/, "");
-const hide = (s: string) => (key() ? s.split(key()).join("***") : s);
+const user = () => (process.env.MELIPAYAMAK_USER || "").trim();
+const from = () => (process.env.MELIPAYAMAK_FROM || "").trim();
+const panelApi = () => (process.env.MELIPAYAMAK_PANEL_API || "https://rest.payamak-panel.com").replace(/\/$/, "");
+const hide = (s: string) => [key(), user()].filter(Boolean).reduce((t, x) => t.split(x).join("***"), s);
 
 type Login = { id: string; phone: string; hash: string; created: number; tries: number };
 export type SmsState = {
@@ -37,10 +44,21 @@ export function smsState(): SmsState {
 export const saveSms = (patch: Partial<SmsState>) => writeStore("sms-login", { ...smsState(), ...patch });
 
 export const hasSmsKey = () => !!key();
+/** The SMS panel's own key (with its username), not the console's. */
+export const smsByPanel = () => !!user();
 export const smsByPattern = () => bodyId() > 0;
 export const smsUsable = () => hasSmsKey() && smsState().enabled;
 
 const hashOf = (id: string, code: string) => crypto.createHash("sha256").update(signValue({ id, code })).digest("base64url");
+
+class SendError extends Error {
+  /** Never connected, no answer came (it may have gone out), or refused by the provider. */
+  failed: "connect" | "answer" | "refused";
+  constructor(text: string, failed: SendError["failed"]) {
+    super(text);
+    this.failed = failed;
+  }
+}
 
 /** Sends one code. */
 async function send(phone: string): Promise<string> {
@@ -48,17 +66,23 @@ async function send(phone: string): Promise<string> {
   const own = String(crypto.randomInt(100000, 1000000));
   const kind = pattern ? "shared" : "otp";
   let r: ReturnType<typeof readSmsAnswer>;
-  let unsent = false;
+  let failed: "connect" | "answer" | "refused" = "refused";
   try {
-    const res = await postSms(`${api()}/api/send/${kind}/${key()}`, pattern ? { bodyId: bodyId(), to: phone, args: [own] } : { to: phone });
-    r = readSmsAnswer(kind, res.status, res.body);
+    if (smsByPanel()) {
+      const form = new URLSearchParams({ username: user(), password: key(), to: phone, ...(pattern ? { bodyId: String(bodyId()), text: own } : { from: from(), code: own }) });
+      const res = await postSms(`${panelApi()}/api/SendSMS/${pattern ? "BaseServiceNumber" : "SendOtp"}`, form);
+      r = readPanelAnswer(res.status, res.body);
+    } else {
+      const res = await postSms(`${api()}/api/send/${kind}/${key()}`, pattern ? { bodyId: bodyId(), to: phone, args: [own] } : { to: phone });
+      r = readSmsAnswer(kind, res.status, res.body);
+    }
   } catch (e) {
-    unsent = e instanceof NotConnected;
+    failed = e instanceof NotConnected ? "connect" : "answer";
     r = { error: `اتصال به ملی پیامک برقرار نشد (${(e as Error).message})` };
   }
   const text = hide("error" in r ? r.error : r.status);
   saveSms({ last: { at: new Date().toISOString(), ok: !("error" in r), text } });
-  if ("error" in r) throw unsent ? new NotConnected(text) : new Error(text);
+  if ("error" in r) throw new SendError(text, failed);
   return r.code ?? own;
 }
 
@@ -76,13 +100,14 @@ export async function startSmsLogin(phone: string): Promise<SmsStart> {
   try {
     code = await send(phone);
   } catch (e) {
-    if (e instanceof NotConnected) {
-      // Nothing went out: the number may try again at once.
+    const failed = e instanceof SendError ? e.failed : "answer";
+    if (failed !== "answer") {
+      // Surely nothing went out: the number may try again at once.
       const { day } = smsState();
       const phones = { ...day.phones };
       if (s.day.phones[phone]) phones[phone] = s.day.phones[phone];
       else delete phones[phone];
-      saveSms({ day: { ...day, total: Math.max(0, day.total - 1), phones } });
+      saveSms({ day: { ...day, total: Math.max(0, day.total - (failed === "connect" ? 1 : 0)), phones } });
     }
     return { ok: false, why: "failed", text: (e as Error).message };
   }
