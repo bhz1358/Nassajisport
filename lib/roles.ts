@@ -63,6 +63,7 @@ const PATHS: [string, Section][] = [
   ["/admin/messages/", "publish"],
   ["/admin/quiz/", "publish"],
   ["/admin/penalty/", "publish"],
+  ["/admin/crossword/", "publish"],
   ["/admin/translations/", "publish"],
   ["/admin/menus/", "menus"],
   ["/admin/appearance/", "appearance"],

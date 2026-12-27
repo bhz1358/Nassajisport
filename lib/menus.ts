@@ -35,6 +35,7 @@ const ADDED: { id: string; item: MenuItem }[] = [
   { id: "messages", item: { label: "پیام به تیم", href: "/messages/" } },
   { id: "quiz", item: { label: "نساجی‌شناسی", href: "/quiz/" } },
   { id: "penalty", item: { label: "بازی پنالتی", href: "/penalty/" } },
+  { id: "crossword", item: { label: "جدول نساجی", href: "/crossword/" } },
 ];
 
 function addOnce(saved: Partial<Menus> & { added?: string[] }) {

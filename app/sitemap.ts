@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: u("/ratings/"), ...changed("rating-votes"), changeFrequency: "weekly", priority: 0.6 },
     { url: u("/quiz/"), ...changed("quiz-answers"), changeFrequency: "daily", priority: 0.6 },
     { url: u("/penalty/"), changeFrequency: "weekly", priority: 0.5 },
+    { url: u("/crossword/"), changeFrequency: "weekly", priority: 0.5 },
     { url: u("/messages/"), ...changed("wall-messages"), changeFrequency: "daily", priority: 0.6 },
     { url: u("/fan-reporter/"), ...changed("fan-reports"), changeFrequency: "weekly", priority: 0.5 },
     { url: u("/contact/"), changeFrequency: "yearly", priority: 0.3 },

@@ -1372,6 +1372,46 @@ button.quiz-option:not(:disabled):hover { border-color: #c9a04f; background: col
 @keyframes pen-pop { from { opacity: 0; transform: scale(0.6); } }
 @media (prefers-reduced-motion: reduce) { .pen-ball, .pen-keeper { transition: none; } .pen-word { animation: none; } }
 
+/* Weekly crossword */
+.cw { display: grid; gap: 8px; margin-top: 14px; scroll-margin-top: -12px; }
+.cw-start { display: grid; gap: 14px; justify-items: center; text-align: center; margin-top: 20px; }
+.cw-start p { margin: 0; }
+.cw-big { font-size: 2.2rem; font-weight: 900; color: var(--accent); }
+.cw-bar { position: sticky; top: 60px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--surface); }
+.cw-clock { margin-inline-end: auto; font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.cw-bar .btn { min-height: 40px; padding-inline: 12px; white-space: nowrap; }
+.cw-bar.is-late .cw-clock { color: #e5484d; }
+.cw-grid { display: grid; gap: 2px; width: 100%; max-width: 520px; margin-inline: auto; border-radius: 6px; user-select: none; scroll-margin-top: 60px; }
+.cw-grid:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.cw-cell { position: relative; display: grid; place-items: center; border-radius: 4px; background: #f7f1e6; color: #1c1210; font-size: clamp(1rem, 4.6vw, 1.5rem); font-weight: 800; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.cw-cell small { position: absolute; top: 2px; inset-inline-start: 3px; font-size: 0.56rem; font-weight: 700; line-height: 1; color: #6b5a52; }
+.cw-cell.is-word { background: #f6dfa4; }
+.cw-cell.is-here { background: #e9b63c; box-shadow: 0 0 0 2px #731627; }
+.cw-cell.is-wrong { background: #f3b5b0; color: #8c1010; }
+.cw-note { min-height: 1.5em; margin: 0; text-align: center; font-weight: 700; font-size: 0.9rem; }
+.cw-clue { display: flex; align-items: stretch; gap: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.cw-clue p { flex: 1; display: grid; align-content: center; min-height: 58px; margin: 0; padding: 4px 0; text-align: center; font-weight: 700; line-height: 1.6; }
+.cw-clue small { font-weight: 400; font-size: 0.72rem; color: var(--muted); }
+.cw-clue button { flex: none; width: 44px; border: 0; background: transparent; color: var(--accent); font-size: 1.8rem; line-height: 1; cursor: pointer; }
+[dir="rtl"] .cw-clue button { transform: scaleX(-1); }
+.cw-keys { display: grid; gap: 5px; max-width: 560px; width: 100%; margin-inline: auto; }
+.cw-keys > div { display: flex; gap: 3px; justify-content: center; }
+.cw-keys button { flex: 1 1 0; min-width: 0; max-width: 48px; height: 42px; padding: 0; border: 0; border-radius: 6px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); color: var(--text); font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.cw-keys button:active { background: var(--accent); color: #1c1210; }
+.cw-keys .is-wide { flex-grow: 2; max-width: 96px; }
+.cw-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; margin-top: 8px; }
+.cw-lists h2 { font-size: 1.05rem; margin: 8px 0; }
+.cw-lists ol { list-style: none; margin: 0; padding: 0; }
+.cw-lists button { display: flex; gap: 8px; width: 100%; min-height: 40px; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 0.9rem; line-height: 1.7; text-align: start; cursor: pointer; }
+.cw-lists button:disabled { cursor: default; }
+.cw-lists b { flex: none; min-width: 1.4em; color: var(--accent); }
+.cw-lists small { color: var(--muted); }
+.cw-lists .is-here { background: var(--acc-soft); }
+.cw-lists .is-full span { color: var(--muted); }
+.cw-result { display: grid; gap: 6px; padding: 14px; border-radius: 12px; background: var(--surface-2); text-align: center; line-height: 1.8; }
+.cw-result strong { font-size: 1.15rem; }
+.cw-result p { margin: 0; }
+
 /* Daily quiz pop-up */
 .quiz-pop-wrap { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.6); animation: quiz-pop-fade 0.2s ease-out; }
 .quiz-pop { position: relative; width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 22px 20px 18px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); animation: quiz-pop-in 0.25s ease-out; }

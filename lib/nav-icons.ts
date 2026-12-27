@@ -22,6 +22,7 @@ const ICONS = {
   search: "M10.5 3a7.5 7.5 0 0 1 6 12l4.7 4.7-1.5 1.5-4.7-4.7a7.5 7.5 0 1 1-4.5-13.5zM10.5 5.3a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4z",
   app: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 5v12h8V5zM11 18.5V20h2v-1.5z",
   link: "M14 3h7v7h-2.5V7.3l-8 8-1.8-1.8 8-8H14zM4 5h7v2.5H5.5v11h11V13H19v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
+  grid: "M3 3h18v18H3zM5 5v3.5h3.5V5zM10.2 5v3.5h3.6V5zM10.2 10.2v3.6h3.6v-3.6zM15.5 10.2v3.6H19v-3.6zM5 15.5V19h3.5v-3.5zM15.5 15.5V19H19v-3.5z",
   more: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z",
 } as const;
 
@@ -32,7 +33,7 @@ const BY_PATH: [string, keyof typeof ICONS][] = [
   ["/category/news/", "news"], ["/category/video/", "video"], ["/category/review/", "chart"], ["/category/press-conference/", "mic"],
   ["/category/midnight-stories/", "moon"], ["/category/youth/", "star"], ["/category/article/", "pen"], ["/category/hazfi-cup/", "cup"],
   ["/category/fan-reporter/", "camera"], ["/team/", "team"], ["/league/", "league"], ["/messages/", "message"], ["/fan-reporter/", "camera"],
-  ["/quiz/", "quiz"], ["/penalty/", "league"], ["/contact/", "phone"], ["/predict/", "target"], ["/ratings/", "star"], ["/fans/", "fans"], ["/match-reports/", "news"], ["/search/", "search"], ["/app/", "app"],
+  ["/quiz/", "quiz"], ["/penalty/", "league"], ["/crossword/", "grid"], ["/contact/", "phone"], ["/predict/", "target"], ["/ratings/", "star"], ["/fans/", "fans"], ["/match-reports/", "news"], ["/search/", "search"], ["/app/", "app"],
 ];
 const BY_WORD: [RegExp, keyof typeof ICONS][] = [
   [/خانه|صفحه.?اصلی/, "home"], [/نیمه.?شب/, "moon"], [/نشست|رادیو|مصاحبه|پادکست/, "mic"], [/ویدیو|فیلم|رسانه|تلویزیون/, "video"], [/عکس|تصویر|گالری|خبرنگار/, "camera"],

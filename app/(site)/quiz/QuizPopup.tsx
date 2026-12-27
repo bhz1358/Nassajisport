@@ -24,7 +24,7 @@ export function QuizPopup(props: Props) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (/^\/(quiz|penalty|predict\/login|story)\//.test(pathname)) return;
+    if (/^\/(quiz|penalty|crossword|predict\/login|story)\//.test(pathname)) return;
     const w = window as { __nsQuizShown?: boolean; __nsCard?: string };
     if (w.__nsQuizShown) return;
     const t = setTimeout(() => {

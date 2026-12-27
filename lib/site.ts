@@ -13,6 +13,7 @@ export const NAV: { label: string; href: string }[] = [
   { label: "خبرنگار هوادار", href: "/fan-reporter/" },
   { label: "نساجی‌شناسی", href: "/quiz/" },
   { label: "بازی پنالتی", href: "/penalty/" },
+  { label: "جدول نساجی", href: "/crossword/" },
   { label: "ارتباط با ما", href: "/contact/" },
 ];
 

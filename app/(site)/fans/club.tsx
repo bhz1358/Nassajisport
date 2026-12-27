@@ -5,6 +5,7 @@ import { getPredictions, seasonTable } from "@/lib/predictions";
 import { fixtureKey } from "@/lib/predict-score";
 import { fanStreak, getQuestions, todayFor } from "@/lib/quiz";
 import { currentPoll, isOpenPoll, latestClosedPoll, openDuePolls, photoOf, pollBest, pollVotes } from "@/lib/ratings";
+import { attemptOf, crosswordOff } from "@/lib/crossword";
 import { fanToday, getPenalty, shotsFor } from "@/lib/penalty";
 import { GOAL_POINTS, SHOTS_A_DAY } from "@/lib/penalty-rules";
 import { navPath } from "@/lib/nav-icons";
@@ -115,6 +116,23 @@ async function Penalty() {
   );
 }
 
+async function WeekCrossword() {
+  const tr = await getTr();
+  if (crosswordOff()) return null;
+  const fan = await currentFan();
+  const a = fan ? attemptOf(fan.id) : undefined;
+  return (
+    <div className="club-row">
+      <Icon name="grid" />
+      <div>
+        <h3>{tr("جدول نساجی")}</h3>
+        <p>{a?.done ? tr("این هفته {0} امتیاز گرفتید", tr.num(a.done.points)) : a ? tr("زمان شما در حال گذشتن است!") : tr("جدول این هفته منتظر شماست")}</p>
+      </div>
+      <Link href="/crossword/" className="btn btn-line">{a?.done ? tr("جدول") : a ? tr("ادامه") : tr("حل کن")}</Link>
+    </div>
+  );
+}
+
 async function TopFan() {
   const tr = await getTr();
   const first = seasonTable()[0];
@@ -145,6 +163,7 @@ export async function FanClub({ page = false }: { page?: boolean }) {
             <BestPlayer />
             <Quiz />
             <Penalty />
+            <WeekCrossword />
             <TopFan />
           </div>
           <HomeMessages />
