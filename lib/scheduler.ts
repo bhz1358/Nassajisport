@@ -12,6 +12,7 @@ import { cleanRepeatedPhotos } from "./photo-cleanup";
 import { runReminders } from "./reminders";
 import { maybeTelegramSync } from "./telegram-sync";
 import { runTranslator } from "./translate";
+import { sweepRooms } from "./voice";
 
 const EVERY_MS = 5 * 60_000;
 
@@ -49,6 +50,7 @@ export function startScheduler() {
     } catch (e) {
       console.error("live:", (e as Error).message);
     }
+    void sweepRooms().catch((e) => console.error("voice:", (e as Error).message));
   };
   setInterval(live, 60_000).unref();
   setTimeout(tick, 30_000).unref();

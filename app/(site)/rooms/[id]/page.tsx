@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "@/lib/i18n/client";
+import { getTr } from "@/lib/i18n/server";
+import { currentFan, getFans, isRegistered } from "@/lib/fans";
+import { shareMeta } from "@/lib/seo-site";
+import { getVoice, roomCounts, voiceOn } from "@/lib/voice";
+import { roleIn, VOICE_NAME } from "@/lib/voice-rules";
+import { RoomView } from "./Room";
+
+type Props = { params: Promise<{ id: string }> };
+const find = async ({ params }: Props) => {
+  const { id } = await params;
+  return getVoice().rooms.find((r) => r.id === id);
+};
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const tr = await getTr();
+  const r = await find(props);
+  if (!r) return { robots: { index: false } };
+  const title = tr("{0} | {1}", r.title, tr(VOICE_NAME));
+  const description = tr("با هواداران دیگر نساجی زنده حرف بزنید یا فقط گوش بدهید؛ در سایت و اپلیکیشن نساجی اسپرت.");
+  // A room lives for some hours: not for search engines, but its link is shared in Telegram.
+  return { title, description, robots: { index: false }, ...shareMeta({ tr, title, description, url: `/rooms/${r.id}/` }) };
+}
+export const dynamic = "force-dynamic";
+
+export default async function RoomPage(props: Props) {
+  const tr = await getTr();
+  const r = await find(props);
+  if (!r) notFound();
+  const fan = await currentFan();
+  const ready = !!fan && isRegistered(fan);
+  const next = encodeURIComponent(`/rooms/${r.id}/`);
+  const host = getFans().find((f) => f.id === r.host);
+  const login = !fan
+    ? { href: `/predict/login/?next=${next}`, label: tr("ورود / ثبت‌نام رایگان"), text: tr("برای ورود به اتاق وارد حساب هواداری شوید؛ ثبت‌نام رایگان است.") }
+    : !ready
+      ? { href: `/predict/me/?welcome=1&next=${next}`, label: tr("تکمیل ثبت‌نام"), text: tr("اول ثبت‌نام خود را کامل کنید.") }
+      : undefined;
+  return (
+    <div className="quiz">
+      <section className="panel vroom">
+        <p className="vroom-back"><Link href="/rooms/">{tr.back} {tr(VOICE_NAME)}</Link></p>
+        <h1>{r.title}</h1>
+        {r.ended || !voiceOn() ? (
+          <p className="vempty">{tr("این اتاق بسته شده است.")}</p>
+        ) : (
+          <RoomView id={r.id} title={r.title} host={tr.fan(host?.name ?? "؟")} mine={!!fan && roleIn(r, fan.id) === "host"} count={(await roomCounts())[r.id] ?? 0} login={login} />
+        )}
+      </section>
+    </div>
+  );
+}

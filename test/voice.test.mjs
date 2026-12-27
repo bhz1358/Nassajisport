@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import test from "node:test";
+import { DICT } from "../lib/i18n/dict.ts";
+import { closeReason, HOST_GONE_MS, joinClaims, liveToken, permissionOf, ROOM_MAX_MS, roleIn, titleProblem } from "../lib/voice-rules.ts";
+
+const read = (t) => JSON.parse(Buffer.from(t.split(".")[1], "base64url"));
+const room = { id: "r1", title: "بعد از بازی", host: "a", speakers: ["b"], out: [], at: "2026-12-27T18:00:00.000Z", hostSeen: "2026-12-27T18:10:00.000Z", peak: 3 };
+
+test("roles: the host, those allowed to speak, everyone else listens", () => {
+  assert.deepEqual(["a", "b", "c"].map((id) => roleIn(room, id)), ["host", "speaker", "listener"]);
+});
+
+test("a listener's token can't publish; a speaker's only the microphone, only in this room", () => {
+  const fan = { id: "c", name: "نگار" };
+  const l = joinClaims("r1", fan, "listener").video;
+  assert.equal(l.canPublish, false);
+  assert.equal(l.room, "r1");
+  const s = joinClaims("r1", fan, "speaker").video;
+  assert.deepEqual([s.canPublish, s.canPublishSources, s.canPublishData], [true, ["microphone"], false]);
+  for (const v of [l, s]) assert.ok(!v.roomAdmin && !v.roomCreate && !v.roomList);
+  assert.equal(permissionOf("listener").canPublish, false);
+  assert.ok(!JSON.stringify(joinClaims("r1", { ...fan, phone: "09110000000" }, "listener")).includes("0911"), "the phone never leaves the site");
+});
+
+test("tokens are signed and expire", () => {
+  const t = liveToken("key", "secret", { sub: "a" }, 60, 1_000_000);
+  const [h, b, sig] = t.split(".");
+  assert.equal(sig, crypto.createHmac("sha256", "secret").update(`${h}.${b}`).digest("base64url"));
+  assert.deepEqual(read(t), { iss: "key", nbf: 990, exp: 1060, sub: "a" });
+});
+
+test("a room closes when the host stays away or after its longest time", () => {
+  const seen = Date.parse(room.hostSeen);
+  assert.equal(closeReason(room, false, seen + HOST_GONE_MS - 1), undefined);
+  assert.equal(closeReason(room, false, seen + HOST_GONE_MS + 1), "empty");
+  assert.equal(closeReason(room, true, seen + HOST_GONE_MS + 1), undefined);
+  assert.equal(closeReason(room, true, Date.parse(room.at) + ROOM_MAX_MS + 1), "time");
+});
+
+test("room titles: no links, no swearing", () => {
+  assert.equal(titleProblem("تحلیل بازی امشب"), undefined);
+  for (const bad of ["ab", "بیا t.me/abc", "کانال @abc", "بی‌شرف‌ها", "x".repeat(61)]) assert.ok(titleProblem(bad), bad);
+});
+
+test("everything the rooms say has an English and an Arabic version", () => {
+  const src = ["lib/voice.ts", "lib/voice-rules.ts", ...["live.ts", "VoiceBar.tsx", "lobby.tsx", "page.tsx", "[id]/page.tsx", "[id]/Room.tsx"].map((f) => `app/(site)/rooms/${f}`)].map((f) => fs.readFileSync(f, "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "")).join("\n");
+  const missing = [...src.matchAll(/"([^"\n]*[\u0600-\u06ff][^"\n]*)"/g)].map((m) => m[1]).filter((k) => k !== "؟" && k !== "، " && !DICT[k]);
+  assert.deepEqual([...new Set(missing)], []);
+});

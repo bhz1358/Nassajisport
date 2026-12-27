@@ -22,9 +22,12 @@ import { UserButton } from "./UserButton";
 import { currentFan, isRegistered } from "@/lib/fans";
 import { popupQuestion } from "@/lib/quiz";
 import { QuizPopup } from "./quiz/QuizPopup";
+import { VoiceBar } from "./rooms/VoiceBar";
+import { voiceOn } from "@/lib/voice";
+import { VOICE_NAME } from "@/lib/voice-rules";
 
 /** The newest Android app version (android/app/build.gradle versionName). */
-const LATEST_APP = [1, 5];
+const LATEST_APP = [1, 6];
 
 /** The header shows just the name: «پایگاه خبری تحلیلی نساجی اسپرت» → «نساجی اسپرت» (the full title stays for Google and tabs). */
 const shortName = (title: string) => title.replace(/^\s*(پایگاه|سایت)\s+(خبری|تحلیلی|ورزشی|و|\s)+/, "").trim() || title;
@@ -63,6 +66,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     ...more,
     ...[{ label: tr("پیش‌بینی"), href: "/predict/" }, { label: tr("نمره به بازیکنان"), href: "/ratings/" }].filter((m) => !more.some((x) => x.href === m.href)),
   ].map(({ label, href, ...m }) => ({ label: tr.x(label), href, icon: navIcon({ label, href }), ...("only" in m ? { only: m.only as "phone" } : {}) }));
+  // Only once the sound server is set up (deploy/voice.sh) and the section is on.
+  const voice = voiceOn();
+  if (voice) moreItems.unshift({ label: tr("{0} (اتاق صوتی)", tr(VOICE_NAME)), href: "/rooms/", icon: navPath("stand") });
   if (ticketsUrl) moreItems.push({ label: tr("خرید بلیت"), href: ticketsUrl, icon: navPath("link") });
   if (!inApp) moreItems.push({ label: tr("دانلود اپلیکیشن"), href: appHref === apk ? apk! : "/app/", icon: navPath("app"), download: appHref === apk });
 
@@ -137,6 +143,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           </div>
         </div>
       </footer>
+      {voice && <VoiceBar />}
       <TabBar />
       <MoreMenu items={moreItems} />
       <ServiceWorker />

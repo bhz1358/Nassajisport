@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import Link from "@/lib/i18n/client";
+import { getTr } from "@/lib/i18n/server";
+import { currentFan, getFans, isRegistered } from "@/lib/fans";
+import { shareMeta } from "@/lib/seo-site";
+import { canHost, hasAsked, openRooms, roomCounts, voiceOn } from "@/lib/voice";
+import { MAX_LISTENERS, MAX_SPEAKERS, VOICE_NAME } from "@/lib/voice-rules";
+import { FanAvatar } from "../predict/ui";
+import { navPath } from "@/lib/nav-icons";
+import { AskHost, LobbyRefresh, OpenRoom } from "./lobby";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const tr = await getTr();
+  const title = tr("{0}؛ اتاق صوتی هواداران نساجی", tr(VOICE_NAME));
+  const description = tr("با هواداران دیگر نساجی زنده حرف بزنید یا فقط گوش بدهید؛ در سایت و اپلیکیشن نساجی اسپرت.");
+  return { title, description, alternates: tr.alt("/rooms/"), ...shareMeta({ tr, title, description, url: "/rooms/" }), ...(voiceOn() ? {} : { robots: { index: false } }) };
+}
+export const dynamic = "force-dynamic";
+
+export default async function RoomsPage() {
+  const tr = await getTr();
+  const fan = await currentFan();
+  const ready = !!fan && isRegistered(fan);
+  const on = voiceOn();
+  const rooms = on ? openRooms() : [];
+  const counts = on ? await roomCounts() : {};
+  const fans = new Map(getFans().map((f) => [f.id, f]));
+  return (
+    <div className="quiz">
+      <section className="panel">
+        <h1 className="vtitle">
+          <span className="vlogo" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d={navPath("stand")} fill="currentColor" fillRule="evenodd" /></svg></span>
+          {tr(VOICE_NAME)}
+        </h1>
+        <p className="pen-intro">{tr("اتاق صوتی هواداران نساجی: وارد اتاق شوید، گوش بدهید و اگر حرفی دارید دست بلند کنید.")}</p>
+        {!on ? (
+          <p className="muted">{tr("اتاق‌های صوتی فعلاً بسته است.")}</p>
+        ) : (
+          <>
+            {rooms.length ? (
+              <ul className="vrooms">
+                {rooms.map((r) => {
+                  const host = fans.get(r.host);
+                  return (
+                    <li key={r.id}>
+                      <FanAvatar name={host?.name ?? "؟"} src={host?.avatar} size={52} />
+                      <div>
+                        <h2>{r.title}</h2>
+                        <p>{tr("مدیر: {0}", tr.fan(host?.name ?? "؟"))} · {tr("{0} نفر در اتاق", tr.num(counts[r.id] ?? 0))}</p>
+                      </div>
+                      <Link href={`/rooms/${r.id}/`} className="btn btn-gold">{tr("ورود به اتاق")}</Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="vempty">{tr("الان اتاقی باز نیست. وقتی اتاقی باز شود همین‌جا می‌بینید.")}</p>
+            )}
+            <LobbyRefresh />
+            {ready && canHost(fan.id) && !rooms.some((r) => r.host === fan.id) && <OpenRoom />}
+          </>
+        )}
+      </section>
+      <section className="panel">
+        <h2>{tr("سکو چطور کار می‌کند؟")}</h2>
+        <ul className="quiz-rules">
+          <li>{tr("سکو جای حرف زدن زندهٔ هواداران است؛ با صدا، بدون تصویر")}</li>
+          <li>{tr("اتاق‌های مختلف با موضوع‌های مختلف باز می‌شود: تحلیل بازی، نقل‌وانتقالات، خاطره‌های سکوها و …")}</li>
+          <li>{tr("ساختن اتاق با اجازهٔ مدیر سایت است؛ کسی که اتاق را می‌سازد همان‌جا مدیر اتاق است")}</li>
+          <li>{tr("مدیر اتاق لینک دعوت را برای هواداران می‌فرستد؛ هر هوادار ثبت‌نام‌کرده می‌تواند وارد شود")}</li>
+        </ul>
+        {on && ready && !canHost(fan.id) && <AskHost asked={hasAsked(fan.id)} />}
+        {on && !ready && <p className="vask"><Link href="/predict/login/?next=/rooms/" className="btn btn-line">{tr("ورود / ثبت‌نام رایگان")}</Link></p>}
+      </section>
+      <section className="panel">
+        <h2>{tr("قرارهای ما")}</h2>
+        <ul className="quiz-rules">
+          <li>{tr("با احترام حرف بزنید؛ توهین، فحاشی و حرف‌های قومیتی یعنی خروج از اتاق")}</li>
+          <li>{tr("مدیر اتاق نوبت می‌دهد، میکروفون‌ها را می‌بندد و می‌تواند کسی را بیرون کند")}</li>
+          <li>{tr("هم‌زمان {0} نفر حرف می‌زنند و تا {1} نفر گوش می‌دهند", tr.num(MAX_SPEAKERS), tr.num(MAX_LISTENERS))}</li>
+          <li>{tr("سایت صدا را ضبط نمی‌کند، ولی شماره تلفن و حرف خصوصی نگویید")}</li>
+          <li>{tr("اگر چیز نامناسبی شنیدید، دکمهٔ «گزارش» را بزنید")}</li>
+        </ul>
+      </section>
+    </div>
+  );
+}

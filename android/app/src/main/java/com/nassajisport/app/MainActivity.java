@@ -17,6 +17,8 @@ import android.os.Environment;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -44,15 +46,22 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
     private static final String SITE = BuildConfig.SITE;
     private static final int FILE_REQUEST = 1;
+    private static final int MIC_REQUEST = 4;
 
     private WebView web;
     private SwipeRefreshLayout refresh;
     private ProgressBar progress;
+    /** Over everything until the first page is drawn. */
+    private LoadingView loading;
     private FrameLayout fullscreen;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private ValueCallback<Uri[]> fileCallback;
     private long lastBack;
+    /** The page asked for the microphone and the fan is answering Android's question. */
+    private PermissionRequest micRequest;
+    /** The fan is in a voice room. */
+    private boolean voice;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -62,6 +71,7 @@ public class MainActivity extends Activity {
         web = findViewById(R.id.web);
         refresh = findViewById(R.id.refresh);
         progress = findViewById(R.id.progress);
+        loading = findViewById(R.id.loading);
         fullscreen = findViewById(R.id.fullscreen);
 
         // Android 15 draws apps under the status and navigation bars: keep the page clear of them.
@@ -98,6 +108,7 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
+        web.addJavascriptInterface(new Voice(), "NassajiVoice");
         web.setDownloadListener((url, userAgent, disposition, mime, length) -> download(url, userAgent, disposition, mime));
 
         refresh.setColorSchemeColors(Color.parseColor("#731627"));
@@ -170,6 +181,41 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Called by the voice rooms' page (window.NassajiVoice): keeps the sound on in the background. */
+    private class Voice {
+        @JavascriptInterface
+        public void start(String title) {
+            runOnUiThread(() -> setVoice(true, title));
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            runOnUiThread(() -> setVoice(false, null));
+        }
+    }
+
+    private void setVoice(boolean on, String title) {
+        if (!on && !voice) return;
+        voice = on;
+        // Pulling the page down would reload it and leave the room.
+        refresh.setEnabled(!on);
+        if (on) VoiceService.start(this, title);
+        else VoiceService.stop(this);
+    }
+
+    private boolean micAllowed() {
+        return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != MIC_REQUEST || micRequest == null) return;
+        if (micAllowed()) micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        else micRequest.deny();
+        micRequest = null;
+    }
+
     private class Client extends WebViewClient {
         private boolean shown;
 
@@ -183,7 +229,8 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
-            progress.setVisibility(View.VISIBLE);
+            setVoice(false, null); // a new document: the room of the old one is gone
+            if (shown) progress.setVisibility(View.VISIBLE);
         }
 
         @Override
@@ -204,6 +251,7 @@ public class MainActivity extends Activity {
             if (shown) return;
             shown = true;
             getWindow().setBackgroundDrawable(null);
+            loading.finish();
             // Only now, so nothing competes with the first page: the notification permission and check.
             afterFirstPage();
         }
@@ -229,9 +277,30 @@ public class MainActivity extends Activity {
     }
 
     private class Chrome extends WebChromeClient {
+        /** The microphone, for the site's own pages only (never the camera, never another site's frame). */
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            boolean mic = java.util.Arrays.equals(request.getResources(), new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            if (!mic || !isSite(request.getOrigin())) {
+                request.deny();
+            } else if (micAllowed()) {
+                request.grant(request.getResources());
+            } else {
+                if (micRequest != null) micRequest.deny();
+                micRequest = request;
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_REQUEST);
+            }
+        }
+
+        @Override
+        public void onPermissionRequestCanceled(PermissionRequest request) {
+            if (request == micRequest) micRequest = null;
+        }
+
         @Override
         public void onProgressChanged(WebView view, int p) {
             progress.setProgress(p);
+            loading.setTarget(p);
             if (p >= 100) progress.setVisibility(View.GONE);
         }
 
@@ -334,7 +403,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        web.onPause();
+        if (!voice) web.onPause();
         CookieManager.getInstance().flush();
     }
 
@@ -346,6 +415,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        setVoice(false, null);
         web.destroy();
         super.onDestroy();
     }

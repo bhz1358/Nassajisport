@@ -264,6 +264,10 @@ location ^~ /admin/upload/video/ {
 EOF
 # In every server block that passes the site on (the HTTPS one, or the plain one without a domain).
 grep -q "snippets/nassaji-upload.conf" $SITE_CONF || perl -0pi -e 's/^([ \t]*)(location \/ \{[^}]*?proxy_pass)/$1include snippets\/nassaji-upload.conf;\n$1$2/mg' $SITE_CONF
+# The voice rooms (deploy/voice.sh) were set up before: keep them in a rewritten config.
+if [[ -f /etc/nginx/snippets/nassaji-voice.conf ]] && ! grep -q "snippets/nassaji-voice.conf" $SITE_CONF; then
+  perl -0pi -e 's/^([ \t]*)(location \/ \{[^}]*?proxy_pass)/$1include snippets\/nassaji-voice.conf;\n$1$2/mg' $SITE_CONF
+fi
 ln -sf /etc/nginx/sites-available/nassaji /etc/nginx/sites-enabled/nassaji
 [[ -z "$DOMAIN" ]] && rm -f /etc/nginx/sites-enabled/default
 nginx -t

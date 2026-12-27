@@ -1,0 +1,262 @@
+import crypto from "node:crypto";
+import { getFans, type Fan } from "./fans";
+import { readStore, writeStore } from "./store";
+import {
+  closeReason, joinClaims, liveToken, MAX_LISTENERS, MAX_ROOMS, MAX_SPEAKERS, permissionOf, roleIn, titleProblem,
+  type Role, type VoiceReport, type VoiceRoom,
+} from "./voice-rules";
+
+// Voice rooms: who may open one, the open rooms and the reports are in the store "voice"; the
+// people in a room are asked from the LiveKit server on this machine (deploy/voice.sh).
+
+type Data = {
+  off?: boolean;
+  /** Every registered fan may open a room; otherwise only `hosts`. */
+  everyone?: boolean;
+  hosts: string[];
+  /** Fans who asked to be allowed to open rooms. */
+  asks?: string[];
+  rooms: VoiceRoom[];
+  reports: VoiceReport[];
+};
+export const getVoice = () => readStore<Data>("voice", () => ({ hosts: [], rooms: [], reports: [] }));
+const save = (patch: Partial<Data>) => writeStore("voice", { ...getVoice(), ...patch });
+const patchRoom = (id: string, f: (r: VoiceRoom) => Partial<VoiceRoom>) => save({ rooms: getVoice().rooms.map((r) => (r.id === id ? { ...r, ...f(r) } : r)) });
+
+const conf = () => ({ key: process.env.LIVEKIT_KEY ?? "", secret: process.env.LIVEKIT_SECRET ?? "", api: process.env.LIVEKIT_API ?? "http://127.0.0.1:7880" });
+/** The sound server has been set up on this machine. */
+export const voiceReady = () => !!(conf().key && conf().secret);
+export const voiceOn = () => voiceReady() && !getVoice().off;
+export const canHost = (fanId: string) => !!getVoice().everyone || getVoice().hosts.includes(fanId);
+export const openRooms = () => getVoice().rooms.filter((r) => !r.ended);
+export const openRoom = (id: string) => openRooms().find((r) => r.id === id);
+/** Reports and requests waiting in the panel. */
+export const pendingVoice = () => getVoice().reports.filter((r) => !r.done).length + (getVoice().asks?.length ?? 0);
+
+type Participant = { identity: string; state?: string; tracks?: { sid: string; source?: string; muted?: boolean }[]; permission?: { can_publish?: boolean } };
+
+class ApiError extends Error {
+  constructor(public code: string) {
+    super(`livekit: ${code}`);
+  }
+}
+
+/** One call to LiveKit's room service (its answers have snake_case names). */
+async function api<T>(method: string, body: object, grant: object): Promise<T> {
+  const { key, secret, api: base } = conf();
+  const res = await fetch(`${base}/twirp/livekit.RoomService/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${liveToken(key, secret, { video: grant }, 60)}` },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(5000),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new ApiError(((await res.json().catch(() => null)) as { code?: string } | null)?.code ?? String(res.status));
+  return (await res.json()) as T;
+}
+const inRoom = <T>(method: string, room: string, body: object = {}) => api<T>(method, { room, ...body }, { roomAdmin: true, room });
+/** Takes someone out; the entry they hold (made before this second) stops working too. */
+const remove = (room: string, identity: string) => inRoom("RemoveParticipant", room, { identity, revokeTokenTs: Math.floor(Date.now() / 1000) + 1 });
+/** The person or the room being gone already is as good as done. */
+const orGone = (p: Promise<unknown>) =>
+  p.then(
+    () => {},
+    (e) => {
+      if (!(e instanceof ApiError && e.code === "not_found")) throw e;
+    },
+  );
+
+async function peopleIn(id: string): Promise<Participant[]> {
+  try {
+    return (await inRoom<{ participants?: Participant[] }>("ListParticipants", id)).participants ?? [];
+  } catch (e) {
+    if (e instanceof ApiError && e.code === "not_found") return [];
+    throw e;
+  }
+}
+
+let counted: { at: number; n: Record<string, number> } | undefined;
+/** How many people are in each open room (asked at most every 2 seconds); empty when LiveKit doesn't answer. */
+export async function roomCounts(): Promise<Record<string, number>> {
+  if (!voiceReady() || !openRooms().length) return {};
+  if (counted && Date.now() - counted.at < 2000) return counted.n;
+  const n: Record<string, number> = {};
+  // The people themselves: LiveKit's list of rooms has their number late.
+  await Promise.all(
+    openRooms().map(async ({ id }) => {
+      n[id] = await peopleIn(id).then((p) => p.length, () => 0);
+    }),
+  );
+  counted = { at: Date.now(), n };
+  return n;
+}
+
+/** Whether the sound server answers (for the panel). */
+export async function voiceAnswers(): Promise<boolean> {
+  try {
+    await api("ListRooms", {}, { roomList: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type Result<T = object> = ({ error?: undefined } & T) | { error: string };
+const SOUND_DOWN = "سرور صدا جواب نمی‌دهد. کمی بعد دوباره امتحان کنید.";
+const GONE = "این اتاق بسته شده است.";
+/** Runs a step that needs LiveKit; its failure becomes a message for the fan. */
+async function guard<T extends object>(f: () => Promise<Result<T>>): Promise<Result<T>> {
+  try {
+    return await f();
+  } catch (e) {
+    console.error("voice:", (e as Error).message);
+    return { error: SOUND_DOWN };
+  }
+}
+
+export function openVoiceRoom(fan: Fan, title: string): Result<{ id: string }> {
+  if (!voiceOn()) return { error: "اتاق‌های صوتی فعلاً بسته است." };
+  if (!canHost(fan.id)) return { error: "شما هنوز اجازهٔ ساختن اتاق ندارید." };
+  const problem = titleProblem(title);
+  if (problem) return { error: problem };
+  const open = openRooms();
+  if (open.some((r) => r.host === fan.id)) return { error: "شما یک اتاق باز دارید؛ اول آن را ببندید." };
+  if (open.length >= MAX_ROOMS) return { error: "الان همهٔ اتاق‌ها پر است. کمی بعد دوباره امتحان کنید." };
+  const at = new Date().toISOString();
+  const room: VoiceRoom = { id: crypto.randomBytes(6).toString("hex"), title, host: fan.id, speakers: [], out: [], at, hostSeen: at, peak: 0 };
+  save({ rooms: [room, ...getVoice().rooms].slice(0, 200) });
+  return { id: room.id };
+}
+
+export const joinVoiceRoom = (fan: Fan, id: string) =>
+  guard<{ token: string; role: Role; title: string }>(async () => {
+    const r = openRoom(id);
+    if (!r || !voiceOn()) return { error: GONE };
+    if (r.out.includes(fan.id)) return { error: "مدیر اتاق شما را بیرون کرده است." };
+    const role = roleIn(r, fan.id);
+    // Tokens can't make rooms: only this does (it changes nothing when the room is there already).
+    await api("CreateRoom", { name: id, emptyTimeout: 300, departureTimeout: 300 }, { roomCreate: true });
+    // The host always gets in, also when the room is full.
+    const others = (await peopleIn(id)).filter((p) => p.identity !== fan.id).length;
+    if (role !== "host" && others >= MAX_LISTENERS + MAX_SPEAKERS) return { error: "این اتاق پر است." };
+    patchRoom(id, (x) => ({ peak: Math.max(x.peak, others + 1), ...(role === "host" ? { hostSeen: new Date().toISOString() } : {}) }));
+    const { key, secret } = conf();
+    return { token: liveToken(key, secret, joinClaims(id, fan, role), 60), role, title: r.title };
+  });
+
+/** Raises or lowers the fan's hand; the host sees it at once. */
+export const raiseHand = (fan: Fan, id: string, up: boolean) =>
+  guard(async () => {
+    if (!openRoom(id)) return { error: GONE };
+    await orGone(inRoom("UpdateParticipant", id, { identity: fan.id, attributes: { hand: up ? String(Date.now()) : "" } }));
+    return {};
+  });
+
+/** The host lets someone speak or makes them a listener again; a speaker may also step down. */
+export const setSpeaker = (fan: Fan, id: string, who: string, on: boolean) =>
+  guard(async () => {
+    const r = openRoom(id);
+    if (!r) return { error: GONE };
+    if (r.host !== fan.id && !(who === fan.id && !on)) return { error: "این کار فقط با مدیر اتاق است." };
+    if (who === r.host) return { error: "درخواست نامعتبر." };
+    if (on && !r.speakers.includes(who) && r.speakers.length + 1 >= MAX_SPEAKERS) return { error: "جای سخنران‌ها پر است؛ اول یک نفر را به شنونده‌ها برگردانید." };
+    if (on && !(await peopleIn(id)).some((p) => p.identity === who)) return { error: "این هوادار از اتاق رفته است." };
+    patchRoom(id, (x) => ({ speakers: on ? [...new Set([...x.speakers, who])] : x.speakers.filter((s) => s !== who) }));
+    const role: Role = on ? "speaker" : "listener";
+    await orGone(inRoom("UpdateParticipant", id, { identity: who, permission: permissionOf(role), attributes: { role, hand: "" } }));
+    return {};
+  });
+
+/** Closes someone's microphone; they can open it again while they are a speaker. */
+export const muteSpeaker = (fan: Fan, id: string, who: string) =>
+  guard(async () => {
+    const r = openRoom(id);
+    if (!r) return { error: GONE };
+    if (r.host !== fan.id) return { error: "این کار فقط با مدیر اتاق است." };
+    const p = (await peopleIn(id)).find((x) => x.identity === who);
+    for (const t of p?.tracks ?? []) if (!t.muted) await orGone(inRoom("MutePublishedTrack", id, { identity: who, trackSid: t.sid, muted: true }));
+    return {};
+  });
+
+/** Sends someone out; they can't come back to this room. */
+export const sendOut = (fan: Fan, id: string, who: string) =>
+  guard(async () => {
+    const r = openRoom(id);
+    if (!r) return { error: GONE };
+    if (r.host !== fan.id || who === r.host) return { error: "این کار فقط با مدیر اتاق است." };
+    patchRoom(id, (x) => ({ out: [...new Set([...x.out, who])], speakers: x.speakers.filter((s) => s !== who) }));
+    await orGone(remove(id, who));
+    return {};
+  });
+
+async function close(id: string, by: VoiceRoom["endedBy"]) {
+  patchRoom(id, () => ({ ended: new Date().toISOString(), endedBy: by }));
+  await orGone(api("DeleteRoom", { room: id }, { roomCreate: true }));
+}
+export const endVoiceRoom = (id: string, by: Fan | "admin") =>
+  guard(async () => {
+    const r = openRoom(id);
+    if (!r) return {};
+    if (by !== "admin" && r.host !== by.id) return { error: "این کار فقط با مدیر اتاق است." };
+    await close(id, by === "admin" ? "admin" : "host");
+    return {};
+  });
+
+export function reportVoice(fan: Fan, id: string, who: string | undefined, text: string): Result {
+  const r = getVoice().rooms.find((x) => x.id === id);
+  if (!r) return { error: GONE };
+  if (text.length < 3) return { error: "در چند کلمه بنویسید چه شده است." };
+  const { reports } = getVoice();
+  if (reports.filter((x) => x.by === fan.id && x.room === id).length >= 5) return { error: "گزارش‌های شما رسیده است؛ ممنون." };
+  const item: VoiceReport = { id: crypto.randomBytes(6).toString("hex"), room: id, title: r.title, by: fan.id, text: text.slice(0, 300), at: new Date().toISOString(), ...(who && getFans().some((f) => f.id === who) ? { who } : {}) };
+  save({ reports: [item, ...reports].slice(0, 500) });
+  return {};
+}
+
+export const setVoice = (v: { off?: boolean; everyone?: boolean }) => save(v);
+/** A fan asks to be allowed to open rooms; the admin answers in the panel. */
+export function askToHost(fan: Fan): Result {
+  if (!voiceOn()) return { error: "اتاق‌های صوتی فعلاً بسته است." };
+  if (!canHost(fan.id)) save({ asks: [...new Set([...(getVoice().asks ?? []), fan.id])].slice(-500) });
+  return {};
+}
+export const hasAsked = (fanId: string) => !!getVoice().asks?.includes(fanId);
+export const setHost = (fanId: string, on: boolean) => save({ asks: getVoice().asks?.filter((a) => a !== fanId), hosts: on ? [...new Set([...getVoice().hosts, fanId])] : getVoice().hosts.filter((h) => h !== fanId) });
+export const doneReport = (id: string) => save({ reports: getVoice().reports.map((r) => (r.id === id ? { ...r, done: true } : r)) });
+
+let sweeping = false;
+/**
+ * Once a minute while a room is open: closes rooms the host has left or that were open too long (or
+ * all of them when the section is switched off), and takes out people who may not be there.
+ */
+export async function sweepRooms(now = Date.now()) {
+  if (sweeping || !voiceReady() || !openRooms().length) return;
+  sweeping = true;
+  try {
+    const off = !!getVoice().off;
+    for (const { id } of openRooms()) {
+      const people = await peopleIn(id).catch(() => undefined);
+      const r = openRoom(id);
+      if (!r) continue;
+      // No answer from LiveKit: nobody can be heard, but a short restart shouldn't close the room.
+      const hostHere = !!people?.some((p) => p.identity === r.host);
+      const why = off ? "admin" : closeReason(r, hostHere, now);
+      if (why) {
+        await close(id, why).catch((e) => console.error("voice:", (e as Error).message));
+        continue;
+      }
+      if (!people) continue;
+      if (hostHere || people.length > r.peak) patchRoom(id, (x) => ({ peak: Math.max(x.peak, people.length), ...(hostHere ? { hostSeen: new Date(now).toISOString() } : {}) }));
+      const fans = new Map(getFans().map((f) => [f.id, f]));
+      for (const p of people) {
+        const f = fans.get(p.identity);
+        if (!f || f.blocked || r.out.includes(p.identity)) await orGone(remove(id, p.identity)).catch(() => {});
+        // A listener's old token can't keep the microphone.
+        else if (p.permission?.can_publish && roleIn(r, p.identity) === "listener")
+          await orGone(inRoom("UpdateParticipant", id, { identity: p.identity, permission: permissionOf("listener"), attributes: { role: "listener" } })).catch(() => {});
+      }
+    }
+  } finally {
+    sweeping = false;
+  }
+}

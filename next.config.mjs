@@ -47,10 +47,11 @@ const nextConfig = {
       // Other sites may not show these pages in a frame (clickjacking).
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" },
       // Where pages may load things from. Scripts only from this site (Next's own inline
       // bootstrap needs 'unsafe-inline'); no plugins; frames only from the video sites posts embed;
-      // the page may talk only to this site, so injected code couldn't send data elsewhere.
+      // the page may talk only to this site, so injected code couldn't send data elsewhere (the wss
+      // address is the voice rooms' connection, which older Safari doesn't count as 'self').
       {
         key: "Content-Security-Policy",
         value: [
@@ -60,7 +61,7 @@ const nextConfig = {
           "img-src 'self' data: blob: https:",
           "media-src 'self' blob: https:",
           "font-src 'self' data:",
-          "connect-src 'self'",
+          "connect-src 'self' wss://nassajisport.com",
           "frame-src https://www.aparat.com https://aparat.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
           "object-src 'none'",
           "base-uri 'self'",

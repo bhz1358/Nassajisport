@@ -6,6 +6,8 @@ import { fixtureKey } from "@/lib/predict-score";
 import { fanStreak, getQuestions, todayFor } from "@/lib/quiz";
 import { currentPoll, isOpenPoll, latestClosedPoll, openDuePolls, photoOf, pollBest, pollVotes } from "@/lib/ratings";
 import { attemptOf, crosswordOff } from "@/lib/crossword";
+import { canHost, openRooms, voiceOn } from "@/lib/voice";
+import { VOICE_NAME } from "@/lib/voice-rules";
 import { fanToday, getPenalty, shotsFor } from "@/lib/penalty";
 import { GOAL_POINTS, SHOTS_A_DAY } from "@/lib/penalty-rules";
 import { navPath } from "@/lib/nav-icons";
@@ -133,6 +135,24 @@ async function WeekCrossword() {
   );
 }
 
+/** Voice rooms, first in the list while one is open. */
+async function Voice() {
+  const tr = await getTr();
+  if (!voiceOn()) return null;
+  const rooms = openRooms();
+  const fan = await currentFan();
+  return (
+    <div className="club-row">
+      <Icon name="stand" />
+      <div>
+        <h3>{tr(VOICE_NAME)}</h3>
+        <p>{rooms.length ? tr("🔴 زنده: {0}", rooms[0].title) : tr("اتاق صوتی هواداران؛ بیا و حرف بزن")}</p>
+      </div>
+      <Link href={rooms.length === 1 ? `/rooms/${rooms[0].id}/` : "/rooms/"} className="btn btn-line">{rooms.length ? tr("ورود به اتاق") : fan && canHost(fan.id) ? tr("ساختن اتاق") : tr("ببین")}</Link>
+    </div>
+  );
+}
+
 async function TopFan() {
   const tr = await getTr();
   const first = seasonTable()[0];
@@ -152,6 +172,7 @@ async function TopFan() {
 export async function FanClub({ page = false }: { page?: boolean }) {
   const tr = await getTr();
   const H = page ? "h1" : "h2";
+  const live = voiceOn() && openRooms().length > 0;
   return (
     <section className="club bleed" aria-labelledby="club-title">
       <div className="container">
@@ -160,10 +181,12 @@ export async function FanClub({ page = false }: { page?: boolean }) {
         <div className="club-grid">
           <Predict />
           <div className="club-rows">
+            {live && <Voice />}
             <BestPlayer />
             <Quiz />
             <Penalty />
             <WeekCrossword />
+            {!live && <Voice />}
             <TopFan />
           </div>
           <HomeMessages />

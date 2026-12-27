@@ -151,10 +151,10 @@ export function InstallOptions({ apk }: { apk?: string }) {
 
 const INVITE_KEY = "ns-app-invite";
 
-/** One invitation card per page: the first that asks gets the turn. */
+/** One invitation card per page: the first that asks gets the turn. None in or around a voice room. */
 function takeTurn() {
   const w = window as { __nsCard?: string };
-  if (w.__nsCard === location.pathname) return false;
+  if (w.__nsCard === location.pathname || /^(\/(en|ar))?\/rooms\//.test(location.pathname) || document.documentElement.hasAttribute("data-voice")) return false;
   w.__nsCard = location.pathname;
   return true;
 }
