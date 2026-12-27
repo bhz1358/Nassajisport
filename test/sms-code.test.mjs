@@ -32,6 +32,7 @@ test("the panel's web service: only RetStatus 1 with a long id is sent", () => {
     ['{"Value":"0","RetStatus":0,"StrRetStatus":"UserNameAndPasswordFailed"}', /نام کاربری/],
     ['{"Value":"2","RetStatus":1,"StrRetStatus":"Ok"}', /اعتبار/],
     ['{"Value":"-110","RetStatus":35,"StrRetStatus":"InvalidData"}', /APIKey.*-110/],
+    ['{"Value":"-4","RetStatus":35,"StrRetStatus":"InvalidData"}', /پترن.*تأیید نشده/],
     ['{"Value":"99","RetStatus":25}', /RetStatus 25، Value 99/],
     ["<html>", /HTTP 200/],
     ["null", /HTTP 200/],
