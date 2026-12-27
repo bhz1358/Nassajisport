@@ -1,9 +1,8 @@
 import { getTr } from "@/lib/i18n/server";
 import { currentFan, isRegistered } from "@/lib/fans";
-import { penaltyRound, takeShot } from "@/lib/penalty";
-import { penaltyStats } from "@/lib/penalty-rules";
+import { fanToday, takeShot } from "@/lib/penalty";
 
-/** A signed-in fan's only shot: { zone } → where the keeper went and the result. */
+/** One of a signed-in fan's shots of the day: { zone } → where the keeper went, and the day's results so far. */
 export async function POST(req: Request) {
   const tr = await getTr();
   const origin = req.headers.get("origin");
@@ -20,5 +19,5 @@ export async function POST(req: Request) {
   const res = takeShot(fan.id, body?.zone);
   if ("error" in res) return Response.json({ error: tr(res.error) }, { status: 400 });
   const { zone, keeper, result } = res.shot;
-  return Response.json({ zone, keeper, result, again: res.again, stats: penaltyStats(penaltyRound().shots) });
+  return Response.json({ zone, keeper, result, today: fanToday(fan.id).map((s) => s.result) });
 }

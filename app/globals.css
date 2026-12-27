@@ -1364,12 +1364,11 @@ button.quiz-option:not(:disabled):hover { border-color: #c9a04f; background: col
 .pen-say { display: grid; gap: 8px; justify-items: center; text-align: center; min-height: 64px; align-content: start; font-weight: 700; }
 .pen-say p { margin: 0; }
 .pen-say .muted { font-weight: 400; font-size: 0.9rem; }
-.pen-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding-top: 12px; border-top: 1px solid var(--border); text-align: center; }
-.pen-stats > div { display: flex; flex-direction: column-reverse; }
-.pen-stats dt { font-size: 0.8rem; color: var(--muted); }
-.pen-stats dd { margin: 0; font-size: 1.4rem; font-weight: 900; }
-.pen-scorers { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; list-style: none; margin: 12px 0 0; padding: 0; }
-.pen-scorers li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pen-today { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.pen-today li { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px dashed var(--border); color: var(--muted); font-weight: 700; }
+.pen-today .is-goal { border: 2px solid #2e9e5b; background: color-mix(in srgb, #2e9e5b 20%, transparent); font-size: 1.15rem; }
+.pen-today .is-miss { border: 2px solid #c0392b; color: var(--text); background: color-mix(in srgb, #c0392b 18%, transparent); }
+.pen-all { margin: 14px 0 0; font-size: 0.85rem; text-align: center; }
 @keyframes pen-pop { from { opacity: 0; transform: scale(0.6); } }
 @media (prefers-reduced-motion: reduce) { .pen-ball, .pen-keeper { transition: none; } .pen-word { animation: none; } }
 

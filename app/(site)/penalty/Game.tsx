@@ -1,11 +1,11 @@
 "use client";
 
-import Link, { useTr } from "@/lib/i18n/client";
+import Link, { useSiteRouter, useTr } from "@/lib/i18n/client";
 import { useState } from "react";
-import type { PenaltyResult } from "@/lib/penalty-rules";
+import { GOAL_POINTS, type PenaltyResult } from "@/lib/penalty-rules";
+import { Countdown } from "../quiz/countdown";
 
 type Shot = { zone: number; keeper: number; result: PenaltyResult };
-type Stats = { shots: number; goals: number; percent: number };
 
 const PLACES = ["بالا، چپ", "بالا، وسط", "بالا، راست", "پایین، چپ", "پایین، وسط", "پایین، راست"];
 const FLIGHT = 900;
@@ -27,15 +27,18 @@ function keeperMove({ zone, keeper, result }: Shot) {
   return `translate(${side * 52}px, ${up ? -22 : 18}px) rotate(${side * (up ? 42 : 68)}deg)`;
 }
 
-/** The goal, the keeper and one ball. `first`: the shot already taken in this round. */
-export function PenaltyGame({ first, stats: initial, login }: { first?: Shot; stats: Stats; login?: { href: string; label: string; text: string } }) {
+/** The goal, the keeper and the fan's shots of the day. `last`: the latest one, shown when none is left. */
+export function PenaltyGame({ today: before, total, last, login }: { today: PenaltyResult[]; /** Shots the fan has today. */ total: number; last?: Shot; login?: { href: string; label: string; text: string } }) {
   const tr = useTr();
-  const [shot, setShot] = useState<Shot | undefined>(first);
-  const [done, setDone] = useState(!!first);
+  const router = useSiteRouter();
+  // The page's values at opening; the refresh after a shot is for the table under the game.
+  const [still] = useState(() => before.length >= total);
+  const [today, setToday] = useState(before);
+  const [shot, setShot] = useState<Shot | undefined>(still ? last : undefined);
+  const [done, setDone] = useState(still);
   const [busy, setBusy] = useState(false);
-  const [again, setAgain] = useState(false);
-  const [stats, setStats] = useState(initial);
   const [error, setError] = useState("");
+  const left = Math.max(0, total - today.length);
 
   const take = async (zone: number) => {
     if (busy || shot) return;
@@ -46,10 +49,10 @@ export function PenaltyGame({ first, stats: initial, login }: { first?: Shot; st
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || tr("ثبت نشد؛ دوباره امتحان کنید."));
       setShot({ zone: j.zone, keeper: j.keeper, result: j.result });
-      setAgain(!!j.again);
       setTimeout(() => {
-        setStats(j.stats);
+        setToday(j.today);
         setDone(true);
+        router.refresh();
       }, FLIGHT + 150);
     } catch (e) {
       // A lost connection throws the browser's own (English) words.
@@ -58,10 +61,14 @@ export function PenaltyGame({ first, stats: initial, login }: { first?: Shot; st
       setBusy(false);
     }
   };
+  const next = () => {
+    setShot(undefined);
+    setDone(false);
+  };
 
   return (
     <div className="pen">
-      <div className={`pen-field${first ? " is-still" : ""}${done && shot ? ` is-${shot.result}` : ""}`} dir="ltr">
+      <div className={`pen-field${still ? " is-still" : ""}${done && shot ? ` is-${shot.result}` : ""}`} dir="ltr">
         <svg viewBox="0 0 400 340" aria-hidden="true">
           <defs>
             <pattern id="pen-net" width="12" height="12" patternUnits="userSpaceOnUse">
@@ -117,26 +124,35 @@ export function PenaltyGame({ first, stats: initial, login }: { first?: Shot; st
             <Link className="btn btn-primary" href={login.href}>{login.label}</Link>
           </>
         ) : !shot ? (
-          <p>{tr("یک جای دروازه را بزنید. فقط یک ضربه دارید!")}</p>
+          <p>{left === 1 ? tr("ضربهٔ آخر امروز؛ یک جای دروازه را بزنید.") : tr("یک جای دروازه را بزنید؛ امروز {0} ضربه دارید.", tr.num(left))}</p>
         ) : done ? (
           <>
             <p>
-              {again && `${tr("ضربهٔ خود را قبلاً زده‌اید؛ این نتیجهٔ همان است.")} `}
-              {shot.result === "goal" ? tr("⚽ آفرین! دروازه‌بان را شکست دادید.") : shot.result === "save" ? tr("🧤 دروازه‌بان سمت شما را درست حدس زد.") : tr("توپ از بالای دروازه رفت.")}
+              {shot.result === "goal" ? tr("⚽ آفرین! {0} امتیاز گرفتید.", tr.num(GOAL_POINTS)) : shot.result === "save" ? tr("🧤 دروازه‌بان سمت شما را درست حدس زد.") : tr("توپ از بالای دروازه رفت.")}
             </p>
-            <p className="muted">{tr("هر هوادار یک ضربه دارد و ضربهٔ شما ثبت شد.")}</p>
+            {left > 0 ? (
+              <button type="button" className="btn btn-primary" onClick={next}>{tr("ضربهٔ بعدی")}</button>
+            ) : (
+              <p className="muted">{tr.rich("ضربه‌های امروز تمام شد؛ ضربه‌های تازه تا {0} دیگر", <Countdown />)}</p>
+            )}
           </>
         ) : (
           <p>{tr("توپ در راه است…")}</p>
         )}
       </div>
 
-      {stats.shots > 0 && (
-        <dl className="pen-stats">
-          <div><dt>{tr("ضربه")}</dt><dd>{tr.num(stats.shots)}</dd></div>
-          <div><dt>{tr("گل")}</dt><dd>{tr.num(stats.goals)}</dd></div>
-          <div><dt>{tr("درصد گل")}</dt><dd>{tr("{0}٪", tr.num(stats.percent))}</dd></div>
-        </dl>
+      {!login && (
+        <ol className="pen-today" aria-label={tr("ضربه‌های امروز شما")}>
+          {Array.from({ length: total }, (_, i) => {
+            const r = today[i];
+            return (
+              <li key={i} className={r ? (r === "goal" ? "is-goal" : "is-miss") : ""}>
+                <span aria-hidden="true">{r ? (r === "goal" ? "⚽" : "✕") : tr.num(i + 1)}</span>
+                <span className="sr-only">{!r ? tr("زده نشده") : r === "goal" ? tr("گل") : tr("گل نشد")}</span>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </div>
   );

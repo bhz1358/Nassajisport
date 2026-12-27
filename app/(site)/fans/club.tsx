@@ -5,7 +5,8 @@ import { getPredictions, seasonTable } from "@/lib/predictions";
 import { fixtureKey } from "@/lib/predict-score";
 import { fanStreak, getQuestions, todayFor } from "@/lib/quiz";
 import { currentPoll, isOpenPoll, latestClosedPoll, openDuePolls, photoOf, pollBest, pollVotes } from "@/lib/ratings";
-import { fanShot, penaltyOn } from "@/lib/penalty";
+import { fanToday, getPenalty, shotsFor } from "@/lib/penalty";
+import { GOAL_POINTS, SHOTS_A_DAY } from "@/lib/penalty-rules";
 import { navPath } from "@/lib/nav-icons";
 import { Crest } from "../components";
 import { openPredictions } from "../home";
@@ -94,17 +95,22 @@ async function Quiz() {
 
 async function Penalty() {
   const tr = await getTr();
+  const d = getPenalty();
+  if (d.off) return null;
   const fan = await currentFan();
-  const shot = fan ? fanShot(fan.id) : undefined;
-  if (!shot && !penaltyOn()) return null;
+  const left = fan ? shotsFor(fan.id, d) - fanToday(fan.id).length : SHOTS_A_DAY;
+  const points = fan ? (d.totals[fan.id]?.goals ?? 0) * GOAL_POINTS : 0;
   return (
     <div className="club-row">
       <Icon name="league" />
       <div>
         <h3>{tr("بازی پنالتی")}</h3>
-        <p>{!shot ? tr("فقط یک ضربه دارید") : shot.result === "goal" ? tr("ضربهٔ شما گل شد ⚽") : tr("ضربهٔ شما گل نشد")}</p>
+        <p>
+          {left > 0 ? tr("امروز {0} ضربه دارید", tr.num(left)) : tr("ضربه‌های امروز را زدید")}
+          {points > 0 && ` · ${tr("{0} امتیاز", tr.num(points))}`}
+        </p>
       </div>
-      <Link href="/penalty/" className="btn btn-line">{shot ? tr("نتیجه") : tr("بزن")}</Link>
+      <Link href="/penalty/" className="btn btn-line">{left > 0 ? tr("بزن") : tr("جدول")}</Link>
     </div>
   );
 }

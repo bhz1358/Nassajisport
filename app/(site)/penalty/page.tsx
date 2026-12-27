@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { getTr } from "@/lib/i18n/server";
+import { getTr, useTr } from "@/lib/i18n/server";
 import { currentFan, getFans, isRegistered } from "@/lib/fans";
-import { fanShot, penaltyRound } from "@/lib/penalty";
-import { penaltyStats } from "@/lib/penalty-rules";
+import { fanToday, getPenalty, shotsFor } from "@/lib/penalty";
+import { GOAL_POINTS, penaltyStats, penaltyTable, SHOTS_A_DAY, type PenaltyRow } from "@/lib/penalty-rules";
 import { shareMeta } from "@/lib/seo-site";
 import { FanAvatar } from "../predict/ui";
 import { PenaltyGame } from "./Game";
@@ -10,7 +10,7 @@ import { PenaltyGame } from "./Game";
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getTr();
   const title = tr("بازی پنالتی");
-  const description = tr("یک ضربه، یک فرصت: پنالتی خود را به دروازه بزنید و ببینید چند درصد هواداران نساجی گل زده‌اند.");
+  const description = tr("هر روز پنج پنالتی بزنید، برای هر گل امتیاز بگیرید و به جدول بهترین پنالتی‌زن‌های هوادار نساجی برسید.");
   return { title, description, alternates: tr.alt("/penalty/"), ...shareMeta({ tr, title, description, url: "/penalty/" }) };
 }
 export const dynamic = "force-dynamic";
@@ -19,10 +19,10 @@ export default async function PenaltyPage() {
   const tr = await getTr();
   const fan = await currentFan();
   const ready = !!fan && isRegistered(fan);
-  const { shots, off } = penaltyRound();
-  const mine = ready ? fanShot(fan.id) : undefined;
-  const byId = new Map(getFans().map((f) => [f.id, f]));
-  const scorers = shots.filter((s) => s.result === "goal").map((s) => byId.get(s.fanId)).filter((f) => f && !f.blocked).slice(0, 12);
+  const d = getPenalty();
+  const today = ready ? fanToday(fan.id) : [];
+  const last = today.at(-1);
+  const stats = penaltyStats(d.totals);
   const login = !fan
     ? { href: "/predict/login/?next=/penalty/", label: tr("ورود / ثبت‌نام رایگان"), text: tr("برای زدن ضربه وارد حساب هواداری شوید؛ ثبت‌نام رایگان است.") }
     : !ready
@@ -32,23 +32,48 @@ export default async function PenaltyPage() {
     <div className="quiz">
       <section className="panel">
         <h1>{tr("بازی پنالتی")}</h1>
-        <p className="pen-intro">{tr("هر هوادار فقط یک بار می‌تواند بزند. ضربهٔ بلند سخت‌تر مهار می‌شود، ولی شاید از بالای دروازه برود.")}</p>
-        {off && !mine ? (
+        <p className="pen-intro">
+          {tr("هر روز {0} ضربه دارید و هر گل {1} امتیاز دارد. ضربهٔ بلند سخت‌تر مهار می‌شود، ولی شاید از بالای دروازه برود.", tr.num(SHOTS_A_DAY), tr.num(GOAL_POINTS))}
+        </p>
+        {d.off ? (
           <p className="muted">{tr("بازی پنالتی فعلاً بسته است.")}</p>
         ) : (
-          <PenaltyGame first={mine && { zone: mine.zone, keeper: mine.keeper, result: mine.result }} stats={penaltyStats(shots)} login={login} />
+          <PenaltyGame total={fan ? shotsFor(fan.id, d) : SHOTS_A_DAY} today={today.map((s) => s.result)} last={last && { zone: last.zone, keeper: last.keeper, result: last.result }} login={login} />
         )}
       </section>
-      {scorers.length > 0 && (
-        <section className="panel">
-          <h2>{tr("آخرین گل‌زن‌ها")}</h2>
-          <ul className="pen-scorers">
-            {scorers.map((f) => (
-              <li key={f!.id}><FanAvatar name={f!.name} src={f!.avatar} size={32} /> {tr.fan(f!.name)}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section className="panel">
+        <h2>{tr("🏆 بهترین پنالتی‌زن‌ها")}</h2>
+        <Table rows={penaltyTable(d.totals)} me={fan?.id} />
+        {stats.shots > 0 && (
+          <p className="muted pen-all">{tr("تا حالا {0} ضربه زده شده و {1} تا گل شده ({2}٪).", tr.num(stats.shots), tr.num(stats.goals), tr.num(stats.percent))}</p>
+        )}
+      </section>
     </div>
+  );
+}
+
+/** The best ten, and the fan's own place when it is lower. */
+function Table({ rows, me }: { rows: PenaltyRow[]; me?: string }) {
+  const tr = useTr();
+  const fans = new Map(getFans().filter((f) => !f.blocked).map((f) => [f.id, f]));
+  const list = rows.filter((r) => fans.has(r.fanId));
+  if (!list.length) return <p className="muted predict-empty">{tr("هنوز کسی گل نزده؛ اولین نفر باشید!")}</p>;
+  const mine = me ? list.findIndex((r) => r.fanId === me) : -1;
+  const row = (r: PenaltyRow, i: number) => {
+    const f = fans.get(r.fanId)!;
+    return (
+      <li key={r.fanId} className={r.fanId === me ? "is-me" : ""}>
+        <span className={`leaders-rank${i < 3 ? ` top-${i + 1}` : ""}`}>{tr.num(i + 1)}</span>
+        <span className="leaders-name"><FanAvatar name={f.name} src={f.avatar} size={28} /> <span>{tr.fan(f.name)}</span></span>
+        <span className="leaders-exact">{tr("{0} گل از {1}", tr.num(r.goals), tr.num(r.shots))}</span>
+        <strong className="leaders-pts">{tr.num(r.points)}</strong>
+      </li>
+    );
+  };
+  return (
+    <ol className="leaders">
+      {list.slice(0, 10).map(row)}
+      {mine >= 10 && row(list[mine], mine)}
+    </ol>
   );
 }
