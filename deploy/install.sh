@@ -177,6 +177,8 @@ Type=simple
 User=$APP_USER
 WorkingDirectory=$APP_DIR
 EnvironmentFile=$ENV_FILE
+# Node's default of 4 lets two unanswered name lookups hold up every new connection of the site.
+Environment=UV_THREADPOOL_SIZE=16
 # Slow links to Telegram and other sites: give each IPv6/IPv4 connection attempt 3 s
 # (Node's default 250 ms cancels them all and fetch fails with AggregateError).
 ExecStart=/usr/local/bin/node --network-family-autoselection-attempt-timeout=3000 $APP_DIR/node_modules/next/dist/bin/next start -H 127.0.0.1 -p $PORT

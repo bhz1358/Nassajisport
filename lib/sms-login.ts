@@ -10,7 +10,7 @@ import crypto from "node:crypto";
 import { signValue } from "./auth";
 import { tehranDay } from "./backup-plan.ts";
 import { CODE_MS, countSms, DAY_LIMIT, readSmsAnswer, smsRefusal, TRIES, type SmsDay } from "./sms-code.ts";
-import { postSms } from "./sms-post.ts";
+import { NotConnected, postSms } from "./sms-post.ts";
 import { readStore, writeStore } from "./store";
 
 const key = () => (process.env.MELIPAYAMAK_KEY || "").trim();
@@ -48,15 +48,17 @@ async function send(phone: string): Promise<string> {
   const own = String(crypto.randomInt(100000, 1000000));
   const kind = pattern ? "shared" : "otp";
   let r: ReturnType<typeof readSmsAnswer>;
+  let unsent = false;
   try {
     const res = await postSms(`${api()}/api/send/${kind}/${key()}`, pattern ? { bodyId: bodyId(), to: phone, args: [own] } : { to: phone });
     r = readSmsAnswer(kind, res.status, res.body);
   } catch (e) {
+    unsent = e instanceof NotConnected;
     r = { error: `اتصال به ملی پیامک برقرار نشد (${(e as Error).message})` };
   }
   const text = hide("error" in r ? r.error : r.status);
   saveSms({ last: { at: new Date().toISOString(), ok: !("error" in r), text } });
-  if ("error" in r) throw new Error(text);
+  if ("error" in r) throw unsent ? new NotConnected(text) : new Error(text);
   return r.code ?? own;
 }
 
@@ -74,6 +76,14 @@ export async function startSmsLogin(phone: string): Promise<SmsStart> {
   try {
     code = await send(phone);
   } catch (e) {
+    if (e instanceof NotConnected) {
+      // Nothing went out: the number may try again at once.
+      const { day } = smsState();
+      const phones = { ...day.phones };
+      if (s.day.phones[phone]) phones[phone] = s.day.phones[phone];
+      else delete phones[phone];
+      saveSms({ day: { ...day, total: Math.max(0, day.total - 1), phones } });
+    }
     return { ok: false, why: "failed", text: (e as Error).message };
   }
   const id = crypto.randomBytes(18).toString("base64url");

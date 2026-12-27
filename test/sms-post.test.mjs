@@ -6,7 +6,7 @@ import https from "node:https";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { postSms } from "../lib/sms-post.ts";
+import { addressOf, postSms } from "../lib/sms-post.ts";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sms-"));
 execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", `${dir}/k`, "-out", `${dir}/c`, "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"], { stdio: "ignore" });
@@ -56,4 +56,13 @@ test("a request that was sent is never sent again", async () => {
   assert.equal(n, 1);
   site.closeAllConnections();
   site.close();
+});
+
+test("the address: asked directly, then from the system, then the known one", async () => {
+  const never = () => new Promise(() => {});
+  const no = async () => { throw new Error("ENOTFOUND"); };
+  assert.equal(await addressOf("x.test", [async () => ["1.2.3.4"], never]), "1.2.3.4");
+  assert.equal(await addressOf("x.test", [no, async () => ["5.6.7.8"]]), "5.6.7.8");
+  assert.equal(await addressOf("console.melipayamak.com", [never, never], 20), "85.198.11.3");
+  await assert.rejects(addressOf("x.test", [no, never], 20), /DNS/);
 });

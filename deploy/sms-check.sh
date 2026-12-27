@@ -39,7 +39,7 @@ runuser -u "$SITE_USER" -- "$NODE" -e "$JS"
 echo "== inside the running site (its network and files)"
 nsenter -t "$PID" -n -m -S "$(id -u "$SITE_USER")" -G "$(id -g "$SITE_USER")" "$NODE" -e "$JS"
 echo "== inside the service's own limits (cgroup)"
-systemd-run --quiet --wait --pipe --collect --slice="$(systemctl show -p Slice --value $SVC)" -p User="$SITE_USER" -p EnvironmentFile=/etc/nassaji.env "$NODE" -e "$JS"
+systemd-run --quiet --wait --pipe --collect --slice="$(systemctl show -p Slice --value $SVC)" -p User="$SITE_USER" -p EnvironmentFile=/etc/nassaji.env "$NODE" -e "${JS//\$/\$\$}"
 
 echo "== limits of the service"
 systemctl show $SVC -p IPAddressAllow -p IPAddressDeny -p RestrictNetworkInterfaces -p PrivateNetwork -p DropInPaths

@@ -6,20 +6,52 @@
 // Only connecting is tried again: once the request may have been sent, a second try could send
 // (and charge for) a second message.
 
+import dns from "node:dns";
 import http from "node:http";
 import https from "node:https";
+import net from "node:net";
 import type { TLSSocket } from "node:tls";
 
-type Options = { tries?: number; connectMs?: number; answerMs?: number; tls?: https.RequestOptions };
-class NotConnected extends Error {}
+/** Failed before anything was sent. */
+export class NotConnected extends Error {}
 
-function once(url: URL, body: string, { connectMs = 6000, answerMs = 15_000, tls = {} }: Options): Promise<{ status: number; body: string }> {
+/** Last resort when no name server answers. Safe: the certificate is checked against the name. */
+const KNOWN: Record<string, string> = { "console.melipayamak.com": "85.198.11.3" };
+
+type Ask = (host: string) => Promise<string[]>;
+const direct: Ask = (host) => new dns.promises.Resolver({ timeout: 1500, tries: 2 }).resolve4(host);
+const system: Ask = async (host) => (await dns.promises.lookup(host, { all: true, family: 4 })).map((a) => a.address);
+const within = <T>(p: Promise<T>, ms: number) => new Promise<T>((ok, no) => {
+  const t = setTimeout(() => no(new Error("timeout")), ms);
+  p.then(ok, no).finally(() => clearTimeout(t));
+});
+
+/**
+ * The host's address. The system's lookup waits in one short queue with all other lookups of the
+ * site: two names that get no answer hold up every new connection. So the name server is asked
+ * directly first.
+ */
+export async function addressOf(host: string, ask: Ask[] = [direct, system], ms = 3500): Promise<string> {
+  if (net.isIP(host)) return host;
+  for (const a of ask) {
+    const list = await within(a(host), ms).catch(() => []);
+    if (list.length) return list[0];
+  }
+  if (KNOWN[host]) return KNOWN[host];
+  throw new NotConnected("مرحلهٔ DNS: نشانی پیدا نشد");
+}
+
+type Options = { tries?: number; connectMs?: number; answerMs?: number; tls?: https.RequestOptions };
+
+async function once(url: URL, body: string, { connectMs = 6000, answerMs = 15_000, tls = {} }: Options): Promise<{ status: number; body: string }> {
+  const address = await addressOf(url.hostname);
   return new Promise((resolve, reject) => {
     const secure = url.protocol === "https:";
     let stage: "tcp" | "tls" | "open" = "tcp";
     const req = (secure ? https : http).request(url, {
       method: "POST",
       agent: false,
+      lookup: (_h, o, cb) => (o.all ? cb(null, [{ address, family: 4 }]) : cb(null, address, 4)),
       headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) },
       ...(secure ? { ecdhCurve: "X25519:P-256:P-384", ...tls } : {}),
     });
