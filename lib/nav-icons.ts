@@ -32,7 +32,7 @@ const BY_PATH: [string, keyof typeof ICONS][] = [
   ["/category/news/", "news"], ["/category/video/", "video"], ["/category/review/", "chart"], ["/category/press-conference/", "mic"],
   ["/category/midnight-stories/", "moon"], ["/category/youth/", "star"], ["/category/article/", "pen"], ["/category/hazfi-cup/", "cup"],
   ["/category/fan-reporter/", "camera"], ["/team/", "team"], ["/league/", "league"], ["/messages/", "message"], ["/fan-reporter/", "camera"],
-  ["/quiz/", "quiz"], ["/contact/", "phone"], ["/predict/", "target"], ["/ratings/", "star"], ["/fans/", "fans"], ["/match-reports/", "news"], ["/search/", "search"], ["/app/", "app"],
+  ["/quiz/", "quiz"], ["/penalty/", "league"], ["/contact/", "phone"], ["/predict/", "target"], ["/ratings/", "star"], ["/fans/", "fans"], ["/match-reports/", "news"], ["/search/", "search"], ["/app/", "app"],
 ];
 const BY_WORD: [RegExp, keyof typeof ICONS][] = [
   [/خانه|صفحه.?اصلی/, "home"], [/نیمه.?شب/, "moon"], [/نشست|رادیو|مصاحبه|پادکست/, "mic"], [/ویدیو|فیلم|رسانه|تلویزیون/, "video"], [/عکس|تصویر|گالری|خبرنگار/, "camera"],

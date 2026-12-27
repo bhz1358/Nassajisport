@@ -12,6 +12,7 @@ export const NAV: { label: string; href: string }[] = [
   { label: "پیام به تیم", href: "/messages/" },
   { label: "خبرنگار هوادار", href: "/fan-reporter/" },
   { label: "نساجی‌شناسی", href: "/quiz/" },
+  { label: "بازی پنالتی", href: "/penalty/" },
   { label: "ارتباط با ما", href: "/contact/" },
 ];
 

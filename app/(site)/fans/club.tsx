@@ -5,6 +5,7 @@ import { getPredictions, seasonTable } from "@/lib/predictions";
 import { fixtureKey } from "@/lib/predict-score";
 import { fanStreak, getQuestions, todayFor } from "@/lib/quiz";
 import { currentPoll, isOpenPoll, latestClosedPoll, openDuePolls, photoOf, pollBest, pollVotes } from "@/lib/ratings";
+import { fanShot, penaltyOn } from "@/lib/penalty";
 import { navPath } from "@/lib/nav-icons";
 import { Crest } from "../components";
 import { openPredictions } from "../home";
@@ -91,6 +92,23 @@ async function Quiz() {
   );
 }
 
+async function Penalty() {
+  const tr = await getTr();
+  const fan = await currentFan();
+  const shot = fan ? fanShot(fan.id) : undefined;
+  if (!shot && !penaltyOn()) return null;
+  return (
+    <div className="club-row">
+      <Icon name="league" />
+      <div>
+        <h3>{tr("بازی پنالتی")}</h3>
+        <p>{!shot ? tr("فقط یک ضربه دارید") : shot.result === "goal" ? tr("ضربهٔ شما گل شد ⚽") : tr("ضربهٔ شما گل نشد")}</p>
+      </div>
+      <Link href="/penalty/" className="btn btn-line">{shot ? tr("نتیجه") : tr("بزن")}</Link>
+    </div>
+  );
+}
+
 async function TopFan() {
   const tr = await getTr();
   const first = seasonTable()[0];
@@ -120,6 +138,7 @@ export async function FanClub({ page = false }: { page?: boolean }) {
           <div className="club-rows">
             <BestPlayer />
             <Quiz />
+            <Penalty />
             <TopFan />
           </div>
           <HomeMessages />

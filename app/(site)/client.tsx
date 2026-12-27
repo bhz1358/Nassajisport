@@ -52,7 +52,7 @@ export function ShareBar({ title }: { title: string }) {
 type NavItem = { label: string; href: string; icon?: string; children?: NavItem[]; /** Other addresses under this item. */ also?: string[] };
 
 /** The fans' pages: all of them light «هواداران» in the menus. */
-export const FAN_PATHS = ["/fans/", "/predict/", "/messages/", "/quiz/", "/ratings/", "/fan-reporter/", "/category/fan-reporter/"];
+export const FAN_PATHS = ["/fans/", "/predict/", "/messages/", "/quiz/", "/penalty/", "/ratings/", "/fan-reporter/", "/category/fan-reporter/"];
 const MORE_ICON = "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z";
 
 const isExternal = (href: string) => /^https?:\/\//i.test(href);

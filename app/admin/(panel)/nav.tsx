@@ -28,6 +28,7 @@ const GROUPS: { title: string; items: { href: string; label: string }[] }[] = [
       { href: "/admin/ratings/", label: "نمرهٔ هواداران" },
       { href: "/admin/predict/", label: "مسابقهٔ پیش‌بینی" },
       { href: "/admin/quiz/", label: "چالش نساجی‌شناسی" },
+      { href: "/admin/penalty/", label: "بازی پنالتی" },
       { href: "/admin/fans/", label: "هواداران (ثبت‌نامی‌ها)" },
       { href: "/admin/fan-reports/", label: "خبرنگار هوادار" },
       { href: "/admin/messages/", label: "پیام به تیم" },
