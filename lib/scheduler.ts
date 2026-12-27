@@ -8,6 +8,7 @@ import { cleanWall } from "./fan-wall";
 import { flushReportNotices } from "./fan-report-notice";
 import { sendFinishedStories } from "./story-send";
 import { styleSquadPhotos } from "./player-photos";
+import { cleanRepeatedPhotos } from "./photo-cleanup";
 import { runReminders } from "./reminders";
 import { maybeTelegramSync } from "./telegram-sync";
 import { runTranslator } from "./translate";
@@ -33,6 +34,7 @@ export function startScheduler() {
     await flushReportNotices().catch((e) => console.error("report notices:", (e as Error).message));
     await maybeNightlyBackup().catch((e) => console.error("backup:", (e as Error).message));
     await sendFinishedStories().catch((e) => console.error("story:", (e as Error).message));
+    await cleanRepeatedPhotos().catch((e) => console.error("photo copies:", (e as Error).message));
     // The channel (news, and #ترکیب on match days) is read even when nobody visits the site.
     maybeTelegramSync();
     // Not waited for: a round over many posts can take longer than the time between two ticks.

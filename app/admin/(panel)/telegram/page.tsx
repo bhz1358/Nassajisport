@@ -9,6 +9,7 @@ import { faDate } from "@/lib/format";
 import { isoToJalaliParts } from "@/lib/jalali";
 import { backfillRunning, backfillState, botInfo, hasToken, startBackfill, startPreview, syncTelegram, telegramState, type PastKind } from "@/lib/telegram-sync";
 import { jalaliPartsToIso } from "@/lib/jalali";
+import { photoCleanup } from "@/lib/photo-cleanup";
 import { faNum } from "@/lib/format";
 import { writeStore } from "@/lib/store";
 
@@ -83,6 +84,7 @@ async function checkNow() {
 export default async function TelegramPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireAccess("publish");
   const s = telegramState();
+  const cleaned = photoCleanup();
   const token = hasToken();
   return (
     <>
@@ -164,6 +166,19 @@ export default async function TelegramPage({ searchParams }: { searchParams: Pro
 
       <section className="a-card">
         <h2>خبرهای ساخته‌شده از کانال</h2>
+        {cleaned.posts.length > 0 && (
+          <details>
+            <summary>عکس‌های تکراری {faNum(cleaned.posts.length)} خبر قبلی حذف شد</summary>
+            <ul className="a-list">
+              {cleaned.posts.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/admin/posts/${p.id}/`}>{p.title}</Link>
+                  <span className="muted">{faNum(p.removed.length)} عکس تکراری</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {s.log.length === 0 ? (
           <p className="muted">هنوز خبری از کانال ساخته نشده.</p>
         ) : (

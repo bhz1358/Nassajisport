@@ -12,7 +12,8 @@ import { creditHtml, FAN_CATEGORY, getFanReports, textToHtml, type FanReport } f
 import { getAllPosts, getCategories, normalizePath, nextPostId, savePosts } from "./content";
 import { autoCover } from "./auto-cover";
 import { getLeague } from "./league";
-import { saveNewsPhoto, saveUpload, saveUploadAsWebp } from "./media";
+import { repeated } from "./same-photo.ts";
+import { resolveUpload, saveNewsPhoto, saveUpload, saveUploadAsWebp } from "./media";
 import { backupState } from "./backup";
 import { hasBaleToken, sendBale, siteUrl } from "./bale-login";
 import { draftFromSheet, draftTarget, emptySheet, publishDraft, saveDraft, type SheetDraft } from "./sheet-import";
@@ -142,9 +143,14 @@ async function saveMedia(messages: TgMessage[], title: string) {
       videos.push(await saveUpload(new File([new Uint8Array(buffer)], `${slugify(title).slice(0, 40) || "telegram"}${ext}`)));
     }
   }
-  return { photos, videos };
+  return { photos: await withoutCopies(photos), videos };
 }
 
+/** An album can hold one photo twice (sent normally and as a file). */
+async function withoutCopies(photos: string[]) {
+  const extra = await repeated(photos, resolveUpload);
+  return photos.filter((_, i) => !extra.has(i));
+}
 
 /** One channel post, from the bot or from the channel's web page. */
 type Source = { id: number; date: number; text: string; /** The fan report it came from. */ report?: FanReport; /** For «روایات نیمه شب», wherever its 🎱 is. */ midnight?: boolean; media: (title: string) => Promise<{ photos: string[]; videos: string[] }> };
@@ -258,7 +264,13 @@ async function publishFromChannel(r: FanReport, messages: TgMessage[], text: str
 /** Reads new channel posts and makes or updates news posts. */
 export type SyncResult = { ok: true; created: number; updated: number; seen: number; withoutMark: number; otherChats: string[] } | { ok: false; error: string };
 
-export async function syncTelegram(): Promise<SyncResult> {
+/** One check at a time in the whole server: the panel's button during an automatic check waits for that one. */
+export function syncTelegram(): Promise<SyncResult> {
+  const g = globalThis as { __nsTelegramSync?: Promise<SyncResult> };
+  return (g.__nsTelegramSync ??= readChannel().finally(() => (g.__nsTelegramSync = undefined)));
+}
+
+async function readChannel(): Promise<SyncResult> {
   if (!hasToken()) return { ok: false, error: "توکن ربات تنظیم نشده (TELEGRAM_BOT_TOKEN در فایل /etc/nassaji.env)." };
   const state = telegramState();
   let created = 0;
@@ -283,7 +295,11 @@ export async function syncTelegram(): Promise<SyncResult> {
       }
       const key = m.media_group_id ? `g${m.chat.id}:${m.media_group_id}` : `${m.chat.id}:${m.message_id}`;
       const g = groups.get(key) ?? { messages: [], edited: false, lastUpdate: u.update_id };
-      g.messages.push(m);
+      // A post edited before it was read comes once as posted and once per edit: only its last
+      // version counts, or its photo would be saved as many times.
+      const before = g.messages.findIndex((x) => x.message_id === m.message_id);
+      if (before < 0) g.messages.push(m);
+      else g.messages[before] = m;
       g.edited ||= !!u.edited_channel_post;
       g.lastUpdate = Math.max(g.lastUpdate, u.update_id);
       groups.set(key, g);
@@ -625,7 +641,7 @@ async function saveWebMedia(item: BackfillItem, title: string) {
     if (buf.length > 25 * 1024 * 1024) continue;
     videos.push(await saveUpload(new File([buf], `${name}.mp4`, { type: "video/mp4" })));
   }
-  return { photos, videos };
+  return { photos: await withoutCopies(photos), videos };
 }
 
 let backfilling = false;
