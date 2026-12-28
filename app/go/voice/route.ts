@@ -1,5 +1,6 @@
 import { getTr } from "@/lib/i18n/server";
 import { currentFan, isRegistered } from "@/lib/fans";
+import { inviteOnOpen } from "@/lib/room-invites";
 import { askToHost, endVoiceRoom, joinVoiceRoom, muteSpeaker, openVoiceRoom, raiseHand, reportVoice, sendOut, setSpeaker } from "@/lib/voice";
 
 /** Voice rooms: { ev: "open", title } or { ev, id, who?, on?, text? }. */
@@ -18,8 +19,12 @@ export async function POST(req: Request) {
   const on = body?.on === true;
   const run = () => {
     switch (body?.ev) {
-      case "open": return openVoiceRoom(fan, s("title"));
-      case "ask": return askToHost(fan);
+      case "open": {
+        const res = openVoiceRoom(fan, s("title"));
+        if (res.error === undefined) inviteOnOpen(res.id);
+        return res;
+      }
+      case "ask": return askToHost(fan, s("text"));
       case "join": return joinVoiceRoom(fan, id);
       case "hand": return raiseHand(fan, id, on);
       case "speaker": return setSpeaker(fan, id, who, on);

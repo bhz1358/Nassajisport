@@ -10,6 +10,8 @@ import { str } from "@/lib/form";
 import { faDate, faNum } from "@/lib/format";
 import { getPredictions } from "@/lib/predictions";
 import { getVotes } from "@/lib/ratings";
+import { hostState, voiceReady } from "@/lib/voice";
+import { saveHost } from "../voice/actions";
 
 export const metadata: Metadata = { title: "هواداران" };
 const BACK = "/admin/fans/";
@@ -38,6 +40,18 @@ const FILTERS = [
   ["blocked", "غیرفعال"],
 ] as const;
 
+/** Whether the fan may open voice rooms, with the button that changes it. */
+function RoomRight({ id, state }: { id: string; state: ReturnType<typeof hostState> }) {
+  return (
+    <form action={saveHost}>
+      <input type="hidden" name="from" value="fans" /><input type="hidden" name="fan" value={id} />
+      <input type="hidden" name="to" value={state === "host" ? "off" : "on"} />
+      {state === "asked" && <span className="a-tag">درخواست داده</span>}{" "}
+      <SubmitButton className="a-btn a-btn-small" pendingText="…">{state === "host" ? "گرفتن اجازه" : "اجازهٔ ساخت"}</SubmitButton>
+    </form>
+  );
+}
+
 /** The fans' database: everyone who signed in with their phone (Bale, Telegram or SMS). Admins only. */
 export default async function FansPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireAccess("users");
@@ -57,6 +71,7 @@ export default async function FansPage({ searchParams }: { searchParams: Promise
       (filter === "photo" && !!f.avatar) ||
       (filter === "blocked" && !!f.blocked)) &&
     (!q || norm(`${f.firstName ?? ""} ${f.lastName ?? ""} ${f.name} ${f.phone}`).includes(q));
+  const rooms = voiceReady();
   const rows = [...all].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).filter(match);
   const week = Date.now() - 7 * 86_400_000;
   const stat = (n: number, label: string) => (
@@ -100,7 +115,7 @@ export default async function FansPage({ searchParams }: { searchParams: Promise
               <thead>
                 <tr>
                   <th>عکس</th><th>نام و نام خانوادگی</th><th>نام نمایشی</th><th>شماره</th><th>ورود با</th>
-                  <th>عضویت</th><th>آخرین ورود</th><th>پیش‌بینی</th><th>نمره‌دهی</th><th></th>
+                  <th>عضویت</th><th>آخرین ورود</th><th>پیش‌بینی</th><th>نمره‌دهی</th>{rooms && <th>اتاق صوتی</th>}<th></th>
                 </tr>
               </thead>
               <tbody>
@@ -126,6 +141,11 @@ export default async function FansPage({ searchParams }: { searchParams: Promise
                     <td>{f.lastLoginAt ? faDate(f.lastLoginAt) : "—"}</td>
                     <td>{faNum(preds.get(f.id) ?? 0)}</td>
                     <td>{faNum(votes.get(f.id) ?? 0)}</td>
+                    {rooms && (
+                      <td>
+                        <RoomRight id={f.id} state={hostState(f.id)} />
+                      </td>
+                    )}
                     <td>
                       <form action={toggleBlock}>
                         <input type="hidden" name="id" value={f.id} />

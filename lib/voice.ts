@@ -16,6 +16,10 @@ type Data = {
   hosts: string[];
   /** Fans who asked to be allowed to open rooms. */
   asks?: string[];
+  /** What they want to talk about. */
+  askText?: Record<string, string>;
+  /** When a request was turned down; they may ask again after a week. */
+  refused?: Record<string, string>;
   rooms: VoiceRoom[];
   reports: VoiceReport[];
 };
@@ -214,14 +218,40 @@ export function reportVoice(fan: Fan, id: string, who: string | undefined, text:
 }
 
 export const setVoice = (v: { off?: boolean; everyone?: boolean }) => save(v);
+const ASK_AGAIN_MS = 7 * 86_400_000;
+export type HostState = "host" | "asked" | "refused" | "none";
+/** Where a fan stands: may open rooms, waits for an answer, was turned down lately, or hasn't asked. */
+export function hostState(fanId: string): HostState {
+  const v = getVoice();
+  if (canHost(fanId)) return "host";
+  if (v.asks?.includes(fanId)) return "asked";
+  return Date.now() - Date.parse(v.refused?.[fanId] ?? "") < ASK_AGAIN_MS ? "refused" : "none";
+}
 /** A fan asks to be allowed to open rooms; the admin answers in the panel. */
-export function askToHost(fan: Fan): Result {
+export function askToHost(fan: Fan, text: string): Result {
   if (!voiceOn()) return { error: "اتاق‌های صوتی فعلاً بسته است." };
-  if (!canHost(fan.id)) save({ asks: [...new Set([...(getVoice().asks ?? []), fan.id])].slice(-500) });
+  const problem = text ? titleProblem(text) : undefined;
+  if (problem) return { error: problem };
+  const state = hostState(fan.id);
+  if (state === "refused") return { error: "درخواست قبلی شما پذیرفته نشد. یک هفته بعد می‌توانید دوباره درخواست بدهید." };
+  const v = getVoice();
+  if (state === "none") save({ asks: [...(v.asks ?? []), fan.id].slice(-500), askText: { ...v.askText, ...(text ? { [fan.id]: text } : {}) } });
   return {};
 }
-export const hasAsked = (fanId: string) => !!getVoice().asks?.includes(fanId);
-export const setHost = (fanId: string, on: boolean) => save({ asks: getVoice().asks?.filter((a) => a !== fanId), hosts: on ? [...new Set([...getVoice().hosts, fanId])] : getVoice().hosts.filter((h) => h !== fanId) });
+/** Gives or takes the right to open rooms; true when it answers a waiting request. */
+export function setHost(fanId: string, on: boolean): boolean {
+  const v = getVoice();
+  const asked = !!v.asks?.includes(fanId);
+  const { [fanId]: _text, ...askText } = v.askText ?? {};
+  const { [fanId]: _at, ...refused } = v.refused ?? {};
+  save({
+    asks: v.asks?.filter((a) => a !== fanId),
+    askText,
+    refused: asked && !on ? { ...refused, [fanId]: new Date().toISOString() } : refused,
+    hosts: on ? [...new Set([...v.hosts, fanId])] : v.hosts.filter((h) => h !== fanId),
+  });
+  return asked;
+}
 export const doneReport = (id: string) => save({ reports: getVoice().reports.map((r) => (r.id === id ? { ...r, done: true } : r)) });
 
 let sweeping = false;

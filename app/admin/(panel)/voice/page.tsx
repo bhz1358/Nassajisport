@@ -31,6 +31,7 @@ export default async function VoiceAdmin({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHead title={`اتاق‌های صوتی (${VOICE_NAME})`}>
+        <Link className="a-btn a-btn-primary" href="/admin/voice/invite/">دعوت هواداران</Link>
         {ready && <Link className="a-btn" href="/rooms/" target="_blank">صفحهٔ اتاق‌ها ↗</Link>}
       </PageHead>
       <Flash searchParams={searchParams} />
@@ -103,9 +104,13 @@ export default async function VoiceAdmin({ searchParams }: { searchParams: Promi
           <SubmitButton>اجازه بده</SubmitButton>
         </form>
         {asks.length > 0 && <h3 style={{ marginTop: 18 }}>درخواست‌های ساخت اتاق</h3>}
+        {asks.length > 0 && <p className="a-hint">جواب شما در بله یا تلگرام به هوادار گفته می‌شود. کسی که رد شود، یک هفته بعد می‌تواند دوباره درخواست بدهد.</p>}
         {asks.map((id) => (
           <div key={id} className="a-form-row" style={{ marginTop: 10, alignItems: "center" }}>
-            <span style={{ flex: 1 }}>{name(id)} · <span dir="ltr">{byId.get(id)?.phone}</span></span>
+            <span style={{ flex: 1 }}>
+              {name(id)} · <span dir="ltr">{byId.get(id)?.phone}</span>
+              {v.askText?.[id] && <><br /><small>موضوع: {v.askText[id]}</small></>}
+            </span>
             {["on", "off"].map((to) => (
               <form key={to} action={saveHost}>
                 <input type="hidden" name="to" value={to} /><input type="hidden" name="fan" value={id} />

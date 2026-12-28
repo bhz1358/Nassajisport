@@ -45,6 +45,8 @@ async function call<T>(method: string, params: Record<string, unknown> = {}): Pr
   }
   const data = (await res.json().catch(() => ({}))) as { ok?: boolean; result?: T; description?: string };
   if (!data.ok) {
+    // Writing to a fan who closed the bot is a 403 too.
+    if (res.status === 403 && method === "sendMessage") throw new Error("هوادار ربات بله را بسته است.");
     if (res.status === 401 || res.status === 403) throw new Error("توکن بازوی بله درست نیست (BALE_BOT_TOKEN را بررسی کنید).");
     throw new Error(hide(`بله خطا داد: ${data.description ?? `HTTP ${res.status}`}`));
   }

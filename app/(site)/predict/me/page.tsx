@@ -5,6 +5,9 @@ import { currentFan, isRegistered } from "@/lib/fans";
 import { deleteAvatar, logoutFan, saveProfile, toggleRemind, uploadAvatar } from "../actions";
 import { FanAvatar, Notice } from "../ui";
 import { PhotoPicker } from "../PhotoPicker";
+import { hostState, voiceOn } from "@/lib/voice";
+import { VOICE_NAME } from "@/lib/voice-rules";
+import { AskHost } from "../../rooms/lobby";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tr = await getTr();
@@ -18,6 +21,7 @@ export default async function PredictMe({ searchParams }: { searchParams: Promis
   const fan = await currentFan();
   if (!fan) redirect("/predict/login/?next=/predict/me/");
   const registered = isRegistered(fan);
+  const asking = hostState(fan.id);
   return (
     <div className="predict-login panel">
       <h1>{registered ? tr("پروفایل من") : tr("ثبت‌نام 🎉")}</h1>
@@ -65,12 +69,28 @@ export default async function PredictMe({ searchParams }: { searchParams: Promis
         <label>
           <input type="checkbox" name="remind" defaultChecked={fan.remind !== false} />
           <span>
-            <b>{tr.rich("یادآوری در {0}", fan.baleId || fan.baleChat || !(fan.tgId || fan.tgChat) ? tr("بله") : tr("تلگرام"))}</b>
-            <small>{tr("۲ ساعت پیش از بازی‌هایی که پیش‌بینی نکرده‌اید، و امتیاز و رتبه‌تان بعد از هر هفته.")}</small>
+            <b>{tr.rich("یادآوری در {0}", fan.baleId || fan.baleChat ? tr("بله") : fan.tgId || fan.tgChat || !fan.sms ? tr("تلگرام") : tr("پیامک"))}</b>
+            <small>{fan.baleId || fan.baleChat || fan.tgId || fan.tgChat ? tr("۲ ساعت پیش از بازی‌هایی که پیش‌بینی نکرده‌اید، و امتیاز و رتبه‌تان بعد از هر هفته.") : ""}{voiceOn() && <> {tr("دعوت به اتاق‌های صوتی هم با همین گزینه می‌آید.")}</>}</small>
           </span>
         </label>
         <button type="submit" className="btn btn-sm btn-outline">{tr("ذخیره")}</button>
       </form>
+      )}
+      {registered && voiceOn() && (
+        <div className="predict-remind vme">
+          <b>{tr("{0} (اتاق صوتی)", tr(VOICE_NAME))}</b>
+          {asking === "host" ? (
+            <>
+              <small>{tr("شما اجازهٔ ساختن اتاق دارید.")}</small>
+              <Link href="/rooms/" className="btn btn-sm btn-outline">{tr("ساختن اتاق")}</Link>
+            </>
+          ) : (
+            <>
+              <small>{tr("می‌خواهید اتاق خودتان را بسازید و با هواداران حرف بزنید؟ درخواست بدهید تا مدیر سایت بررسی کند.")}</small>
+              <AskHost state={asking} />
+            </>
+          )}
+        </div>
       )}
       <div className="predict-me-links">
         <Link href="/predict/">{tr("بازگشت به مسابقه")}</Link>

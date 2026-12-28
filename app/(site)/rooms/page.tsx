@@ -3,7 +3,7 @@ import Link from "@/lib/i18n/client";
 import { getTr } from "@/lib/i18n/server";
 import { currentFan, getFans, isRegistered } from "@/lib/fans";
 import { shareMeta } from "@/lib/seo-site";
-import { canHost, hasAsked, openRooms, roomCounts, voiceOn } from "@/lib/voice";
+import { canHost, hostState, openRooms, roomCounts, voiceOn } from "@/lib/voice";
 import { MAX_LISTENERS, MAX_SPEAKERS, VOICE_NAME } from "@/lib/voice-rules";
 import { FanAvatar } from "../predict/ui";
 import { navPath } from "@/lib/nav-icons";
@@ -22,6 +22,7 @@ export default async function RoomsPage() {
   const fan = await currentFan();
   const ready = !!fan && isRegistered(fan);
   const on = voiceOn();
+  const asking = on && ready ? hostState(fan.id) : undefined;
   const rooms = on ? openRooms() : [];
   const counts = on ? await roomCounts() : {};
   const fans = new Map(getFans().map((f) => [f.id, f]));
@@ -69,7 +70,7 @@ export default async function RoomsPage() {
           <li>{tr("ساختن اتاق با اجازهٔ مدیر سایت است؛ کسی که اتاق را می‌سازد همان‌جا مدیر اتاق است")}</li>
           <li>{tr("مدیر اتاق لینک دعوت را برای هواداران می‌فرستد؛ هر هوادار ثبت‌نام‌کرده می‌تواند وارد شود")}</li>
         </ul>
-        {on && ready && !canHost(fan.id) && <AskHost asked={hasAsked(fan.id)} />}
+        {asking && asking !== "host" && <AskHost state={asking} />}
         {on && !ready && <p className="vask"><Link href="/predict/login/?next=/rooms/" className="btn btn-line">{tr("ورود / ثبت‌نام رایگان")}</Link></p>}
       </section>
       <section className="panel">

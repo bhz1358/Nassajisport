@@ -37,27 +37,31 @@ export function OpenRoom() {
   );
 }
 
-/** Asks the site's admin for the right to open rooms. */
-export function AskHost({ asked }: { asked: boolean }) {
+/** Asks the site's admin for the right to open rooms, or shows where the request stands. */
+export function AskHost({ state }: { state: "asked" | "refused" | "none" }) {
   const tr = useTr();
-  const [sent, setSent] = useState(asked);
+  const [sent, setSent] = useState(false);
+  const [text, setText] = useState("");
   const [error, setError] = useState("");
-  if (sent) return <p className="vnote vask" role="status">{tr("درخواست شما به مدیر سایت رسید. وقتی اجازه بدهد، دکمهٔ ساختن اتاق همین‌جا می‌آید.")}</p>;
+  if (sent || state === "asked") return <p className="vnote vask" role="status">{tr("درخواست شما به مدیر سایت رسید. وقتی اجازه بدهد، دکمهٔ ساختن اتاق در صفحهٔ سکو می‌آید.")}</p>;
+  if (state === "refused") return <p className="vnote vask">{tr("درخواست قبلی شما پذیرفته نشد. یک هفته بعد می‌توانید دوباره درخواست بدهید.")}</p>;
   return (
-    <p className="vask">
-      <button
-        type="button"
-        className="btn btn-line"
-        onClick={async () => {
-          const res = await voicePost(tr.href("/go/voice/"), { ev: "ask" });
-          if (res.error) setError(tr(res.error));
-          else setSent(true);
-        }}
-      >
-        {tr("درخواست اجازهٔ ساخت اتاق")}
-      </button>
-      {error && <span className="fan-reporter-error" role="alert">{error}</span>}
-    </p>
+    <form
+      className="vopen"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const res = await voicePost(tr.href("/go/voice/"), { ev: "ask", text });
+        if (res.error) setError(tr(res.error));
+        else setSent(true);
+      }}
+    >
+      <label>
+        <span>{tr("دربارهٔ چه موضوعی اتاق می‌سازید؟ (دلخواه)")}</span>
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={60} minLength={3} placeholder={tr("مثلاً: بعد از بازی امشب")} />
+      </label>
+      <button className="btn btn-line">{tr("درخواست اجازهٔ ساخت اتاق")}</button>
+      {error && <p className="fan-reporter-error" role="alert">{error}</p>}
+    </form>
   );
 }
 

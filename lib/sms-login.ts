@@ -60,6 +60,23 @@ class SendError extends Error {
   }
 }
 
+/** Sends an approved text (pattern) with its variables; throws with the provider's reason. */
+export async function sendPattern(phone: string, body: number, args: string[]): Promise<void> {
+  let r: ReturnType<typeof readSmsAnswer>;
+  try {
+    if (smsByPanel()) {
+      const res = await postSms(`${panelApi()}/api/SendSMS/BaseServiceNumber`, new URLSearchParams({ username: user(), password: key(), to: phone, bodyId: String(body), text: args.join(";") }));
+      r = readPanelAnswer(res.status, res.body);
+    } else {
+      const res = await postSms(`${api()}/api/send/shared/${key()}`, { bodyId: body, to: phone, args });
+      r = readSmsAnswer("shared", res.status, res.body);
+    }
+  } catch (e) {
+    throw new Error(hide(`اتصال به ملی پیامک برقرار نشد (${(e as Error).message})`));
+  }
+  if ("error" in r) throw new Error(hide(r.error));
+}
+
 /** Sends one code. */
 async function send(phone: string): Promise<string> {
   const pattern = smsByPattern();

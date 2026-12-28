@@ -507,8 +507,8 @@ const UI: Record<string, [string, string]> = {
   "عکسی انتخاب نشده است.": ["No photo was chosen.", "لم تُختر أي صورة."],
   "عکس پروفایل شما ذخیره شد.": ["Your profile photo was saved.", "حُفظت صورة ملفك."],
   "عکس پروفایل حذف شد.": ["Your profile photo was removed.", "حُذفت صورة ملفك."],
-  "یادآوری‌های بله روشن شد.": ["Bale reminders are on.", "فُعّلت تذكيرات بله."],
-  "یادآوری‌های بله خاموش شد.": ["Bale reminders are off.", "أُوقفت تذكيرات بله."],
+  "پیام‌ها و یادآوری‌ها روشن شد.": ["Messages and reminders are on.", "فُعّلت الرسائل والتذكيرات."],
+  "پیام‌ها و یادآوری‌ها خاموش شد.": ["Messages and reminders are off.", "أُوقفت الرسائل والتذكيرات."],
   "نام باید بین ۲ تا ۳۰ حرف باشد.": ["The first name must be 2 to 30 letters.", "يجب أن يكون الاسم من 2 إلى 30 حرفًا."],
   "نام فقط حرف باشد (بدون عدد، لینک یا نشانه).": ["The first name may only contain letters.", "يجب أن يتكون الاسم من حروف فقط."],
   "نام خانوادگی باید بین ۲ تا ۳۰ حرف باشد.": ["The last name must be 2 to 30 letters.", "يجب أن يكون اسم العائلة من 2 إلى 30 حرفًا."],
@@ -883,7 +883,13 @@ const UI: Record<string, [string, string]> = {
   "ساختن اتاق با اجازهٔ مدیر سایت است؛ کسی که اتاق را می‌سازد همان‌جا مدیر اتاق است": ["Opening a room needs the site admin's permission; whoever opens it is its host", "إنشاء غرفة يحتاج إلى إذن مدير الموقع؛ ومن ينشئها يكون مديرها"],
   "مدیر اتاق لینک دعوت را برای هواداران می‌فرستد؛ هر هوادار ثبت‌نام‌کرده می‌تواند وارد شود": ["The host sends fans the invitation link; every registered fan can join", "يرسل مدير الغرفة رابط الدعوة إلى الجماهير؛ ويمكن لكل مشجع مسجّل الدخول"],
   "درخواست اجازهٔ ساخت اتاق": ["Ask to open rooms", "طلب إذن إنشاء غرفة"],
-  "درخواست شما به مدیر سایت رسید. وقتی اجازه بدهد، دکمهٔ ساختن اتاق همین‌جا می‌آید.": ["Your request reached the site's admin. Once it is approved, the button for opening a room appears here.", "وصل طلبك إلى مدير الموقع. عند الموافقة سيظهر زر إنشاء الغرفة هنا."],
+  "درخواست شما به مدیر سایت رسید. وقتی اجازه بدهد، دکمهٔ ساختن اتاق در صفحهٔ سکو می‌آید.": ["Your request reached the site's admin. Once it is approved, the button for opening a room appears on the Stand page.", "وصل طلبك إلى مدير الموقع. عند الموافقة سيظهر زر إنشاء الغرفة في صفحة المدرّج."],
+  "درخواست قبلی شما پذیرفته نشد. یک هفته بعد می‌توانید دوباره درخواست بدهید.": ["Your last request wasn't approved. You can ask again after a week.", "لم يُقبل طلبك السابق. يمكنك إرسال طلب جديد بعد أسبوع."],
+  "دربارهٔ چه موضوعی اتاق می‌سازید؟ (دلخواه)": ["What will your room be about? (optional)", "ما موضوع غرفتك؟ (اختياري)"],
+  "شما اجازهٔ ساختن اتاق دارید.": ["You may open rooms.", "يمكنك إنشاء الغرف."],
+  "می‌خواهید اتاق خودتان را بسازید و با هواداران حرف بزنید؟ درخواست بدهید تا مدیر سایت بررسی کند.": ["Want to open your own room and talk with other fans? Send a request and the site's admin will look at it.", "هل تريد إنشاء غرفتك والحديث مع الجماهير؟ أرسل طلبًا ليراجعه مدير الموقع."],
+  "دعوت به اتاق‌های صوتی هم با همین گزینه می‌آید.": ["Invitations to voice rooms come with this option too.", "تصل الدعوات إلى الغرف الصوتية عبر هذا الخيار أيضًا."],
+  "پیامک": ["text message", "الرسائل القصيرة"],
 };
 
 export const DICT: Record<string, [string, string]> = { ...NAMES, ...UI };
