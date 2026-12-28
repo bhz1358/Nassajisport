@@ -3,7 +3,7 @@ import { getFans, type Fan } from "./fans";
 import { readStore, writeStore } from "./store";
 import {
   closeReason, joinClaims, liveToken, MAX_LISTENERS, MAX_ROOMS, MAX_SPEAKERS, permissionOf, roleIn, titleProblem,
-  type Role, type VoiceReport, type VoiceRoom, mayEnter } from "./voice-rules";
+  type Role, type VoiceReport, type VoiceRoom, mayEnter, castVote, shownOf, type Vote } from "./voice-rules";
 
 // Voice rooms: who may open one, the open rooms and the reports are in the store "voice"; the
 // people in a room are asked from the LiveKit server on this machine (deploy/voice.sh).
@@ -146,7 +146,7 @@ export function lockRoom(id: string, on: boolean): Result {
 
 /** `given`: the key from the invitation link; `admin`: the site's admin, let in everywhere. */
 export const joinVoiceRoom = (fan: Fan, id: string, given?: string, admin = false) =>
-  guard<{ token: string; role: Role; title: string }>(async () => {
+  guard<{ token: string; role: Role; title: string; votes: Record<string, Vote> }>(async () => {
     const r = openRoom(id);
     if (!r || !voiceOn()) return { error: GONE };
     if (r.out.includes(fan.id)) return { error: "مدیر اتاق شما را بیرون کرده است." };
@@ -159,7 +159,7 @@ export const joinVoiceRoom = (fan: Fan, id: string, given?: string, admin = fals
     if (role !== "host" && others >= MAX_LISTENERS + MAX_SPEAKERS) return { error: "این اتاق پر است." };
     patchRoom(id, (x) => ({ peak: Math.max(x.peak, others + 1), let: [...new Set([...(x.let ?? []), fan.id])], ...(role === "host" ? { hostSeen: new Date().toISOString() } : {}) }));
     const { key, secret } = conf();
-    return { token: liveToken(key, secret, joinClaims(id, fan, role, r.spoke?.[fan.id]), 60), role, title: r.title };
+    return { token: liveToken(key, secret, joinClaims(id, fan, role, shownOf(r, fan.id)), 60), role, title: r.title, votes: Object.fromEntries(Object.entries(r.votes ?? {}).flatMap(([who, by]) => (by[fan.id] ? [[who, by[fan.id]]] : []))) };
   });
 
 /** Raises or lowers the fan's hand; the host sees it at once. */
@@ -199,6 +199,30 @@ export const addSpoken = (fan: Fan, id: string, seconds: number) =>
     return {};
   });
 
+const telling = new Set<string>();
+/** Agrees or disagrees with a speaker, or takes the vote back (0). Who voted what is told to nobody. */
+export const voteSpeaker = (fan: Fan, id: string, who: string, v: Vote | 0) =>
+  guard(async () => {
+    const r = openRoom(id);
+    if (!r) return { error: GONE };
+    if (who === fan.id || roleIn(r, who) === "listener") return { error: "درخواست نامعتبر." };
+    if (!(await peopleIn(id)).some((p) => p.identity === fan.id)) return { error: "برای رأی دادن وارد اتاق شوید." };
+    patchRoom(id, (x) => ({ votes: castVote(x.votes, who, fan.id, v) }));
+    // Many votes come at once after a good word: they are shown together.
+    const key = `${id}|${who}`;
+    if (!telling.has(key)) {
+      telling.add(key);
+      setTimeout(() => {
+        telling.delete(key);
+        const now = openRoom(id);
+        if (!now) return;
+        const { up, down } = shownOf(now, who);
+        orGone(inRoom("UpdateParticipant", id, { identity: who, attributes: { up, down } })).catch((e) => console.error("voice:", (e as Error).message));
+      }, 300);
+    }
+    return {};
+  });
+
 /** Closes someone's microphone; they can open it again while they are a speaker. */
 export const muteSpeaker = (fan: Fan, id: string, who: string) =>
   guard(async () => {
@@ -222,7 +246,7 @@ export const sendOut = (fan: Fan, id: string, who: string) =>
   });
 
 async function close(id: string, by: VoiceRoom["endedBy"]) {
-  patchRoom(id, () => ({ ended: new Date().toISOString(), endedBy: by, key: undefined, let: undefined }));
+  patchRoom(id, () => ({ ended: new Date().toISOString(), endedBy: by, key: undefined, let: undefined, votes: undefined }));
   await orGone(api("DeleteRoom", { room: id }, { roomCreate: true }));
 }
 export const endVoiceRoom = (id: string, by: Fan | "admin") =>

@@ -992,6 +992,10 @@ const UI: Record<string, [string, string]> = {
   "زمان این صحبت": ["Length of this turn", "مدة هذا الحديث"],
   "مجموع صحبت": ["Total talk", "مجموع الحديث"],
   "ابزار مدیر اتاق": ["Host's tools", "أدوات مدير الغرفة"],
+  "موافقم": ["I agree", "أوافق"],
+  "مخالفم": ["I disagree", "لا أوافق"],
+  "رأی به {0}": ["Vote on {0}", "التصويت على {0}"],
+  "برای رأی دادن وارد اتاق شوید.": ["Join the room to vote.", "ادخل الغرفة للتصويت."],
 };
 
 export const DICT: Record<string, [string, string]> = { ...NAMES, ...UI };

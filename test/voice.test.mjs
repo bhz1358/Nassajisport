@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import test from "node:test";
 import { DICT } from "../lib/i18n/dict.ts";
-import { closeReason, HOST_GONE_MS, joinClaims, liveToken, mayEnter, permissionOf, ROOM_MAX_MS, roleIn, titleProblem } from "../lib/voice-rules.ts";
+import { castVote, closeReason, HOST_GONE_MS, joinClaims, liveToken, mayEnter, permissionOf, ROOM_MAX_MS, roleIn, shownOf, titleProblem } from "../lib/voice-rules.ts";
 
 const read = (t) => JSON.parse(Buffer.from(t.split(".")[1], "base64url"));
 const room = { id: "r1", title: "بعد از بازی", host: "a", speakers: ["b"], out: [], at: "2026-12-27T18:00:00.000Z", hostSeen: "2026-12-27T18:10:00.000Z", peak: 3 };
@@ -17,6 +17,15 @@ test("a room for invited fans: its host, the invited, and those with the link", 
   assert.deepEqual([mayEnter(closed, "a"), mayEnter(closed, "c"), mayEnter(closed, "d", "secret")], [true, true, true]);
   assert.deepEqual([mayEnter(closed, "d"), mayEnter(closed, "d", ""), mayEnter(closed, "d", "old"), mayEnter(closed, undefined)], [false, false, false, false]);
   assert.equal(mayEnter(room, "d"), true, "without a key every fan may come in");
+});
+
+test("votes: one for each fan, changed or taken back; only the numbers are shown", () => {
+  let votes = castVote(undefined, "b", "c", 1);
+  votes = castVote(castVote(votes, "b", "d", -1), "b", "e", 1);
+  assert.deepEqual(shownOf({ votes, spoke: { b: 90 } }, "b"), { spoke: "90", up: "2", down: "1" });
+  votes = castVote(castVote(votes, "b", "c", -1), "b", "e", 0);
+  assert.deepEqual(shownOf({ votes }, "b"), { spoke: "", up: "", down: "2" });
+  assert.deepEqual(shownOf({ votes }, "a"), { spoke: "", up: "", down: "" });
 });
 
 test("a listener's token can't publish; a speaker's only the microphone, only in this room", () => {

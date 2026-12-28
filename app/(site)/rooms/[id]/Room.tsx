@@ -3,7 +3,7 @@
 import Link, { useSiteRouter, useTr } from "@/lib/i18n/client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { FanAvatar } from "../../predict/FanAvatar";
-import { joinRoom, leaveRoom, playSound, setMic, useVoice, voicePost, type Person } from "../live";
+import { joinRoom, leaveRoom, playSound, setMic, useVoice, vote, voicePost, type Person } from "../live";
 import { MicIcon } from "../MicIcon";
 import { Bars, Crown, Headset, ToolIcon } from "../art";
 import { Clock } from "./Clock";
@@ -29,10 +29,19 @@ export function RoomView({ id, title, host, mine, invites, count, locked, linkKe
   const queue = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLElement>(null);
 
-  // On a phone the speakers come right under the site's header as the fan walks in.
+  // On a phone the speakers come right under the site's header as the fan walks in (once they are drawn).
   useEffect(() => {
-    if (inside && matchMedia("(max-width: 720px)").matches) scene.current?.scrollIntoView({ block: "start" });
+    if (!inside || !matchMedia("(max-width: 720px)").matches) return;
+    const t = setTimeout(() => scene.current?.scrollIntoView({ block: "start", behavior: "instant" }), 300);
+    return () => clearTimeout(t);
   }, [inside]);
+
+  // A message makes the bar below taller, over the speakers: it goes away by itself.
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(""), 6000);
+    return () => clearTimeout(t);
+  }, [msg]);
 
   // Told once when the host gives the microphone or takes it back.
   useEffect(() => {
@@ -94,6 +103,14 @@ export function RoomView({ id, title, host, mine, invites, count, locked, linkKe
         <span className="vface-mic"><MicIcon off={!p.mic} size={18} />{p.mic ? <><Bars /><span className="sr-only">{tr("میکروفون باز است")}</span></> : tr("بی‌صدا")}</span>
         <span className="vtotal"><span>{tr("مجموع صحبت")}</span> <Clock turn={p.turn} all /></span>
       </button>
+      <div className="vvote" role="group" aria-label={tr("رأی به {0}", p.me ? tr("شما") : tr.fan(p.name))}>
+        {([[1, "موافقم", p.up], [-1, "مخالفم", p.down]] as const).map(([w, label, n]) => (
+          <button key={w} type="button" className={w > 0 ? "is-up" : "is-down"} disabled={p.me} aria-pressed={v.votes[p.id] === w} aria-label={`${tr(label)}: ${tr.num(n)}`} title={tr(label)} onClick={async () => setMsg((await vote(p.id, w)) ?? "")}>
+            <ToolIcon name="like" size={18} /><b>{tr.num(n)}</b>
+          </button>
+        ))}
+        {p.up + p.down > 0 && <i aria-hidden="true"><i style={{ width: `${(100 * p.up) / (p.up + p.down)}%` }} /></i>}
+      </div>
     </li>
   );
   const listener = (p: Person) => (

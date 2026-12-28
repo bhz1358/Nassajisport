@@ -16,6 +16,7 @@ export const MAX_TITLE = 60;
 export const HOST_GONE_MS = 5 * 60_000;
 export const ROOM_MAX_MS = 4 * 3600_000;
 
+export type Vote = 1 | -1;
 export type Role = "host" | "speaker" | "listener";
 export type VoiceRoom = {
   id: string;
@@ -30,6 +31,8 @@ export type VoiceRoom = {
   let?: string[];
   /** How many seconds each fan has talked. */
   spoke?: Record<string, number>;
+  /** For each speaker, who agrees (1) or disagrees (-1) with them; kept until the room closes. */
+  votes?: Record<string, Record<string, Vote>>;
   at: string;
   /** When the host was last seen in the room. */
   hostSeen: string;
@@ -45,6 +48,19 @@ export const roleIn = (r: Pick<VoiceRoom, "host" | "speakers">, fanId: string): 
 /** Whether a fan may come in (someone sent out is refused before this). `key`: from the link they opened. */
 export const mayEnter = (r: Pick<VoiceRoom, "host" | "key" | "let">, fanId: string | undefined, key?: string) =>
   !r.key || key === r.key || (!!fanId && (r.host === fanId || !!r.let?.includes(fanId)));
+
+/** What everyone in the room sees of a fan besides the role: seconds talked, votes for and against. */
+export function shownOf(r: Pick<VoiceRoom, "spoke" | "votes">, fanId: string): Record<string, string> {
+  const all = Object.values(r.votes?.[fanId] ?? {});
+  const up = all.filter((v) => v === 1).length;
+  return { spoke: String(r.spoke?.[fanId] ?? ""), up: String(up || ""), down: String(all.length - up || "") };
+}
+
+/** One vote for each speaker; it can be changed or taken back (0). */
+export function castVote(votes: VoiceRoom["votes"], who: string, by: string, v: Vote | 0): NonNullable<VoiceRoom["votes"]> {
+  const { [by]: _, ...rest } = votes?.[who] ?? {};
+  return { ...votes, [who]: v ? { ...rest, [by]: v } : rest };
+}
 
 export function titleProblem(title: string): string | undefined {
   if (title.length < 3 || title.length > MAX_TITLE) return "عنوان اتاق باید بین ۳ تا ۶۰ حرف باشد.";
@@ -76,12 +92,12 @@ export function liveToken(key: string, secret: string, claims: object, seconds: 
 }
 
 /** The token a fan joins with: this room only, and the microphone only for the host and speakers. */
-export function joinClaims(room: string, fan: { id: string; name: string; avatar?: string }, role: Role, spoke = 0) {
+export function joinClaims(room: string, fan: { id: string; name: string; avatar?: string }, role: Role, more: Record<string, string> = {}) {
   return {
     sub: fan.id,
     name: fan.name,
     metadata: JSON.stringify({ avatar: fan.avatar }),
-    attributes: { role, ...(spoke ? { spoke: String(spoke) } : {}) },
+    attributes: { role, ...more },
     video: { room, roomJoin: true, canSubscribe: true, canPublish: role !== "listener", canPublishData: false, ...(role === "listener" ? {} : { canPublishSources: ["microphone"] }) },
   };
 }

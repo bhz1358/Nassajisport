@@ -32,7 +32,7 @@ declare global {
 
 const LIB = "/vendor/livekit-client-2.26.3.js";
 
-export type Person = { id: string; name: string; avatar?: string; role: "host" | "speaker" | "listener"; mic: boolean; talking: boolean; /** How loud, 0 to 1. */ level: number; hand: number; me: boolean; turn: Turn };
+export type Person = { id: string; name: string; avatar?: string; role: "host" | "speaker" | "listener"; mic: boolean; talking: boolean; /** How loud, 0 to 1. */ level: number; hand: number; me: boolean; turn: Turn; /** Fans who agree and disagree. */ up: number; down: number };
 /** `since`: when the fan began to talk (0: not talking); `quiet`: when they paused; `total`: seconds of the turns before. */
 export type Turn = { since: number; quiet: number; total: number };
 export type VoiceState = {
@@ -40,12 +40,14 @@ export type VoiceState = {
   id: string;
   title: string;
   people: Person[];
+  /** This fan's votes: 1 agrees, -1 disagrees, by the speaker's id. */
+  votes: Record<string, number>;
   /** The browser wants a tap before it plays sound. */
   silent: boolean;
   /** Why the fan is out, or what went wrong; a key of the dictionary. */
   note: string;
 };
-const EMPTY: VoiceState = { status: "idle", id: "", title: "", people: [], silent: false, note: "" };
+const EMPTY: VoiceState = { status: "idle", id: "", title: "", people: [], votes: {}, silent: false, note: "" };
 
 let state = EMPTY;
 let room: LkRoom | undefined;
@@ -95,7 +97,7 @@ function person(p: LkParticipant): Person {
   } catch {}
   const role = p.attributes.role === "host" || p.attributes.role === "speaker" ? p.attributes.role : "listener";
   const talking = p.isSpeaking && p.isMicrophoneEnabled;
-  return { id: p.identity, name: p.name || "؟", avatar, role, mic: p.isMicrophoneEnabled, talking, turn: turnOf(p, talking), level: Math.min(1, p.audioLevel || 0), hand: Number(p.attributes.hand) || 0, me: p.isLocal };
+  return { id: p.identity, name: p.name || "؟", avatar, role, mic: p.isMicrophoneEnabled, talking, turn: turnOf(p, talking), up: Number(p.attributes.up) || 0, down: Number(p.attributes.down) || 0, level: Math.min(1, p.audioLevel || 0), hand: Number(p.attributes.hand) || 0, me: p.isLocal };
 }
 
 /** A pause shorter than this is still the same turn. */
@@ -169,7 +171,7 @@ export async function joinRoom(url: string, id: string, key?: string) {
   }
   postUrl = url;
   set({ ...EMPTY, status: "joining", id });
-  const [lib, res] = await Promise.all([load().catch(() => undefined), voicePost<{ token: string; title: string }>(url, { ev: "join", id, key })]);
+  const [lib, res] = await Promise.all([load().catch(() => undefined), voicePost<{ token: string; title: string; votes: Record<string, number> }>(url, { ev: "join", id, key })]);
   if (state.id !== id || state.status !== "joining") return; // left meanwhile
   if (res.error) return out(res.error);
   if (!lib) return out(NO_NET);
@@ -207,7 +209,7 @@ export async function joinRoom(url: string, id: string, key?: string) {
     return;
   }
   if (room !== r) return void r.disconnect();
-  set({ status: "live", title: res.title });
+  set({ status: "live", title: res.title, votes: res.votes });
   window.NassajiVoice?.start(res.title);
   r.startAudio().catch(() => {}).finally(refresh);
 }
@@ -217,6 +219,16 @@ export async function leaveRoom() {
   tellMine();
   out("");
   await r?.disconnect().catch(() => {});
+}
+/** Agrees (1) or disagrees (-1) with a speaker; the same button again takes it back. What went wrong, if anything. */
+export async function vote(who: string, v: 1 | -1): Promise<string | undefined> {
+  const { id } = state;
+  const old = state.votes[who] ?? 0;
+  const next = old === v ? 0 : v;
+  set({ votes: { ...state.votes, [who]: next } });
+  const { error } = await voicePost(postUrl, { ev: "vote", id, who, v: next });
+  if (error && state.id === id) set({ votes: { ...state.votes, [who]: old } });
+  return error;
 }
 export const playSound = () => void room?.startAudio().finally(refresh);
 
