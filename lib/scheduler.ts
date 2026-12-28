@@ -12,6 +12,7 @@ import { cleanRepeatedPhotos } from "./photo-cleanup";
 import { runReminders } from "./reminders";
 import { maybeTelegramSync } from "./telegram-sync";
 import { runTranslator } from "./translate";
+import { watchRoomAsks } from "./telegram-login";
 import { flushInvites } from "./room-invites";
 import { sweepRooms } from "./voice";
 
@@ -52,6 +53,8 @@ export function startScheduler() {
       console.error("live:", (e as Error).message);
     }
     void flushInvites();
+    // Goes on by itself after a restart while a request is waiting.
+    void watchRoomAsks().catch((e) => console.error("room asks:", (e as Error).message));
     void sweepRooms().catch((e) => console.error("voice:", (e as Error).message));
   };
   setInterval(live, 60_000).unref();

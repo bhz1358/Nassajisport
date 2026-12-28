@@ -10,8 +10,9 @@ import { getFanReports, pendingDir, saveFanReports, type FanReport } from "./fan
 import { getFans, type Fan } from "./fans";
 import { faDate, faNum, faTime } from "./format";
 import { getRecipients, patchRecipient, queueReport, queueRoomAsk } from "./owner-chat";
-import { hasTelegramLogin, sendTelegram, sendTelegramFiles, type TgFile } from "./telegram-login";
+import { hasTelegramLogin, sendTelegram, sendTelegramFiles, watchRoomAsks, type TgFile } from "./telegram-login";
 import { lightVideo } from "./video-small.ts";
+import { askButtons } from "./room-asks";
 import { getVoice } from "./voice";
 import { VOICE_NAME } from "./voice-rules";
 
@@ -47,7 +48,7 @@ export function roomAskNotice(fan: Fan, topic: string | undefined, site: string)
     `📱 موبایل: ${fan.phone}`,
     `🗓 عضویت: ${faDate(fan.createdAt)}`,
     topic && `📝 موضوع: ${topic}`,
-    site && `\nتأیید یا رد در پنل:\n${site}/admin/voice/`,
+    site && `\nیا در پنل:\n${site}/admin/voice/`,
   ]
     .filter((l) => typeof l === "string")
     .join("\n");
@@ -104,7 +105,7 @@ export async function flushReportNotices(): Promise<void> {
             const fan = getFans().find((f) => `ask:${f.id}` === id);
             // Already answered in the panel: nothing left to tell.
             const waits = !!fan && !!getVoice().asks?.includes(fan.id);
-            if (waits) await sendTelegram(chatId, roomAskNotice(fan, getVoice().askText?.[fan.id], siteUrl()));
+            if (waits) await sendTelegram(chatId, roomAskNotice(fan, getVoice().askText?.[fan.id], siteUrl()), askButtons(fan.id));
             next();
             if (waits) patchRecipient(username, { lastSent: new Date().toISOString() });
             continue;
@@ -160,4 +161,5 @@ export function noticeReport(id: string) {
 export function noticeRoomAsk(fanId: string) {
   queueRoomAsk(fanId);
   void flushReportNotices();
+  void watchRoomAsks();
 }

@@ -188,6 +188,18 @@ async function reply(chatId: number, text: string, markup?: object) {
   await call("sendMessage", { chat_id: chatId, text, ...(markup ? { reply_markup: markup } : {}) }).catch(() => undefined);
 }
 
+type Press = { id: string; from: { id: number }; data?: string; message?: { message_id: number; chat: { id: number }; text?: string } };
+/** A button under one of the bot's messages. */
+async function handlePress(q: Press): Promise<void> {
+  // Loaded here: that module writes to fans through this one.
+  const { answerRoomAsk } = await import("./room-asks");
+  const chatId = q.message?.chat.id;
+  const res = q.data && chatId !== undefined ? answerRoomAsk(q.data, q.from.id, chatId) : undefined;
+  // Too late for Telegram's own short message is no trouble: the edited text says it as well.
+  await call("answerCallbackQuery", { callback_query_id: q.id, ...(res ? { text: res.text } : {}) }).catch(() => undefined);
+  if (res?.done && q.message) await call("editMessageText", { chat_id: chatId, message_id: q.message.message_id, text: `${q.message.text ?? ""}\n\n${res.text}` }).catch(() => undefined);
+}
+
 async function handle(m: Msg, logins: Login[]): Promise<void> {
   if (m.chat.type && m.chat.type !== "private") return;
   if (Date.now() / 1000 - m.date > 30 * 60) return;
@@ -267,9 +279,12 @@ export async function pollTelegramLogin(always = false): Promise<void> {
   polling = (async () => {
     try {
       const s = state();
-      const updates = await call<{ update_id: number; message?: Msg }[]>("getUpdates", { offset: s.offset, timeout: 0, limit: 100, allowed_updates: ["message"] });
+      const updates = await call<{ update_id: number; message?: Msg; callback_query?: Press }[]>("getUpdates", { offset: s.offset, timeout: 0, limit: 100, allowed_updates: ["message", "callback_query"] });
       const logins = live(s.logins);
-      for (const u of updates) if (u.message) await handle(u.message, logins);
+      for (const u of updates) {
+        if (u.message) await handle(u.message, logins);
+        if (u.callback_query) await handlePress(u.callback_query);
+      }
       const offset = updates.length ? Math.max(...updates.map((u) => u.update_id)) + 1 : s.offset;
       const changed = new Map(logins.map((l) => [l.id, l]));
       save({ offset, logins: live(state().logins).map((l) => changed.get(l.id) ?? l), lastError: undefined, lastPoll: new Date().toISOString(), lastOk: new Date().toISOString() });
@@ -302,6 +317,22 @@ function watchLogins() {
   })();
 }
 
+let watchingAsks = false;
+/** While a request to open voice rooms waits for its button, the bot is read every few seconds. */
+export async function watchRoomAsks(): Promise<void> {
+  if (watchingAsks || !token()) return;
+  watchingAsks = true;
+  try {
+    const { asksWaiting } = await import("./room-asks");
+    while (asksWaiting()) {
+      await pollTelegramLogin(true);
+      await new Promise((r) => setTimeout(r, state().lastError ? 30_000 : 4000));
+    }
+  } finally {
+    watchingAsks = false;
+  }
+}
+
 /** Where a sign-in is; once done, it is removed and its phone returned (once). */
 export async function telegramLoginStatus(id: string): Promise<{ status: TgLoginStatus; phone?: string; tgId?: number; chatId?: number; error?: string }> {
   watchLogins(); // after a restart of the site, too
@@ -319,8 +350,8 @@ export async function telegramLoginStatus(id: string): Promise<{ status: TgLogin
 export const telegramLoginState = () => state();
 
 /** Sends a message to a fan's chat with the bot; throws when Telegram refuses it. */
-export async function sendTelegram(chatId: number, text: string): Promise<void> {
-  await call("sendMessage", { chat_id: chatId, text });
+export async function sendTelegram(chatId: number, text: string, markup?: object): Promise<void> {
+  await call("sendMessage", { chat_id: chatId, text, ...(markup ? { reply_markup: markup } : {}) });
 }
 
 /** Sends a picture to a chat (shown in the chat); throws when Telegram refuses it. */
