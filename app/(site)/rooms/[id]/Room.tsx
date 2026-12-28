@@ -27,6 +27,12 @@ export function RoomView({ id, title, host, mine, invites, count, locked, linkKe
   const role = me?.role ?? "listener";
   const wasRole = useRef(role);
   const queue = useRef<HTMLDivElement>(null);
+  const scene = useRef<HTMLElement>(null);
+
+  // On a phone the speakers come right under the site's header as the fan walks in.
+  useEffect(() => {
+    if (inside && matchMedia("(max-width: 720px)").matches) scene.current?.scrollIntoView({ block: "start" });
+  }, [inside]);
 
   // Told once when the host gives the microphone or takes it back.
   useEffect(() => {
@@ -98,13 +104,14 @@ export function RoomView({ id, title, host, mine, invites, count, locked, linkKe
       </button>
     </li>
   );
+  const toQueue = () => (queue.current ? queue.current.scrollIntoView({ block: "center", behavior: "smooth" }) : setMsg("هنوز کسی دست بلند نکرده است."));
   const pick = (body: object) => (setPicked(undefined), act(body));
 
   return (
     <div className="vlive">
       {v.status === "again" && <p className="vnote" role="status">{tr("در حال وصل شدن دوباره…")}</p>}
       {v.silent && <button type="button" className="btn btn-gold" onClick={playSound}>{tr("🔊 برای شنیدن صدا بزنید")}</button>}
-      <section className="vscene">
+      <section className="vscene" ref={scene}>
         <h2 className="vhead"><MicIcon size={18} /> {tr("سخنران‌ها")}<span className="vlive-tag">{tr("زنده")}</span></h2>
         <ul className="vstage">{stage.map(speaker)}</ul>
         {mine && v.people.length > 1 && <p className="vtip">{tr("برای نوبت دادن، بی‌صدا کردن یا بیرون کردن، روی هر نفر بزنید.")}</p>}
@@ -124,6 +131,17 @@ export function RoomView({ id, title, host, mine, invites, count, locked, linkKe
           </ul>
         </div>
       )}
+
+      <section className="vpanel">
+        {mine && <h2 className="vhead"><Crown size={18} /> {tr("ابزار مدیر اتاق")}</h2>}
+        <div className="vtools vmore">
+            {(mine || invites || !locked) && <Tool icon="invite" tone="good" label={tr("دعوت از هواداران")} onClick={() => setInviting(true)} />}
+            {mine && <Tool icon="hand" tone="warn" label={tr("منتظر نوبت")} badge={hands.length ? tr.num(hands.length) : undefined} onClick={toQueue} />}
+            {role === "speaker" && <Tool icon="listen" label={tr("برگشت به شنونده‌ها")} onClick={() => me && act({ ev: "speaker", who: me.id, on: false })} />}
+            <Tool icon="report" label={tr("گزارش اتاق")} onClick={() => (setMsg(""), setReporting({}))} />
+            {mine && <Tool icon="power" tone="bad" label={tr("بستن اتاق برای همه")} onClick={() => confirm(tr("اتاق برای همه بسته شود؟")) && act({ ev: "end" })} />}
+          </div>
+      </section>
 
       <h2 className="vhead"><ToolIcon name="listen" size={18} /> {tr("شنونده‌ها ({0})", tr.num(crowd.length))}</h2>
       {crowd.length ? <ul className="vcrowd">{crowd.map(listener)}</ul> : <p className="muted">{tr("هنوز شنونده‌ای نیست؛ لینک اتاق را برای دوستانتان بفرستید.")}</p>}
@@ -192,14 +210,8 @@ export function RoomView({ id, title, host, mine, invites, count, locked, linkKe
               <span>{me?.hand ? tr("پایین آوردن دست") : tr("می‌خواهم حرف بزنم")}</span>
             </button>
           )}
+          {mine && hands.length > 0 && <button type="button" className="vwait" onClick={toQueue} aria-label={tr("✋ منتظر نوبت ({0})", tr.num(hands.length))}>✋<b>{tr.num(hands.length)}</b></button>}
           <button type="button" className="vexit" onClick={() => leaveRoom()}><ToolIcon name="leave" size={26} /><span>{tr("خروج از اتاق")}</span></button>
-        </div>
-        <div className="vtools vmore">
-          {(mine || invites || !locked) && <Tool icon="invite" tone="good" label={tr("دعوت از هواداران")} onClick={() => setInviting(true)} />}
-          {mine && <Tool icon="hand" tone="warn" label={tr("منتظر نوبت")} badge={hands.length ? tr.num(hands.length) : undefined} onClick={() => (queue.current ? queue.current.scrollIntoView({ block: "center", behavior: "smooth" }) : setMsg("هنوز کسی دست بلند نکرده است."))} />}
-          {role === "speaker" && <Tool icon="listen" label={tr("برگشت به شنونده‌ها")} onClick={() => me && act({ ev: "speaker", who: me.id, on: false })} />}
-          <Tool icon="report" label={tr("گزارش اتاق")} onClick={() => (setMsg(""), setReporting({}))} />
-          {mine && <Tool icon="power" tone="bad" label={tr("بستن اتاق برای همه")} onClick={() => confirm(tr("اتاق برای همه بسته شود؟")) && act({ ev: "end" })} />}
         </div>
       </div>
     </div>

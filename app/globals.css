@@ -1451,12 +1451,12 @@ html[data-voice] .app-invite { display: none; }
 .vdoor { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 22px 0 10px; }
 .vdoor p { margin: 0; }
 .vnote { margin: 0; padding: 9px 14px; border-radius: 10px; background: var(--acc-soft); color: var(--text); font-weight: 700; font-size: 0.9rem; text-align: center; }
-.vlive { display: grid; gap: 12px; margin-top: 12px; }
+.vlive { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
 .vhead { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; color: var(--text-2); }
 .vlive-tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; background: #c81e2b; color: #fff; font-size: 0.72rem; font-weight: 800; }
 .vlive-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: vblink 1.4s ease-in-out infinite; }
 /* The stage: dark in both modes, lit from above. */
-.vscene { padding: 14px 12px 16px; border: 1px solid var(--line-gold); border-radius: 18px; background: radial-gradient(90% 75% at 50% 0, color-mix(in srgb, var(--acc-500) 30%, transparent), transparent 72%), linear-gradient(var(--brand-800), var(--brand-950)); color: #fff; }
+.vscene { scroll-margin-top: 76px; padding: 14px 12px 16px; border: 1px solid var(--line-gold); border-radius: 18px; background: radial-gradient(90% 75% at 50% 0, color-mix(in srgb, var(--acc-500) 30%, transparent), transparent 72%), linear-gradient(var(--brand-800), var(--brand-950)); color: #fff; }
 .vscene .vhead { color: #fff; }
 .vscene .vlive-tag { margin-inline-start: auto; }
 .vtip { margin: 14px 0 0; text-align: center; font-size: 0.8rem; color: var(--on-dark-1); }
@@ -1476,7 +1476,7 @@ html[data-voice] .app-invite { display: none; }
 /* Above the picture: how long this turn is; its place is kept, so nothing moves when it appears. */
 .vturn { display: grid; place-items: center; height: 26px; margin-bottom: 12px; }
 .vturn b { padding: 0 12px; border-radius: 99px; background: #3ddc84; color: #06280f; font-size: 0.92rem; line-height: 26px; font-variant-numeric: tabular-nums; }
-.vtotal { display: grid; justify-items: center; font-size: 0.72rem; line-height: 1.6; color: var(--on-dark-1); }
+.vtotal { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 5px; font-size: 0.72rem; line-height: 1.6; color: var(--on-dark-1); }
 .vtotal bdi { font-size: 0.95rem; font-weight: 800; color: var(--acc-500); font-variant-numeric: tabular-nums; }
 .vspeaker .vface-name { max-width: 130px; margin-top: 6px; font-size: 0.9rem; font-weight: 800; }
 .vspeaker .vface-pic .fan-avatar { position: relative; z-index: 1; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.28); }
@@ -1555,9 +1555,17 @@ html[data-voice] .app-invite { display: none; }
 .vmic.is-hand.is-on { background: var(--gold-grad); color: var(--on-acc); }
 .vmic.is-hand.is-on .vmic-pic { animation: vwave 1s ease-in-out infinite; }
 .vexit { flex: none; display: grid; place-items: center; align-content: center; gap: 2px; min-width: 84px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
-.vdock .vtools { grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); }
-.vdock .vtool { font-size: 0.75rem; }
-.vdock .vtool-pic { width: 54px; height: 54px; border-radius: 18px; }
+.vpanel { display: grid; gap: 14px; padding: 14px 10px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface-2); }
+.vpanel .vtools { grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); }
+.vpanel .vtool { font-size: 0.78rem; }
+.vwait { flex: none; position: relative; min-width: 56px; border: 0; border-radius: 16px; background: var(--gold-grad); font-size: 1.5rem; cursor: pointer; }
+@media (max-width: 480px) {
+  .vdock-main:has(.vwait) .vbars { display: none; }
+  .vdock-main:has(.vwait) .vmic { gap: 7px; padding: 6px 8px; font-size: 0.82rem; }
+  .vdock-main:has(.vwait) .vmic-pic { width: 42px; height: 42px; }
+  .vdock-main:has(.vwait) .vexit { min-width: 0; width: 68px; padding: 4px; }
+}
+.vwait b { position: absolute; top: -8px; inset-inline-end: -4px; min-width: 24px; padding: 0 6px; border-radius: 99px; background: #c81e2b; color: #fff; font-size: 0.8rem; line-height: 24px; }
 .vbar { position: fixed; z-index: 55; inset: auto 12px 14px; max-width: 460px; margin-inline: auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: #16301f; color: #fff; border: 1px solid #2fb866; box-shadow: 0 10px 34px rgb(0 0 0 / 0.45); }
 .vbar-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: inherit; }
 .vbar-main > span:last-child { min-width: 0; display: grid; }

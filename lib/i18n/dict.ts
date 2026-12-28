@@ -991,6 +991,7 @@ const UI: Record<string, [string, string]> = {
   "ساختن لینک تازه": ["Make a new link", "إنشاء رابط جديد"],
   "زمان این صحبت": ["Length of this turn", "مدة هذا الحديث"],
   "مجموع صحبت": ["Total talk", "مجموع الحديث"],
+  "ابزار مدیر اتاق": ["Host's tools", "أدوات مدير الغرفة"],
 };
 
 export const DICT: Record<string, [string, string]> = { ...NAMES, ...UI };
