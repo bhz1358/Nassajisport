@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
 type Publication = { source: string; isMuted: boolean; trackSid: string };
 type LkParticipant = {
   identity: string; name?: string; metadata?: string; attributes: Record<string, string>; joinedAt?: Date;
-  isLocal: boolean; isSpeaking: boolean; isMicrophoneEnabled: boolean; permissions?: { canPublish: boolean };
+  isLocal: boolean; isSpeaking: boolean; audioLevel: number; isMicrophoneEnabled: boolean; permissions?: { canPublish: boolean };
 };
 type LkTrack = { kind: string; attach(): HTMLMediaElement; detach(): HTMLMediaElement[] };
 type LkRoom = {
@@ -32,7 +32,7 @@ declare global {
 
 const LIB = "/vendor/livekit-client-2.26.3.js";
 
-export type Person = { id: string; name: string; avatar?: string; role: "host" | "speaker" | "listener"; mic: boolean; talking: boolean; hand: number; me: boolean };
+export type Person = { id: string; name: string; avatar?: string; role: "host" | "speaker" | "listener"; mic: boolean; talking: boolean; /** How loud, 0 to 1. */ level: number; hand: number; me: boolean };
 export type VoiceState = {
   status: "idle" | "joining" | "live" | "again";
   id: string;
@@ -92,7 +92,7 @@ function person(p: LkParticipant): Person {
     avatar = JSON.parse(p.metadata || "{}").avatar;
   } catch {}
   const role = p.attributes.role === "host" || p.attributes.role === "speaker" ? p.attributes.role : "listener";
-  return { id: p.identity, name: p.name || "؟", avatar, role, mic: p.isMicrophoneEnabled, talking: p.isSpeaking && p.isMicrophoneEnabled, hand: Number(p.attributes.hand) || 0, me: p.isLocal };
+  return { id: p.identity, name: p.name || "؟", avatar, role, mic: p.isMicrophoneEnabled, talking: p.isSpeaking && p.isMicrophoneEnabled, level: Math.min(1, p.audioLevel || 0), hand: Number(p.attributes.hand) || 0, me: p.isLocal };
 }
 
 let queued = false;

@@ -8,6 +8,7 @@ import { siteUrl } from "@/lib/bale-login";
 import { file, str, withError } from "@/lib/form";
 import { saveUploadAsWebp } from "@/lib/media";
 import { bannerUrl, DEFAULT_BANNER, DEFAULT_LOGO, getSettings, logoUrl, saveSettings } from "@/lib/settings";
+import { getShop, isShopOwner, requireShopOwner, saveShop } from "@/lib/shop";
 import { SOCIAL_NETWORKS, type SocialLinks } from "@/lib/social";
 
 export const metadata: Metadata = { title: "تنظیمات" };
@@ -69,6 +70,33 @@ async function changeDoor(fd: FormData) {
     saveDoor(r.name);
   }
   redirect(`/admin/settings/?ok=${encodeURIComponent("آدرس ورود پنل عوض شد؛ آدرس تازه را در کادر «آدرس ورود به پنل» ببینید و ذخیره کنید.")}`);
+}
+
+async function switchShop(fd: FormData) {
+  "use server";
+  await requireShopOwner();
+  saveShop({ open: fd.get("do") === "on" || undefined });
+  redirect("/admin/settings/?ok=saved#shop");
+}
+
+/** The shop for everyone or for its owner only; other admins don't see this card. */
+function ShopCard() {
+  const on = !!getShop().open;
+  return (
+    <form action={switchShop} className="a-card a-form-narrow" id="shop">
+      <strong>فروشگاه</strong>
+      <p className="a-hint">
+        {on
+          ? "🟢 فروشگاه فعال است: همه آن را در منوی سایت و اپلیکیشن می‌بینند و می‌توانند سفارش بدهند."
+          : "🔒 فروشگاه غیرفعال است: در منو نیست و بازدیدکننده‌ها «صفحه پیدا نشد» می‌بینند. فقط شما با همین مرورگر آن را می‌بینید."}
+        <br />
+        کالاها و سفارش‌ها با غیرفعال کردن پاک نمی‌شوند. این کارت را فقط شما می‌بینید.
+      </p>
+      <SubmitButton name="do" value={on ? "off" : "on"} className={on ? "a-btn" : undefined} confirm={on ? "فروشگاه برای بازدیدکننده‌ها بسته شود؟" : "فروشگاه برای همه باز شود؟"}>
+        {on ? "غیرفعال کردن فروشگاه" : "فعال کردن فروشگاه"}
+      </SubmitButton>
+    </form>
+  );
 }
 
 /** Moves the panel's sign-in page away from /admin/ (lib/admin-door.ts). */
@@ -154,6 +182,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </fieldset>
         <SubmitButton>ذخیره</SubmitButton>
       </form>
+      {(await isShopOwner()) && <ShopCard />}
       <DoorCard />
     </>
   );

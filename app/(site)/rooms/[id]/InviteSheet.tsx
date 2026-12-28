@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTr } from "@/lib/i18n/client";
 import { FanAvatar } from "../../predict/FanAvatar";
 import { voicePost } from "../live";
+import { ToolIcon } from "../art";
+import { Sheet } from "./Sheet";
 
 type Choices = { fans: { id: string; name: string; avatar?: string }[]; more: number; total: number; invited: number };
 
@@ -16,9 +18,7 @@ export function InviteSheet({ url, id, copied, onShare, onClose }: { url: string
   const [on, setOn] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => box.current?.scrollIntoView({ block: "center" }), []);
   useEffect(() => {
     let old = false;
     const t = setTimeout(async () => {
@@ -50,13 +50,13 @@ export function InviteSheet({ url, id, copied, onShare, onClose }: { url: string
   };
 
   return (
-    <div className="vsheet vinvite" role="dialog" aria-label={tr("دعوت از هواداران")} ref={box}>
+    <Sheet label={tr("دعوت از هواداران")} className="vinvite" onClose={onClose}>
       <strong>{tr("دعوت از هواداران")}</strong>
-      <div>
+      <div className="vsheet-row">
         <button type="button" className="btn btn-gold" disabled={busy || !data?.total} onClick={() => data && confirm(tr("برای همهٔ {0} هوادار دعوت فرستاده شود؟", tr.num(data.total))) && send({ all: true })}>
-          {tr("همهٔ هواداران ({0} نفر)", tr.num(data?.total ?? 0))}
+          <ToolIcon name="invite" size={20} /> {tr("همهٔ هواداران ({0} نفر)", tr.num(data?.total ?? 0))}
         </button>
-        <button type="button" className="btn btn-line" onClick={onShare}>{copied ? tr("کپی شد") : tr("فرستادن لینک")}</button>
+        <button type="button" className="btn btn-line" onClick={onShare}><ToolIcon name="link" size={20} /> {copied ? tr("کپی شد") : tr("فرستادن لینک")}</button>
         <button type="button" className="btn btn-line" onClick={onClose}>{tr("بستن")}</button>
       </div>
       <strong>{tr("انتخاب هوادار")}</strong>
@@ -76,6 +76,6 @@ export function InviteSheet({ url, id, copied, onShare, onClose }: { url: string
       {on.size > 0 && <button type="button" className="btn btn-gold" disabled={busy} onClick={() => send({ ids: [...on] })}>{tr("دعوت {0} نفر انتخاب‌شده", tr.num(on.size))}</button>}
       {note && <p className="vnote" role="status">{note}</p>}
       <p className="muted">{tr("دعوت در بله یا تلگرام به هوادار می‌رسد.")}{!!data?.invited && ` ${tr("تا الان {0} نفر به این اتاق دعوت شده‌اند.", tr.num(data.invited))}`}</p>
-    </div>
+    </Sheet>
   );
 }

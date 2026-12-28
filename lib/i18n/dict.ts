@@ -972,6 +972,12 @@ const UI: Record<string, [string, string]> = {
   "کسی برای دعوت نماند؛ یا قبلاً دعوت شده‌اند یا راه ارسال ندارند.": ["Nobody is left to invite: they were invited before or can't be reached.", "لم يبق أحد لدعوته: إما دُعوا سابقًا أو لا يمكن الوصول إليهم."],
   "تا الان {0} نفر به این اتاق دعوت شده‌اند.": ["{0} fans have been invited to this room so far.", "دُعي {0} من المشجعين إلى هذه الغرفة حتى الآن."],
   "دعوت در بله یا تلگرام به هوادار می‌رسد.": ["Fans get the invitation in Bale or Telegram.", "تصل الدعوة إلى المشجع عبر بله أو تيليجرام."],
+  "بی‌صدا": ["Muted", "صامت"],
+  "مدیر اتاق": ["Host", "مدير الغرفة"],
+  "شنونده": ["Listener", "مستمع"],
+  "منتظر نوبت": ["Waiting", "بانتظار الدور"],
+  "هنوز کسی دست بلند نکرده است.": ["Nobody has raised a hand yet.", "لم يرفع أحد يده بعد."],
+  "برای نوبت دادن، بی‌صدا کردن یا بیرون کردن، روی هر نفر بزنید.": ["Tap a person to give them the floor, mute them or send them out.", "اضغط على أي شخص لإعطائه الدور أو كتم صوته أو إخراجه."],
 };
 
 export const DICT: Record<string, [string, string]> = { ...NAMES, ...UI };

@@ -7,6 +7,7 @@ import { canHost, hostState, openRooms, roomCounts, voiceOn } from "@/lib/voice"
 import { MAX_LISTENERS, MAX_SPEAKERS, VOICE_NAME } from "@/lib/voice-rules";
 import { FanAvatar } from "../predict/ui";
 import { navPath } from "@/lib/nav-icons";
+import { Bars } from "./art";
 import { AskHost, LobbyRefresh, OpenRoom } from "./lobby";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,8 +45,9 @@ export default async function RoomsPage() {
                   const host = fans.get(r.host);
                   return (
                     <li key={r.id}>
-                      <FanAvatar name={host?.name ?? "؟"} src={host?.avatar} size={52} />
+                      <span className="vroom-pic is-talking"><FanAvatar name={host?.name ?? "؟"} src={host?.avatar} size={60} /><i><Bars /></i></span>
                       <div>
+                        <span className="vlive-tag">{tr("زنده")}</span>
                         <h2>{r.title}</h2>
                         <p>{tr("مدیر: {0}", tr.fan(host?.name ?? "؟"))} · {tr("{0} نفر در اتاق", tr.num(counts[r.id] ?? 0))}</p>
                       </div>

@@ -2,6 +2,7 @@
 
 import Link, { useSitePath, useTr } from "@/lib/i18n/client";
 import { leaveRoom, setMic, useVoice } from "./live";
+import { Bars } from "./art";
 import { MicIcon } from "./MicIcon";
 
 /** The room the fan is in, on every other page of the site: back to it, microphone, leave. */
@@ -15,7 +16,7 @@ export function VoiceBar() {
   return (
     <aside className="vbar" aria-label={tr("اتاق صوتی")}>
       <Link href={`/rooms/${v.id}/`} className="vbar-main">
-        <span className={`vbar-dot${talking.length ? " is-on" : ""}`} aria-hidden="true" />
+        <span className={`vbar-pic${talking.length ? " is-talking" : ""}`}><Bars /></span>
         <span>
           <strong>{v.title}</strong>
           <small>{v.status === "again" ? tr("در حال وصل شدن دوباره…") : talking.length ? tr("🎙 {0}", talking.join("، ")) : tr("{0} نفر در اتاق", tr.num(v.people.length))}</small>

@@ -1,11 +1,13 @@
 "use client";
 
 import Link, { useSiteRouter, useTr } from "@/lib/i18n/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { FanAvatar } from "../../predict/FanAvatar";
 import { joinRoom, leaveRoom, playSound, setMic, useVoice, voicePost, type Person } from "../live";
 import { MicIcon } from "../MicIcon";
+import { Bars, Crown, Headset, ToolIcon } from "../art";
 import { InviteSheet } from "./InviteSheet";
+import { Sheet, Tool } from "./Sheet";
 
 type Props = { id: string; title: string; host: string; mine: boolean; /** May invite fans by name or all of them. */ invites: boolean; count: number; login?: { href: string; label: string; text: string } };
 
@@ -24,6 +26,7 @@ export function RoomView({ id, title, host, mine, invites, count, login }: Props
   const me = v.people.find((p) => p.me);
   const role = me?.role ?? "listener";
   const wasRole = useRef(role);
+  const queue = useRef<HTMLDivElement>(null);
 
   // Told once when the host gives the microphone or takes it back.
   useEffect(() => {
@@ -81,109 +84,127 @@ export function RoomView({ id, title, host, mine, invites, count, login }: Props
   const crowd = v.people.filter((p) => p.role === "listener");
   const hands = crowd.filter((p) => p.hand).sort((a, b) => a.hand - b.hand);
   const who = v.people.find((p) => p.id === picked);
-  const face = (p: Person, size: number) => (
+  const badge = (p: Person) => p.role === "host" && <i className="vface-host" title={tr("مدیر اتاق")}><Crown /></i>;
+  /** On the stage: a headset and moving bars while talking, a red closed microphone when muted. */
+  const speaker = (p: Person) => (
     <li key={p.id}>
-      <button type="button" className={`vface${p.talking ? " is-talking" : ""}`} onClick={() => setPicked(p.me ? undefined : p.id)} aria-disabled={p.me}>
-        <span className="vface-pic">
-          <FanAvatar name={p.name} src={p.avatar} size={size} />
-          {p.role !== "listener" && !p.mic && <i className="vface-off"><MicIcon off size={14} /></i>}
-          {p.hand > 0 && <i className="vface-hand" aria-label={tr("دست بلند کرده")}>✋</i>}
-        </span>
-        <span className="vface-name">{p.role === "host" && "⭐ "}{p.me ? tr("شما") : tr.fan(p.name)}</span>
+      <button type="button" className={`vface vspeaker${p.talking ? " is-talking" : ""}${p.mic ? "" : " is-mute"}`} style={{ "--level": p.level } as CSSProperties} onClick={() => setPicked(p.me ? undefined : p.id)} aria-disabled={p.me}>
+        <span className="vface-pic"><FanAvatar name={p.name} src={p.avatar} size={76} /><Headset />{badge(p)}</span>
+        <span className="vface-name">{p.me ? tr("شما") : tr.fan(p.name)}</span>
+        <span className="vface-mic"><MicIcon off={!p.mic} size={18} />{p.mic ? <><Bars /><span className="sr-only">{tr("میکروفون باز است")}</span></> : tr("بی‌صدا")}</span>
       </button>
     </li>
   );
+  const listener = (p: Person) => (
+    <li key={p.id}>
+      <button type="button" className="vface" onClick={() => setPicked(p.me ? undefined : p.id)} aria-disabled={p.me}>
+        <span className="vface-pic"><FanAvatar name={p.name} src={p.avatar} size={56} />{p.hand > 0 && <i className="vface-hand" role="img" aria-label={tr("دست بلند کرده")}>✋</i>}</span>
+        <span className="vface-name">{p.me ? tr("شما") : tr.fan(p.name)}</span>
+      </button>
+    </li>
+  );
+  const pick = (body: object) => (setPicked(undefined), act(body));
 
   return (
     <div className="vlive">
       {v.status === "again" && <p className="vnote" role="status">{tr("در حال وصل شدن دوباره…")}</p>}
       {v.silent && <button type="button" className="btn btn-gold" onClick={playSound}>{tr("🔊 برای شنیدن صدا بزنید")}</button>}
-      <h2 className="vhead">{tr("سخنران‌ها")}</h2>
-      <ul className="vstage">{stage.map((p) => face(p, 72))}</ul>
+      <section className="vscene">
+        <h2 className="vhead"><MicIcon size={18} /> {tr("سخنران‌ها")}<span className="vlive-tag">{tr("زنده")}</span></h2>
+        <ul className="vstage">{stage.map(speaker)}</ul>
+        {mine && v.people.length > 1 && <p className="vtip">{tr("برای نوبت دادن، بی‌صدا کردن یا بیرون کردن، روی هر نفر بزنید.")}</p>}
+      </section>
 
       {mine && hands.length > 0 && (
-        <div className="vhands">
+        <div className="vhands" ref={queue}>
           <h2 className="vhead">{tr("✋ منتظر نوبت ({0})", tr.num(hands.length))}</h2>
           <ul>
             {hands.map((p) => (
               <li key={p.id}>
-                <FanAvatar name={p.name} src={p.avatar} size={34} />
+                <FanAvatar name={p.name} src={p.avatar} size={48} />
                 <span>{tr.fan(p.name)}</span>
-                <button type="button" className="btn btn-gold" onClick={() => act({ ev: "speaker", who: p.id, on: true })}>{tr("نوبت بده")}</button>
+                <button type="button" className="btn btn-gold" onClick={() => act({ ev: "speaker", who: p.id, on: true })}><MicIcon size={20} /> {tr("نوبت بده")}</button>
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      <h2 className="vhead">{tr("شنونده‌ها ({0})", tr.num(crowd.length))}</h2>
-      {crowd.length ? <ul className="vcrowd">{crowd.map((p) => face(p, 50))}</ul> : <p className="muted">{tr("هنوز شنونده‌ای نیست؛ لینک اتاق را برای دوستانتان بفرستید.")}</p>}
+      <h2 className="vhead"><ToolIcon name="listen" size={18} /> {tr("شنونده‌ها ({0})", tr.num(crowd.length))}</h2>
+      {crowd.length ? <ul className="vcrowd">{crowd.map(listener)}</ul> : <p className="muted">{tr("هنوز شنونده‌ای نیست؛ لینک اتاق را برای دوستانتان بفرستید.")}</p>}
 
       {who && (
-        <div className="vsheet" role="dialog" aria-label={tr.fan(who.name)}>
-          <strong>{tr.fan(who.name)}</strong>
-          <div>
-            {mine && who.role === "listener" && <button type="button" className="btn btn-line" onClick={() => (setPicked(undefined), act({ ev: "speaker", who: who.id, on: true }))}>{tr("نوبت بده")}</button>}
-            {mine && who.role === "speaker" && who.mic && <button type="button" className="btn btn-line" onClick={() => (setPicked(undefined), act({ ev: "mute", who: who.id }))}>{tr("بستن میکروفون")}</button>}
-            {mine && who.role === "speaker" && <button type="button" className="btn btn-line" onClick={() => (setPicked(undefined), act({ ev: "speaker", who: who.id, on: false }))}>{tr("برگشت به شنونده‌ها")}</button>}
-            {mine && who.role !== "host" && (
-              <button type="button" className="btn btn-line is-bad" onClick={() => confirm(tr("{0} از اتاق بیرون شود؟ دیگر نمی‌تواند به این اتاق برگردد.", tr.fan(who.name))) && (setPicked(undefined), act({ ev: "out", who: who.id }))}>{tr("بیرون کردن")}</button>
-            )}
-            <button type="button" className="btn btn-line" onClick={() => (setReporting({ who: who.id }), setPicked(undefined))}>{tr("گزارش")}</button>
-            <button type="button" className="btn btn-line" onClick={() => setPicked(undefined)}>{tr("بستن")}</button>
+        <Sheet label={tr.fan(who.name)} onClose={() => setPicked(undefined)}>
+          <div className="vsheet-who">
+            <FanAvatar name={who.name} src={who.avatar} size={64} />
+            <div>
+              <strong>{tr.fan(who.name)}</strong>
+              <small>{who.role === "host" ? tr("مدیر اتاق") : who.role === "listener" ? tr("شنونده") : who.mic ? tr("میکروفون باز است") : tr("میکروفون بسته است")}</small>
+            </div>
           </div>
-        </div>
+          <div className="vtools">
+            {mine && who.role === "listener" && <Tool icon={<MicIcon size={28} />} tone="good" label={tr("نوبت بده")} onClick={() => pick({ ev: "speaker", who: who.id, on: true })} />}
+            {mine && who.role === "speaker" && who.mic && <Tool icon={<MicIcon off size={28} />} tone="warn" label={tr("بستن میکروفون")} onClick={() => pick({ ev: "mute", who: who.id })} />}
+            {mine && who.role === "speaker" && <Tool icon="listen" label={tr("برگشت به شنونده‌ها")} onClick={() => pick({ ev: "speaker", who: who.id, on: false })} />}
+            {mine && who.role !== "host" && (
+              <Tool icon="kick" tone="bad" label={tr("بیرون کردن")} onClick={() => confirm(tr("{0} از اتاق بیرون شود؟ دیگر نمی‌تواند به این اتاق برگردد.", tr.fan(who.name))) && pick({ ev: "out", who: who.id })} />
+            )}
+            <Tool icon="report" label={tr("گزارش")} onClick={() => (setMsg(""), setReporting({ who: who.id }), setPicked(undefined))} />
+            <Tool icon="close" label={tr("بستن")} onClick={() => setPicked(undefined)} />
+          </div>
+        </Sheet>
       )}
 
       {reporting && (
-        <form
-          className="vsheet"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const text = String(new FormData(e.currentTarget).get("text") ?? "");
-            if (await act({ ev: "report", who: reporting.who, text })) {
-              setReporting(undefined);
-              setMsg("گزارش شما به مدیر سایت رسید؛ ممنون.");
-            }
-          }}
-        >
-          <label>
-            <strong>{tr("چه شده است؟")}</strong>
-            <textarea name="text" rows={2} maxLength={300} minLength={3} required autoFocus />
-          </label>
-          <div>
-            <button className="btn btn-gold">{tr("فرستادن گزارش")}</button>
-            <button type="button" className="btn btn-line" onClick={() => setReporting(undefined)}>{tr("انصراف")}</button>
-          </div>
-        </form>
+        <Sheet label={tr("گزارش")} onClose={() => setReporting(undefined)}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const text = String(new FormData(e.currentTarget).get("text") ?? "");
+              if (await act({ ev: "report", who: reporting.who, text })) {
+                setReporting(undefined);
+                setMsg("گزارش شما به مدیر سایت رسید؛ ممنون.");
+              }
+            }}
+          >
+            <label>
+              <strong>{tr("چه شده است؟")}</strong>
+              <textarea name="text" rows={3} maxLength={300} minLength={3} required autoFocus />
+            </label>
+            {msg && <p className="vnote" role="alert">{tr(msg)}</p>}
+            <div className="vsheet-row">
+              <button className="btn btn-gold">{tr("فرستادن گزارش")}</button>
+              <button type="button" className="btn btn-line" onClick={() => setReporting(undefined)}>{tr("انصراف")}</button>
+            </div>
+          </form>
+        </Sheet>
       )}
 
       {inviting && <InviteSheet url={url} id={id} onShare={share} copied={copied} onClose={() => setInviting(false)} />}
 
       <div className="vdock">
         {msg && <p className="vnote" role="status">{tr(msg)}</p>}
-        <div>
+        <div className="vdock-main">
           {role !== "listener" ? (
-            <button type="button" className={`vmic${me?.mic ? " is-on" : ""}`} aria-pressed={!!me?.mic} onClick={async () => setMsg((await setMic(!me?.mic)) ?? "")}>
-              <MicIcon off={!me?.mic} size={26} /> {me?.mic ? tr("میکروفون باز است") : tr("میکروفون بسته است")}
+            <button type="button" className={`vmic${me?.mic ? " is-on" : " is-off"}${me?.talking ? " is-talking" : ""}`} aria-pressed={!!me?.mic} onClick={async () => setMsg((await setMic(!me?.mic)) ?? "")}>
+              <span className="vmic-pic"><MicIcon off={!me?.mic} size={30} /></span>
+              <span>{me?.mic ? tr("میکروفون باز است") : tr("میکروفون بسته است")}</span>
+              {me?.mic && <Bars />}
             </button>
           ) : (
             <button type="button" className={`vmic is-hand${me?.hand ? " is-on" : ""}`} aria-pressed={!!me?.hand} onClick={() => act({ ev: "hand", on: !me?.hand })}>
-              ✋ {me?.hand ? tr("پایین آوردن دست") : tr("می‌خواهم حرف بزنم")}
+              <span className="vmic-pic"><ToolIcon name="hand" size={30} /></span>
+              <span>{me?.hand ? tr("پایین آوردن دست") : tr("می‌خواهم حرف بزنم")}</span>
             </button>
           )}
-          <button type="button" className="btn btn-line" onClick={() => leaveRoom()}>{tr("خروج از اتاق")}</button>
+          <button type="button" className="vexit" onClick={() => leaveRoom()}><ToolIcon name="leave" size={26} /><span>{tr("خروج از اتاق")}</span></button>
         </div>
-        <div className="vmore">
-          <button
-            type="button"
-            onClick={() => (invites ? setInviting(true) : share())}
-          >
-            {copied ? tr("کپی شد") : tr("دعوت از هواداران")}
-          </button>
-          {role === "speaker" && <button type="button" onClick={() => me && act({ ev: "speaker", who: me.id, on: false })}>{tr("برگشت به شنونده‌ها")}</button>}
-          <button type="button" onClick={() => setReporting({})}>{tr("گزارش اتاق")}</button>
-          {mine && <button type="button" className="is-bad" onClick={() => confirm(tr("اتاق برای همه بسته شود؟")) && act({ ev: "end" })}>{tr("بستن اتاق برای همه")}</button>}
+        <div className="vtools vmore">
+          <Tool icon="invite" tone="good" label={copied ? tr("کپی شد") : tr("دعوت از هواداران")} onClick={() => (invites ? setInviting(true) : share())} />
+          {mine && <Tool icon="hand" tone="warn" label={tr("منتظر نوبت")} badge={hands.length ? tr.num(hands.length) : undefined} onClick={() => (queue.current ? queue.current.scrollIntoView({ block: "center", behavior: "smooth" }) : setMsg("هنوز کسی دست بلند نکرده است."))} />}
+          {role === "speaker" && <Tool icon="listen" label={tr("برگشت به شنونده‌ها")} onClick={() => me && act({ ev: "speaker", who: me.id, on: false })} />}
+          <Tool icon="report" label={tr("گزارش اتاق")} onClick={() => (setMsg(""), setReporting({}))} />
+          {mine && <Tool icon="power" tone="bad" label={tr("بستن اتاق برای همه")} onClick={() => confirm(tr("اتاق برای همه بسته شود؟")) && act({ ev: "end" })} />}
         </div>
       </div>
     </div>

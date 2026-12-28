@@ -1430,7 +1430,11 @@ html[data-voice] .app-invite { display: none; }
 .vrooms { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
 .vrooms li { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line-gold); border-radius: 14px; background: var(--surface-2); }
 .vrooms li > div { flex: 1; min-width: 0; }
-.vrooms h2 { font-size: 1.05rem; overflow-wrap: anywhere; }
+.vroom-pic { position: relative; flex: none; line-height: 0; }
+.vroom-pic i { position: absolute; inset-inline-end: -6px; bottom: -6px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #17683a; color: #fff; border: 2px solid var(--surface-2); }
+.vroom-pic .vbars { height: 12px; gap: 2px; }
+.vroom-pic .vbars i { position: static; width: 2px; height: 100%; border: 0; border-radius: 2px; background: currentColor; }
+.vrooms h2 { margin-top: 4px; font-size: 1.05rem; overflow-wrap: anywhere; }
 .vrooms p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
 @media (max-width: 560px) {
   .vrooms li { flex-wrap: wrap; }
@@ -1441,53 +1445,115 @@ html[data-voice] .app-invite { display: none; }
 .vopen label { flex: 1 1 220px; display: grid; gap: 6px; font-weight: 700; }
 .vopen input, .vsheet textarea { width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
 .vopen p { flex-basis: 100%; margin: 0; }
-.vroom h1 { overflow-wrap: anywhere; }
+.vroom h1 { overflow-wrap: anywhere; font-size: clamp(1.25rem, 5.4vw, 1.9rem); }
 .vroom-back { margin: 0 0 6px; font-size: 0.85rem; }
 .vroom-back a { color: var(--accent); font-weight: 700; }
 .vdoor { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 22px 0 10px; }
 .vdoor p { margin: 0; }
 .vnote { margin: 0; padding: 9px 14px; border-radius: 10px; background: var(--acc-soft); color: var(--text); font-weight: 700; font-size: 0.9rem; text-align: center; }
 .vlive { display: grid; gap: 12px; margin-top: 12px; }
-.vhead { font-size: 0.92rem; color: var(--muted); }
-.vstage, .vcrowd { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px 6px; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
-.vcrowd { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 10px 4px; }
-.vface { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.vhead { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; color: var(--text-2); }
+.vlive-tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; background: #c81e2b; color: #fff; font-size: 0.72rem; font-weight: 800; }
+.vlive-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: vblink 1.4s ease-in-out infinite; }
+/* The stage: dark in both modes, lit from above. */
+.vscene { padding: 14px 12px 16px; border: 1px solid var(--line-gold); border-radius: 18px; background: radial-gradient(90% 75% at 50% 0, color-mix(in srgb, var(--acc-500) 30%, transparent), transparent 72%), linear-gradient(var(--brand-800), var(--brand-950)); color: #fff; }
+.vscene .vhead { color: #fff; }
+.vscene .vlive-tag { margin-inline-start: auto; }
+.vtip { margin: 14px 0 0; text-align: center; font-size: 0.8rem; color: var(--on-dark-1); }
+.vstage, .vcrowd { list-style: none; margin: 0; padding: 0; display: grid; }
+.vstage { margin-top: 26px; gap: 22px 8px; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
+.vcrowd { gap: 12px 4px; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.vface { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 4px 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.vcrowd .vface { color: var(--text); }
 .vface[aria-disabled="true"] { cursor: default; }
 .vface-pic { position: relative; display: block; border-radius: 50%; line-height: 0; }
-.vface-pic::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 3px solid #2fb866; opacity: 0; transition: opacity 0.15s; }
-.vface.is-talking .vface-pic::after { opacity: 1; }
-.vface-off, .vface-hand { position: absolute; inset-inline-end: -4px; bottom: -4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); color: var(--text); border: 1px solid var(--border); font-style: normal; font-size: 0.85rem; line-height: 1; }
-.vface-name { max-width: 100%; font-size: 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vcrowd .vface-name { font-size: 0.72rem; font-weight: 500; }
-.vhands { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line-gold); border-radius: 14px; background: var(--acc-soft); }
-.vhands ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.vhands li { display: flex; align-items: center; gap: 10px; }
-.vhands li > span:nth-child(2) { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vsheet { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line-gold); border-radius: 14px; background: var(--surface-2); }
-.vsheet > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.vsheet label { display: grid; gap: 8px; }
-.vsheet .btn { padding: 0 14px; }
+.vface-pic .fan-avatar { transition: filter 0.2s, opacity 0.2s; }
+.vface-hand, .vface-host { position: absolute; z-index: 2; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-style: normal; font-size: 1rem; line-height: 1; }
+.vface-hand { inset-inline-end: -6px; bottom: -4px; background: var(--acc-600); transform-origin: 50% 100%; animation: vwave 1s ease-in-out infinite; }
+.vface-host { inset-inline-start: -2px; bottom: -4px; background: var(--gold-grad); color: var(--on-acc); border: 2px solid var(--brand-900); }
+.vface-name { max-width: 100%; font-size: 0.78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vspeaker { gap: 8px; }
+.vspeaker .vface-name { max-width: 130px; margin-top: 6px; font-size: 0.9rem; font-weight: 800; }
+.vspeaker .vface-pic .fan-avatar { position: relative; z-index: 1; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.28); }
+.vspeaker.is-mute .fan-avatar { filter: grayscale(0.85); opacity: 0.7; }
+.vspeaker.is-talking .fan-avatar { box-shadow: 0 0 0 4px #3ddc84; }
+/* The sound around a talking fan: two waves going out, and a glow as large as the voice is loud. */
+.vspeaker .vface-pic::before, .vspeaker .vface-pic::after { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0; }
+.vspeaker.is-talking .vface-pic::before { box-shadow: 0 0 0 3px #3ddc84; animation: vwaves 1.3s ease-out infinite; }
+.vspeaker.is-talking .vface-pic::after { background: #3ddc84; opacity: 0.32; transform: scale(calc(1.12 + var(--level, 0) * 0.4)); transition: transform 0.15s linear; }
+/* It stays a moment after the last word, so that it doesn't blink between sentences. */
+.vheadset { position: absolute; z-index: 2; inset: -17%; width: 134%; height: 134%; opacity: 0; transform: translateY(-10px); transition: opacity 0.25s 0.9s, transform 0.25s 0.9s; pointer-events: none; }
+.is-talking .vheadset { opacity: 1; transform: none; transition-delay: 0s; }
+.vface-mic { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 76px; min-height: 30px; padding: 0 10px; border-radius: 99px; background: #17683a; color: #fff; font-size: 0.8rem; font-weight: 800; }
+.is-mute .vface-mic { background: #a81a26; }
+.is-talking .vface-mic > svg { animation: vshake 0.28s linear infinite; }
+.vbars { display: inline-flex; align-items: center; gap: 3px; height: 18px; }
+.vbars i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.2); }
+.is-talking .vbars i { animation: vbars 0.7s ease-in-out infinite alternate; }
+.vbars i:nth-child(2) { animation-delay: -0.45s !important; animation-duration: 0.5s !important; }
+.vbars i:nth-child(3) { animation-delay: -0.2s !important; animation-duration: 0.6s !important; }
+.vbars i:nth-child(4) { animation-delay: -0.6s !important; animation-duration: 0.45s !important; }
+@keyframes vbars { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
+@keyframes vwaves { from { opacity: 0.9; transform: scale(1.05); } to { opacity: 0; transform: scale(1.5); } }
+@keyframes vshake { 25% { transform: translateX(-1px) rotate(-7deg); } 75% { transform: translateX(1px) rotate(7deg); } }
+@keyframes vwave { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(14deg); } }
+@keyframes vblink { 50% { opacity: 0.25; } }
+.vhands { display: grid; gap: 10px; padding: 14px; border: 2px solid var(--acc-600); border-radius: 16px; background: var(--acc-soft); }
+.vhands .vhead { color: var(--text); font-size: 1rem; }
+.vhands ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.vhands li { display: flex; align-items: center; gap: 12px; }
+.vhands li > span:nth-child(2) { flex: 1; min-width: 0; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vhands .btn { min-height: 50px; padding: 0 16px; gap: 6px; font-size: 0.95rem; background: #1f8f4d; color: #fff; }
+.vsheet { width: calc(100% - 20px); max-width: 480px; max-height: calc(100dvh - 40px); margin: auto auto calc(10px + env(safe-area-inset-bottom)); padding: 0; border: 1px solid var(--line-gold); border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); overflow-y: auto; animation: vrise 0.22s var(--ease); }
+.vsheet::backdrop { background: rgb(0 0 0 / 0.6); }
+@keyframes vrise { from { opacity: 0; transform: translateY(24px); } }
+@media (min-width: 721px) { .vsheet { margin-bottom: auto; } }
+.vsheet-in, .vsheet form, .vsheet form label { display: grid; gap: 12px; }
+.vsheet-in { padding: 18px 16px; }
+.vsheet-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.vsheet-row .btn { padding: 0 14px; gap: 6px; }
+.vsheet-who { display: flex; align-items: center; gap: 14px; }
+.vsheet-who > div { min-width: 0; display: grid; gap: 2px; }
+.vsheet-who strong { font-size: 1.15rem; overflow-wrap: anywhere; }
+.vsheet-who small { color: var(--muted); }
+/* Tools with a picture. */
+.vtools { display: grid; gap: 12px 6px; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+.vtool { --tone: var(--text); display: grid; justify-items: center; align-content: start; gap: 6px; padding: 4px 2px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 700; line-height: 1.5; text-align: center; cursor: pointer; }
+.vtool-pic { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 20px; background: color-mix(in srgb, var(--tone) 12%, transparent); color: var(--tone); transition: transform 0.12s; }
+.vtool:active .vtool-pic { transform: scale(0.92); }
+.vtool.is-good .vtool-pic { background: #1f8f4d; color: #fff; }
+.vtool.is-warn .vtool-pic { background: var(--gold-grad); color: var(--on-acc); }
+.vtool.is-bad .vtool-pic { background: #b91c2a; color: #fff; }
+.vtool-pic b { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 99px; background: #c81e2b; color: #fff; font-size: 0.8rem; line-height: 24px; box-shadow: 0 0 0 2px var(--surface); }
 .vinvite input[type="search"] { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
 .vinvite p { margin: 0; }
 .vinvite ul { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; }
 .vinvite li label { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700; cursor: pointer; }
 .vinvite li input { width: 20px; height: 20px; accent-color: var(--acc-600); }
-.is-bad.is-bad { color: var(--loss-text); }
-.vdock { position: sticky; bottom: 12px; z-index: 6; display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line-gold); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 30px rgb(0 0 0 / 0.28); }
-.vdock > div { display: flex; gap: 8px; align-items: center; }
-.vmic { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
-.vmic.is-on { background: #1f8f4d; border-color: #1f8f4d; color: #fff; }
-.vmic.is-hand.is-on { background: var(--gold-grad); border-color: transparent; color: var(--on-acc); }
-.vdock .btn { min-height: 52px; }
-.vdock .vmore { flex-wrap: wrap; justify-content: center; gap: 2px 14px; }
-.vmore button { min-height: 32px; padding: 0 4px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 0.82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.vdock { position: sticky; bottom: 12px; z-index: 6; display: grid; gap: 12px; padding: 12px; border: 1px solid var(--line-gold); border-radius: 20px; background: var(--surface); box-shadow: 0 8px 30px rgb(0 0 0 / 0.28); }
+.vdock-main { display: flex; gap: 8px; }
+.vmic { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 64px; padding: 6px 10px; border: 0; border-radius: 16px; background: #a81a26; color: #fff; font: inherit; font-weight: 800; text-align: start; line-height: 1.5; cursor: pointer; }
+.vmic > span:nth-child(2) { flex: 1; }
+.vmic-pic { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: rgb(255 255 255 / 0.18); }
+.vmic.is-on { background: #1a7a42; }
+.vmic.is-talking .vmic-pic { animation: vglow 0.9s ease-out infinite; }
+.vmic .vbars { height: 26px; margin-inline-end: 6px; }
+@keyframes vglow { from { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.6); } to { box-shadow: 0 0 0 12px rgb(255 255 255 / 0); } }
+.vmic.is-hand { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 2px var(--acc-600); }
+.vmic.is-hand .vmic-pic { background: var(--gold-grad); color: var(--on-acc); }
+.vmic.is-hand.is-on { background: var(--gold-grad); color: var(--on-acc); }
+.vmic.is-hand.is-on .vmic-pic { animation: vwave 1s ease-in-out infinite; }
+.vexit { flex: none; display: grid; place-items: center; align-content: center; gap: 2px; min-width: 84px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+.vdock .vtools { grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); }
+.vdock .vtool { font-size: 0.75rem; }
+.vdock .vtool-pic { width: 54px; height: 54px; border-radius: 18px; }
 .vbar { position: fixed; z-index: 55; inset: auto 12px 14px; max-width: 460px; margin-inline: auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: #16301f; color: #fff; border: 1px solid #2fb866; box-shadow: 0 10px 34px rgb(0 0 0 / 0.45); }
 .vbar-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: inherit; }
 .vbar-main > span:last-child { min-width: 0; display: grid; }
 .vbar :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vbar small { opacity: 0.85; }
-.vbar-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #6d8a78; }
-.vbar-dot.is-on { background: #4be08a; }
+.vbar-pic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(255 255 255 / 0.12); }
+.vbar-pic.is-talking { background: #1f8f4d; }
 .vbar-btn { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: rgb(255 255 255 / 0.14); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
 .vbar-btn.is-mic { background: #2fb866; }
 @media (max-width: 1024px) {
