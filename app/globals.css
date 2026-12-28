@@ -1598,6 +1598,8 @@ html[data-voice] .app-invite { display: none; }
 .vchat-votes .is-down svg { transform: scaleY(-1); }
 .vchat-votes [aria-pressed="true"] { color: #fff; border-color: transparent; background: #1f8f4d; }
 .vchat-votes .is-down[aria-pressed="true"] { background: #b91c2a; }
+.vchat-going { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / 8%); overflow-wrap: anywhere; line-height: 1.8; }
+.vchat .vchat-yes { background: #b91c2a; color: #fff; }
 .vchat form { display: flex; gap: 8px; }
 .vchat input { scroll-margin-bottom: 14px; flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
 .vchat form button { flex: none; display: grid; place-items: center; width: 50px; border: 0; border-radius: 14px; background: var(--gold-grad); color: var(--on-acc); }

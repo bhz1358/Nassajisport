@@ -1006,6 +1006,9 @@ const UI: Record<string, [string, string]> = {
   "هر پیام حداکثر ۲۰۰ حرف است.": ["A message can have at most 200 characters.", "الحد الأقصى للرسالة ٢٠٠ حرف."],
   "در پیام لینک، آیدی یا شماره نگذارید.": ["No links, usernames or phone numbers in messages.", "لا تضع روابط أو معرّفات أو أرقامًا في الرسالة."],
   "در پیام کلمهٔ نامناسب هست؛ با احترام بنویسید.": ["The message has an inappropriate word; please be respectful.", "في الرسالة كلمة غير لائقة؛ اكتب باحترام."],
+  "این پیام پاک شود؟": ["Delete this message?", "هل تُحذف هذه الرسالة؟"],
+  "پیام برای همه پاک می‌شود و برنمی‌گردد.": ["It is removed for everyone and can't be brought back.", "تُحذف للجميع ولا يمكن استرجاعها."],
+  "بله، پاک شود": ["Yes, delete", "نعم، احذفها"],
 };
 
 export const DICT: Record<string, [string, string]> = { ...NAMES, ...UI };

@@ -6,6 +6,7 @@ import { MAX_CHAT, type ChatLine } from "@/lib/voice-limits";
 import { FanAvatar } from "../../predict/FanAvatar";
 import { ToolIcon } from "../art";
 import { voicePost, voteLine } from "../live";
+import { Sheet } from "./Sheet";
 
 type Props = {
   url: string; id: string; me?: string; lines: ChatLine[]; votes: Record<string, number>; box: Ref<HTMLElement>;
@@ -38,6 +39,8 @@ export function Chat({ url, id, me, lines, votes, box, cleans, onPerson, onSeen 
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** The line that is about to be removed, until the fan confirms. */
+  const [going, setGoing] = useState<ChatLine>();
   const list = useRef<HTMLUListElement>(null);
   const stuck = useRef(true);
   const last = lines.at(-1);
@@ -80,7 +83,7 @@ export function Chat({ url, id, me, lines, votes, box, cleans, onPerson, onSeen 
           <li key={l.id} className={l.by === me ? "is-me" : undefined}>
             <div className="vchat-by">
               <button type="button" disabled={l.by === me} onClick={() => onPerson(l.by)}><FanAvatar name={l.name} src={l.avatar} size={28} /><b>{l.by === me ? tr("شما") : tr.fan(l.name)}</b></button>
-              {(cleans || l.by === me) && <button type="button" className="vchat-del" title={tr("حذف پیام")} aria-label={tr("حذف پیام")} onClick={async () => setError((await voicePost(url, { ev: "unsay", id, line: l.id })).error ?? "")}><ToolIcon name="bin" size={20} /></button>}
+              {(cleans || l.by === me) && <button type="button" className="vchat-del" title={tr("حذف پیام")} aria-label={tr("حذف پیام")} onClick={() => setGoing(l)}><ToolIcon name="bin" size={20} /></button>}
             </div>
             <p dir="auto">{l.text}</p>
             <div className="vchat-votes">
@@ -99,6 +102,20 @@ export function Chat({ url, id, me, lines, votes, box, cleans, onPerson, onSeen 
         {/* The keyboard stays open while a line is sent. */}
         <button aria-label={tr("فرستادن پیام")} title={tr("فرستادن پیام")} disabled={busy || !text.trim()} onPointerDown={(e) => e.preventDefault()}><ToolIcon name="send" size={22} /></button>
       </form>
+      {going && (
+        <Sheet label={tr("حذف پیام")} onClose={() => setGoing(undefined)}>
+          <strong>{tr("این پیام پاک شود؟")}</strong>
+          <p className="vchat-going" dir="auto">{going.text}</p>
+          <p className="muted">{tr("پیام برای همه پاک می‌شود و برنمی‌گردد.")}</p>
+          <div className="vsheet-row">
+            <button type="button" className="btn vchat-yes" onClick={async () => {
+              setGoing(undefined);
+              setError((await voicePost(url, { ev: "unsay", id, line: going.id })).error ?? "");
+            }}>{tr("بله، پاک شود")}</button>
+            <button type="button" className="btn btn-line" autoFocus onClick={() => setGoing(undefined)}>{tr("انصراف")}</button>
+          </div>
+        </Sheet>
+      )}
     </section>
   );
 }
