@@ -1467,6 +1467,11 @@ html[data-voice] .app-invite { display: none; }
 .vsheet > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .vsheet label { display: grid; gap: 8px; }
 .vsheet .btn { padding: 0 14px; }
+.vinvite input[type="search"] { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
+.vinvite p { margin: 0; }
+.vinvite ul { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; }
+.vinvite li label { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700; cursor: pointer; }
+.vinvite li input { width: 20px; height: 20px; accent-color: var(--acc-600); }
 .is-bad.is-bad { color: var(--loss-text); }
 .vdock { position: sticky; bottom: 12px; z-index: 6; display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line-gold); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 30px rgb(0 0 0 / 0.28); }
 .vdock > div { display: flex; gap: 8px; align-items: center; }

@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { FanAvatar } from "../../predict/FanAvatar";
 import { joinRoom, leaveRoom, playSound, setMic, useVoice, voicePost, type Person } from "../live";
 import { MicIcon } from "../MicIcon";
+import { InviteSheet } from "./InviteSheet";
 
-type Props = { id: string; title: string; host: string; mine: boolean; count: number; login?: { href: string; label: string; text: string } };
+type Props = { id: string; title: string; host: string; mine: boolean; /** May invite fans by name or all of them. */ invites: boolean; count: number; login?: { href: string; label: string; text: string } };
 
-export function RoomView({ id, title, host, mine, count, login }: Props) {
+export function RoomView({ id, title, host, mine, invites, count, login }: Props) {
   const tr = useTr();
   const router = useSiteRouter();
   const v = useVoice();
@@ -19,6 +20,7 @@ export function RoomView({ id, title, host, mine, count, login }: Props) {
   const [picked, setPicked] = useState<string>();
   const [reporting, setReporting] = useState<{ who?: string } | undefined>();
   const [copied, setCopied] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const me = v.people.find((p) => p.me);
   const role = me?.role ?? "listener";
   const wasRole = useRef(role);
@@ -42,6 +44,16 @@ export function RoomView({ id, title, host, mine, count, login }: Props) {
     const res = await voicePost(url, { id, ...body });
     if (res.error) setMsg(res.error);
     return !res.error;
+  };
+
+  const share = async () => {
+    const link = location.href.split(/[?#]/)[0];
+    try {
+      if (navigator.share) return await navigator.share({ title, url: link });
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
   };
 
   if (!inside)
@@ -146,6 +158,8 @@ export function RoomView({ id, title, host, mine, count, login }: Props) {
         </form>
       )}
 
+      {inviting && <InviteSheet url={url} id={id} onShare={share} copied={copied} onClose={() => setInviting(false)} />}
+
       <div className="vdock">
         {msg && <p className="vnote" role="status">{tr(msg)}</p>}
         <div>
@@ -163,15 +177,7 @@ export function RoomView({ id, title, host, mine, count, login }: Props) {
         <div className="vmore">
           <button
             type="button"
-            onClick={async () => {
-              const link = location.href.split(/[?#]/)[0];
-              try {
-                if (navigator.share) return await navigator.share({ title, url: link });
-                await navigator.clipboard.writeText(link);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-              } catch {}
-            }}
+            onClick={() => (invites ? setInviting(true) : share())}
           >
             {copied ? tr("کپی شد") : tr("دعوت از هواداران")}
           </button>

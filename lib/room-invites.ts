@@ -5,7 +5,7 @@
 import { hasBaleToken, sendBale, siteUrl } from "./bale-login";
 import { tehranDay } from "./backup-plan.ts";
 import { fanChat, getFans, type Fan } from "./fans";
-import { onlyThisFan, planInvites, smsTitle, VIAS, type AutoDay, type Via } from "./invite-plan.ts";
+import { AUTO_PER_DAY, noInvite, onlyThisFan, planInvites, smsTitle, VIAS, type AutoDay, type Via } from "./invite-plan.ts";
 import { hasSmsKey, sendPattern } from "./sms-login";
 import { readStore, writeStore } from "./store";
 import { hasTelegramLogin, sendTelegram } from "./telegram-login";
@@ -37,14 +37,17 @@ const patchRoom = (room: string, f: (r: RoomInvites) => Partial<RoomInvites>) =>
 export const inviteChannels = (): Record<Via, boolean> => ({ bale: hasBaleToken(), telegram: hasTelegramLogin(), sms: hasSmsKey() && !!getInvites().smsBody });
 export const waitingInvites = (r: RoomInvites) => VIAS.reduce((n, v) => n + r.queue[v].length, 0);
 
-/** Queues a room's invitations; how many. `auto`: because the room opened, so the daily limit holds. */
-export function inviteToRoom(room: VoiceRoom, wanted: "all" | string[], auto = false): number {
+/**
+ * Queues a room's invitations; how many. `auto`: not sent by the admin (the room opened, or its host
+ * invites), so the daily limit holds. `sms`: false when it must not cost the admin's credit.
+ */
+export function inviteToRoom(room: VoiceRoom, wanted: "all" | string[], auto = false, sms = true): number {
   const d = getInvites();
   const zero = (): Counts => ({ bale: 0, telegram: 0, sms: 0 });
   const old = d.rooms.find((r) => r.room === room.id) ?? { room: room.id, title: room.title, at: new Date().toISOString(), invited: [], queue: { bale: [], telegram: [], sms: [] }, sent: zero(), failed: zero(), errors: {} };
   const today = tehranDay(Date.now());
   const day: AutoDay = d.day?.day === today ? d.day : { day: today, n: {} };
-  const plan = planInvites(getFans(), wanted, { can: inviteChannels(), host: room.host, invited: old.invited, ...(auto ? { auto: day } : {}) });
+  const plan = planInvites(getFans(), wanted, { can: sms ? inviteChannels() : { ...inviteChannels(), sms: false }, host: room.host, invited: old.invited, ...(auto ? { auto: day } : {}) });
   const ids = VIAS.flatMap((v) => plan[v]);
   if (!ids.length) return 0;
   const next: RoomInvites = {
@@ -66,6 +69,23 @@ export function inviteOnOpen(id: string) {
   const { auto, list } = getInvites();
   const room = openRoom(id);
   if (room && auto !== "off") inviteToRoom(room, auto === "all" ? "all" : list, true);
+}
+
+/** The admin (signed in to the panel in the same browser), or the room's own host with the admin's permission. */
+export type Inviter = "admin" | "host";
+const SHOWN = 60;
+const plain = (s: string) => s.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c]+/g, " ").trim().toLowerCase();
+
+/** The fans who can still be invited to the room, by their public names; `total` counts all of them. */
+export function inviteChoices(room: VoiceRoom, by: Inviter, q: string) {
+  // Text messages cost credit: those are sent only from the panel, which shows how many.
+  const can = { ...inviteChannels(), sms: false };
+  const d = getInvites();
+  const invited = new Set(d.rooms.find((r) => r.room === room.id)?.invited ?? []);
+  const day = d.day?.day === tehranDay(Date.now()) ? d.day : undefined;
+  const free = getFans().filter((f) => f.id !== room.host && !invited.has(f.id) && !noInvite(f, can) && (by === "admin" || (day?.n[f.id] ?? 0) < AUTO_PER_DAY));
+  const found = free.filter((f) => plain(f.name).includes(plain(q))).sort((a, b) => a.name.localeCompare(b.name, "fa"));
+  return { fans: found.slice(0, SHOWN).map((f) => ({ id: f.id, name: f.name, avatar: f.avatar })), more: Math.max(0, found.length - SHOWN), total: free.length, invited: invited.size };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -4,6 +4,8 @@ import Link from "@/lib/i18n/client";
 import { getTr } from "@/lib/i18n/server";
 import { currentFan, getFans, isRegistered } from "@/lib/fans";
 import { shareMeta } from "@/lib/seo-site";
+import { getPanelUser } from "@/lib/auth";
+import { can } from "@/lib/roles";
 import { getVoice, roomCounts, voiceOn } from "@/lib/voice";
 import { roleIn, VOICE_NAME } from "@/lib/voice-rules";
 import { RoomView } from "./Room";
@@ -38,6 +40,10 @@ export default async function RoomPage(props: Props) {
     : !ready
       ? { href: `/predict/me/?welcome=1&next=${next}`, label: tr("تکمیل ثبت‌نام"), text: tr("اول ثبت‌نام خود را کامل کنید.") }
       : undefined;
+  const mine = !!fan && roleIn(r, fan.id) === "host";
+  const user = await getPanelUser();
+  // The same rule as app/go/voice: others only share the link.
+  const invites = (!!user && can(user.role, "users")) || (mine && getVoice().hosts.includes(fan.id));
   return (
     <div className="quiz">
       <section className="panel vroom">
@@ -46,7 +52,7 @@ export default async function RoomPage(props: Props) {
         {r.ended || !voiceOn() ? (
           <p className="vempty">{tr("این اتاق بسته شده است.")}</p>
         ) : (
-          <RoomView id={r.id} title={r.title} host={tr.fan(host?.name ?? "؟")} mine={!!fan && roleIn(r, fan.id) === "host"} count={(await roomCounts())[r.id] ?? 0} login={login} />
+          <RoomView id={r.id} title={r.title} host={tr.fan(host?.name ?? "؟")} mine={mine} invites={invites} count={(await roomCounts())[r.id] ?? 0} login={login} />
         )}
       </section>
     </div>

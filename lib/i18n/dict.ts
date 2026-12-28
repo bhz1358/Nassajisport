@@ -960,6 +960,18 @@ const UI: Record<string, [string, string]> = {
   "کلاه": ["Hats", "القبعات"],
   "گرمکن و سویشرت": ["Tracksuits and sweatshirts", "البدلات والسترات الرياضية"],
   "پرچم و هدیه": ["Flags and gifts", "الأعلام والهدايا"],
+  "انتخاب هوادار": ["Choose fans", "اختيار المشجعين"],
+  "همهٔ هواداران ({0} نفر)": ["All fans ({0})", "كل الجماهير ({0})"],
+  "فرستادن لینک": ["Share the link", "مشاركة الرابط"],
+  "جستجوی نام": ["Search by name", "البحث بالاسم"],
+  "هواداری برای دعوت پیدا نشد.": ["No fan found to invite.", "لم يُعثر على مشجع لدعوته."],
+  "و {0} نفر دیگر؛ نامشان را جستجو کنید.": ["and {0} more; search for their names.", "و{0} آخرون؛ ابحث بأسمائهم."],
+  "دعوت {0} نفر انتخاب‌شده": ["Invite the {0} chosen", "دعوة {0} من المختارين"],
+  "برای همهٔ {0} هوادار دعوت فرستاده شود؟": ["Send the invitation to all {0} fans?", "إرسال الدعوة إلى جميع المشجعين ({0})؟"],
+  "دعوت برای {0} نفر در حال ارسال است.": ["The invitation is being sent to {0} fans.", "يجري إرسال الدعوة إلى {0} من المشجعين."],
+  "کسی برای دعوت نماند؛ یا قبلاً دعوت شده‌اند یا راه ارسال ندارند.": ["Nobody is left to invite: they were invited before or can't be reached.", "لم يبق أحد لدعوته: إما دُعوا سابقًا أو لا يمكن الوصول إليهم."],
+  "تا الان {0} نفر به این اتاق دعوت شده‌اند.": ["{0} fans have been invited to this room so far.", "دُعي {0} من المشجعين إلى هذه الغرفة حتى الآن."],
+  "دعوت در بله یا تلگرام به هوادار می‌رسد.": ["Fans get the invitation in Bale or Telegram.", "تصل الدعوة إلى المشجع عبر بله أو تيليجرام."],
 };
 
 export const DICT: Record<string, [string, string]> = { ...NAMES, ...UI };

@@ -1,8 +1,17 @@
 import { getTr } from "@/lib/i18n/server";
 import { currentFan, isRegistered } from "@/lib/fans";
 import { noticeRoomAsk } from "@/lib/fan-report-notice";
-import { inviteOnOpen } from "@/lib/room-invites";
-import { askToHost, endVoiceRoom, hostState, joinVoiceRoom, muteSpeaker, openVoiceRoom, raiseHand, reportVoice, sendOut, setSpeaker } from "@/lib/voice";
+import { getPanelUser } from "@/lib/auth";
+import { can } from "@/lib/roles";
+import { inviteChoices, inviteOnOpen, inviteToRoom, type Inviter } from "@/lib/room-invites";
+import { askToHost, endVoiceRoom, getVoice, hostState, joinVoiceRoom, muteSpeaker, openRoom, openVoiceRoom, raiseHand, reportVoice, sendOut, setSpeaker } from "@/lib/voice";
+
+/** Who may invite fans from inside a room: the admin, and its host if the admin allowed that fan to open rooms. */
+async function inviter(room: string, fanId: string): Promise<Inviter | undefined> {
+  const user = await getPanelUser();
+  if (user && can(user.role, "users")) return "admin";
+  if (openRoom(room)?.host === fanId && getVoice().hosts.includes(fanId)) return "host";
+}
 
 /** Voice rooms: { ev: "open", title } or { ev, id, who?, on?, text? }. */
 export async function POST(req: Request) {
@@ -18,7 +27,7 @@ export async function POST(req: Request) {
   const id = s("id");
   const who = s("who");
   const on = body?.on === true;
-  const run = () => {
+  const run = async () => {
     switch (body?.ev) {
       case "open": {
         const res = openVoiceRoom(fan, s("title"));
@@ -37,10 +46,20 @@ export async function POST(req: Request) {
       case "mute": return muteSpeaker(fan, id, who);
       case "out": return sendOut(fan, id, who);
       case "end": return endVoiceRoom(id, fan);
+      case "fans":
+      case "invite": {
+        const room = openRoom(id);
+        const by = await inviter(id, fan.id);
+        if (!room) return { error: "این اتاق بسته شده است." };
+        if (!by) return { error: "درخواست نامعتبر." };
+        if (body.ev === "fans") return inviteChoices(room, by, s("q").slice(0, 40));
+        const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string").slice(0, 500) : [];
+        return { sent: inviteToRoom(room, body.all === true ? "all" : ids, by === "host", false) };
+      }
       case "report": return reportVoice(fan, id, who || undefined, s("text"));
     }
   };
   const res = await run();
   if (!res) return bad();
-  return res.error !== undefined ? Response.json({ error: tr(res.error) }, { status: 400 }) : Response.json(res);
+  return "error" in res && res.error !== undefined ? Response.json({ error: tr(res.error) }, { status: 400 }) : Response.json(res);
 }
