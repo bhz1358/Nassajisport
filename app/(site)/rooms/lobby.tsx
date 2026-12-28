@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { joinRoom, voicePost } from "./live";
 
 /** Opens a room and walks the host into it. */
-export function OpenRoom() {
+export function OpenRoom({ limit }: { limit: { max: number; minutes: number } }) {
   const tr = useTr();
   const router = useSiteRouter();
   const [title, setTitle] = useState("");
@@ -33,6 +33,9 @@ export function OpenRoom() {
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} minLength={3} required placeholder={tr("مثلاً: بعد از بازی امشب")} />
       </label>
       <label className="vswitch"><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} /> <span>{tr("فقط دعوت‌شده‌ها بتوانند وارد شوند")}</span></label>
+      <p className="muted">
+        {limit.max ? tr("ظرفیت اتاق شما: {0} هوادار", tr.num(limit.max)) : tr("ظرفیت اتاق شما: نامحدود")} · {limit.minutes ? tr("زمان: {0} دقیقه", tr.num(limit.minutes)) : tr("زمان: نامحدود")}
+      </p>
       <button className="btn btn-gold" disabled={busy}>{busy ? tr("در حال ساختن…") : tr("ساختن اتاق")}</button>
       {error && <p className="fan-reporter-error" role="alert">{error}</p>}
     </form>

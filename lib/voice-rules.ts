@@ -10,12 +10,22 @@ export const VOICE_NAME = "سکو";
 
 /** People speaking at once, the host included. */
 export const MAX_SPEAKERS = 8;
-export const MAX_LISTENERS = 100;
 export const MAX_ROOMS = 5;
 export const MAX_TITLE = 60;
-/** A room whose host is gone this long is closed; so is one open this long. */
+/** A room whose host is gone this long is closed. */
 export const HOST_GONE_MS = 5 * 60_000;
-export const ROOM_MAX_MS = 4 * 3600_000;
+
+/** How many fans may be in a room besides its host, and how many minutes it stays open; 0: no limit. */
+export type Limit = { max: number; minutes: number };
+export const LIMIT: Limit = { max: 100, minutes: 240 };
+/** What the admin can choose in the panel. */
+export const MAX_CHOICES = [5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 0];
+export const MINUTE_CHOICES = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 0];
+/** When the room closes by itself. */
+export const endOf = (r: Pick<VoiceRoom, "at" | "minutes">) => {
+  const m = r.minutes ?? LIMIT.minutes;
+  return m ? Date.parse(r.at) + m * 60_000 : Infinity;
+};
 
 export type Vote = 1 | -1;
 export type Role = "host" | "speaker" | "listener";
@@ -35,6 +45,9 @@ export type VoiceRoom = {
   /** For each speaker, who agrees (1) or disagrees (-1) with them; kept until the room closes. */
   votes?: Record<string, Record<string, Vote>>;
   at: string;
+  /** The room's limits (`Limit`), as they were given to its host. */
+  max?: number;
+  minutes?: number;
   /** When the host was last seen in the room. */
   hostSeen: string;
   /** Most people at once. */
@@ -78,7 +91,7 @@ export function chatProblem(text: string): string | undefined {
 
 /** Why the room should be closed now, if it should. */
 export function closeReason(r: VoiceRoom, hostHere: boolean, now: number): VoiceRoom["endedBy"] {
-  if (now - Date.parse(r.at) > ROOM_MAX_MS) return "time";
+  if (now >= endOf(r)) return "time";
   if (!hostHere && now - Date.parse(r.hostSeen) > HOST_GONE_MS) return "empty";
 }
 

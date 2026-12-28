@@ -3,8 +3,8 @@ import Link from "@/lib/i18n/client";
 import { getTr } from "@/lib/i18n/server";
 import { currentFan, getFans, isRegistered } from "@/lib/fans";
 import { shareMeta } from "@/lib/seo-site";
-import { canHost, hostState, openRooms, roomCounts, voiceOn } from "@/lib/voice";
-import { MAX_LISTENERS, MAX_SPEAKERS, VOICE_NAME } from "@/lib/voice-rules";
+import { canHost, hostState, limitOf, openRooms, roomCounts, voiceOn } from "@/lib/voice";
+import { MAX_SPEAKERS, VOICE_NAME } from "@/lib/voice-rules";
 import { FanAvatar } from "../predict/ui";
 import { navPath } from "@/lib/nav-icons";
 import { Bars, ToolIcon } from "./art";
@@ -61,7 +61,7 @@ export default async function RoomsPage() {
               <p className="vempty">{tr("الان اتاقی باز نیست. وقتی اتاقی باز شود همین‌جا می‌بینید.")}</p>
             )}
             <LobbyRefresh />
-            {ready && canHost(fan.id) && !rooms.some((r) => r.host === fan.id) && <OpenRoom />}
+            {ready && canHost(fan.id) && !rooms.some((r) => r.host === fan.id) && <OpenRoom limit={limitOf(fan.id)} />}
           </>
         )}
       </section>
@@ -81,7 +81,7 @@ export default async function RoomsPage() {
         <ul className="quiz-rules">
           <li>{tr("با احترام حرف بزنید؛ توهین، فحاشی و حرف‌های قومیتی یعنی خروج از اتاق")}</li>
           <li>{tr("مدیر اتاق نوبت می‌دهد، میکروفون‌ها را می‌بندد و می‌تواند کسی را بیرون کند")}</li>
-          <li>{tr("هم‌زمان {0} نفر حرف می‌زنند و تا {1} نفر گوش می‌دهند", tr.num(MAX_SPEAKERS), tr.num(MAX_LISTENERS))}</li>
+          <li>{tr("هم‌زمان {0} نفر حرف می‌زنند و بقیه گوش می‌دهند؛ ظرفیت و زمان هر اتاق را مدیر سایت تعیین می‌کند", tr.num(MAX_SPEAKERS))}</li>
           <li>{tr("سایت صدا را ضبط نمی‌کند، ولی شماره تلفن و حرف خصوصی نگویید")}</li>
           <li>{tr("اگر چیز نامناسبی شنیدید، دکمهٔ «گزارش» را بزنید")}</li>
         </ul>

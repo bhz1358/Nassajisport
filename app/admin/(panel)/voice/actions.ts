@@ -6,13 +6,20 @@ import { getFans } from "@/lib/fans";
 import { bool, num, str, withError } from "@/lib/form";
 import { faNum } from "@/lib/format";
 import { inviteToRoom, saveInvites, tellHostAnswer } from "@/lib/room-invites";
-import { doneReport, endVoiceRoom, openRoom, setHost, setVoice } from "@/lib/voice";
+import { doneReport, endVoiceRoom, getVoice, openRoom, setHost, setVoice } from "@/lib/voice";
+import { MAX_CHOICES, MINUTE_CHOICES } from "@/lib/voice-rules";
 
 const BACK = "/admin/voice/";
+/** The two limits as chosen; what is left on "default" isn't there. None when the form doesn't have them. */
+function limits(fd: FormData) {
+  if (!fd.has("max") || !fd.has("minutes")) return;
+  const pick = (key: string, choices: number[]) => choices.find((c) => String(c) === str(fd, key));
+  return { max: pick("max", MAX_CHOICES), minutes: pick("minutes", MINUTE_CHOICES) };
+}
 
 export async function saveVoice(fd: FormData) {
   await requireAccess("users");
-  setVoice({ off: !bool(fd, "on") || undefined, everyone: bool(fd, "everyone") || undefined });
+  setVoice({ off: !bool(fd, "on") || undefined, everyone: bool(fd, "everyone") || undefined, std: limits(fd) });
   redirect(`${BACK}?ok=saved`);
 }
 
@@ -23,9 +30,10 @@ export async function saveHost(fd: FormData) {
   const back = str(fd, "from") === "fans" ? "/admin/fans/" : BACK;
   const fan = getFans().find((f) => f.id === id);
   if (on && !fan) redirect(withError(back, "یک هوادار را انتخاب کنید."));
-  const asked = setHost(id, on);
+  const had = getVoice().hosts.includes(id);
+  const asked = setHost(id, on, limits(fd));
   // Not waited for: a slow bot doesn't hold the panel.
-  if (fan && (on || asked)) void tellHostAnswer(fan, on).catch((e) => console.error("voice answer:", (e as Error).message));
+  if (fan && ((on && !had) || asked)) void tellHostAnswer(fan, on).catch((e) => console.error("voice answer:", (e as Error).message));
   redirect(`${back}?ok=saved`);
 }
 

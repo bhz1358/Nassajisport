@@ -808,7 +808,6 @@ const UI: Record<string, [string, string]> = {
   "قرارهای ما": ["Our rules", "قواعدنا"],
   "با احترام حرف بزنید؛ توهین، فحاشی و حرف‌های قومیتی یعنی خروج از اتاق": ["Speak with respect; insults, swearing and ethnic slurs mean leaving the room", "تحدث باحترام؛ الإهانة والشتم والكلام العنصري يعني الخروج من الغرفة"],
   "مدیر اتاق نوبت می‌دهد، میکروفون‌ها را می‌بندد و می‌تواند کسی را بیرون کند": ["The host gives turns, mutes microphones and can remove people", "مدير الغرفة يعطي الدور ويغلق الميكروفونات ويمكنه إخراج أي شخص"],
-  "هم‌زمان {0} نفر حرف می‌زنند و تا {1} نفر گوش می‌دهند": ["Up to {0} people speak at once and {1} listen", "يتحدث حتى {0} أشخاص معاً ويستمع حتى {1}"],
   "سایت صدا را ضبط نمی‌کند، ولی شماره تلفن و حرف خصوصی نگویید": ["The site doesn't record the sound, but don't share phone numbers or private matters", "الموقع لا يسجل الصوت، لكن لا تذكر أرقام الهواتف أو أموراً خاصة"],
   "اگر چیز نامناسبی شنیدید، دکمهٔ «گزارش» را بزنید": ["If you hear something wrong, press “Report”", "إذا سمعت شيئاً غير لائق فاضغط «إبلاغ»"],
   "موضوع اتاق": ["Room topic", "موضوع الغرفة"],
@@ -1009,6 +1008,17 @@ const UI: Record<string, [string, string]> = {
   "این پیام پاک شود؟": ["Delete this message?", "هل تُحذف هذه الرسالة؟"],
   "پیام برای همه پاک می‌شود و برنمی‌گردد.": ["It is removed for everyone and can't be brought back.", "تُحذف للجميع ولا يمكن استرجاعها."],
   "بله، پاک شود": ["Yes, delete", "نعم، احذفها"],
+  "زمان باقی‌ماندهٔ اتاق": ["Time left in the room", "الوقت المتبقي للغرفة"],
+  "زمان اتاق رو به پایان است": ["The room's time is running out", "وقت الغرفة يوشك على الانتهاء"],
+  "{0} تا بسته شدن اتاق مانده است.": ["The room closes in {0}.", "تُغلق الغرفة بعد {0}."],
+  "۵ دقیقهٔ بعد یادآوری کن": ["Remind me in 5 minutes", "ذكّرني بعد ٥ دقائق"],
+  "متوجه شدم": ["Got it", "حسنًا"],
+  "زمان اتاق تمام شد. ممنون که بودید!": ["The room's time is up. Thanks for being here!", "انتهى وقت الغرفة. شكرًا لحضوركم!"],
+  "هم‌زمان {0} نفر حرف می‌زنند و بقیه گوش می‌دهند؛ ظرفیت و زمان هر اتاق را مدیر سایت تعیین می‌کند": ["Up to {0} people speak at once and the others listen; the site's admin sets each room's size and time", "يتحدث {0} أشخاص في الوقت نفسه ويستمع الباقون؛ ويحدد مدير الموقع سعة كل غرفة ووقتها"],
+  "ظرفیت اتاق شما: {0} هوادار": ["Your room's size: {0} fans", "سعة غرفتك: {0} مشجع"],
+  "ظرفیت اتاق شما: نامحدود": ["Your room's size: unlimited", "سعة غرفتك: غير محدودة"],
+  "زمان: {0} دقیقه": ["Time: {0} minutes", "الوقت: {0} دقيقة"],
+  "زمان: نامحدود": ["Time: unlimited", "الوقت: غير محدود"],
 };
 
 export const DICT: Record<string, [string, string]> = { ...NAMES, ...UI };

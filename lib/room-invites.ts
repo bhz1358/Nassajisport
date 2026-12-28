@@ -9,7 +9,8 @@ import { AUTO_PER_DAY, noInvite, onlyThisFan, planInvites, smsTitle, VIAS, type 
 import { hasSmsKey, sendPattern } from "./sms-login";
 import { readStore, writeStore } from "./store";
 import { hasTelegramLogin, sendTelegram } from "./telegram-login";
-import { letIn, openRoom } from "./voice";
+import { letIn, openRoom, limitOf } from "./voice";
+import { faNum } from "./format";
 import { VOICE_NAME, type VoiceRoom } from "./voice-rules";
 
 type Counts = Record<Via, number>;
@@ -168,8 +169,9 @@ export async function flushInvites(): Promise<void> {
 
 /** Tells a fan the admin's answer to their request, where a bot can reach them. */
 export async function tellHostAnswer(f: Fan, yes: boolean): Promise<void> {
+  const { max, minutes } = limitOf(f.id);
   const text = yes
-    ? `✅ مدیر سایت اجازهٔ ساختن اتاق در ${VOICE_NAME} را به شما داد.\n\nاز اینجا اتاقتان را بسازید:\n${siteUrl()}/rooms/`
+    ? `✅ مدیر سایت اجازهٔ ساختن اتاق در ${VOICE_NAME} را به شما داد.\nظرفیت: ${max ? `${faNum(max)} هوادار` : "نامحدود"} · زمان: ${minutes ? `${faNum(minutes)} دقیقه` : "نامحدود"}\n\nاز اینجا اتاقتان را بسازید:\n${siteUrl()}/rooms/`
     : `درخواست شما برای ساختن اتاق در ${VOICE_NAME} این بار پذیرفته نشد. همچنان می‌توانید در اتاق‌های دیگر گوش بدهید و حرف بزنید:\n${siteUrl()}/rooms/`;
   const tg = f.tgChat ?? f.tgId;
   if (hasBaleToken() && fanChat(f)) await sendBale(fanChat(f)!, text);

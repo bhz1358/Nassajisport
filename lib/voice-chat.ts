@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import { getFans, type Fan } from "./fans";
 import { readStore, writeStore } from "./store";
-import { GONE, guard, inRoom, openRoom, openRooms, peopleIn } from "./voice";
-import type { ChatEvent, ChatLine } from "./voice-limits";
+import { GONE, guard, inRoom, openRoom, openRooms, peopleIn, timeOf } from "./voice";
+import type { ChatEvent, ChatLine, RoomTime } from "./voice-limits";
 import { chatProblem, type Vote } from "./voice-rules";
 
 // The written chat beside a voice room. It lives as long as the room does. Only the site writes to
@@ -32,14 +32,14 @@ const OUTSIDE = { error: "برای نوشتن و رأی دادن وارد اتا
 const BAD = { error: "درخواست نامعتبر." };
 const isIn = async (room: string, fan: Fan) => (await peopleIn(room)).some((p) => p.identity === fan.id);
 
-/** What has been written so far, with this fan's own votes. */
+/** What has been written so far, with this fan's own votes, and the time the room has. */
 export const readChat = (fan: Fan, room: string) =>
-  guard<{ lines: ChatLine[]; votes: Record<string, Vote> }>(async () => {
+  guard<{ lines: ChatLine[]; votes: Record<string, Vote>; time: RoomTime }>(async () => {
     if (!openRoom(room)) return { error: GONE };
     if (!(await isIn(room, fan))) return OUTSIDE;
     const fans = new Map(getFans().map((f) => [f.id, f]));
     const lines = linesOf(room);
-    return { lines: lines.map((l) => shown(l, fans.get(l.by))), votes: Object.fromEntries(lines.flatMap((l) => (l.votes[fan.id] ? [[l.id, l.votes[fan.id]]] : []))) };
+    return { time: timeOf(room), lines: lines.map((l) => shown(l, fans.get(l.by))), votes: Object.fromEntries(lines.flatMap((l) => (l.votes[fan.id] ? [[l.id, l.votes[fan.id]]] : []))) };
   });
 
 const wrote = new Map<string, number>();

@@ -1459,6 +1459,13 @@ html[data-voice] .app-invite { display: none; }
 .vscene { scroll-margin-top: 0; padding: 14px 12px 16px; border: 1px solid var(--line-gold); border-radius: 18px; background: radial-gradient(90% 75% at 50% 0, color-mix(in srgb, var(--acc-500) 30%, transparent), transparent 72%), linear-gradient(var(--brand-800), var(--brand-950)); color: #fff; }
 .vscene .vhead { color: #fff; }
 .vscene .vlive-tag { margin-inline-start: auto; }
+.vleft { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto; padding: 3px 10px; border-radius: 99px; background: rgb(0 0 0 / 0.32); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.vscene .vleft + .vlive-tag { margin-inline-start: 0; }
+.vleft.is-near { background: #f2c14e; color: #241a02; }
+.vwarn { position: fixed; z-index: 70; inset: calc(76px + env(safe-area-inset-top)) 12px auto; max-width: 520px; margin-inline: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border-radius: 16px; background: #f2c14e; color: #241a02; box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); }
+.vwarn > div { flex: 1 1 150px; display: grid; line-height: 1.7; }
+.vwarn-pic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #241a02; color: #f2c14e; animation: vblink 1.4s ease-in-out 6; }
+.vwarn button { flex: 1 0 auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #241a02; color: #ffe9b0; font: inherit; font-weight: 800; cursor: pointer; }
 .vtip { margin: 14px 0 0; text-align: center; font-size: 0.8rem; color: var(--on-dark-1); }
 .vstage, .vcrowd { list-style: none; margin: 0; padding: 0; display: grid; }
 .vstage { margin-top: 0; gap: 22px 8px; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }

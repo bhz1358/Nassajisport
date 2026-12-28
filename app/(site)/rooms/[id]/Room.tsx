@@ -9,6 +9,7 @@ import { Bars, Crown, Headset, ToolIcon } from "../art";
 import { Chat } from "./Chat";
 import { Clock } from "./Clock";
 import { InviteSheet } from "./InviteSheet";
+import { TimeLeft } from "../TimeLeft";
 import { Sheet, Tool } from "./Sheet";
 
 type Props = { id: string; title: string; host: string; mine: boolean; /** May invite fans by name or all of them. */ invites: boolean; /** May remove lines of the chat. */ cleans: boolean; count: number; /** Only invited fans may come in. */ locked: boolean; /** The secret of the invitation link, for the host and the admin. */ linkKey?: string; /** The one this fan came with. */ myKey?: string; /** This fan isn't invited. */ shut: boolean; login?: { href: string; label: string; text: string } };
@@ -133,7 +134,7 @@ export function RoomView({ id, title, host, mine, invites, cleans, count, locked
       {v.status === "again" && <p className="vnote" role="status">{tr("در حال وصل شدن دوباره…")}</p>}
       {v.silent && <button type="button" className="btn btn-gold" onClick={playSound}>{tr("🔊 برای شنیدن صدا بزنید")}</button>}
       <section className="vscene" ref={scene}>
-        <h2 className="vhead"><MicIcon size={18} /> {tr("سخنران‌ها")}<span className="vlive-tag">{tr("زنده")}</span></h2>
+        <h2 className="vhead"><MicIcon size={18} /> {tr("سخنران‌ها")}<TimeLeft /><span className="vlive-tag">{tr("زنده")}</span></h2>
         <ul className="vstage">{stage.map(speaker)}</ul>
         {mine && v.people.length > 1 && <p className="vtip">{tr("برای نوبت دادن، بی‌صدا کردن یا بیرون کردن، روی هر نفر بزنید.")}</p>}
       </section>

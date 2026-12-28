@@ -4,16 +4,20 @@ import Link, { useSitePath, useTr } from "@/lib/i18n/client";
 import { leaveRoom, setMic, useVoice } from "./live";
 import { Bars } from "./art";
 import { MicIcon } from "./MicIcon";
+import { TimeWarning } from "./TimeLeft";
 
 /** The room the fan is in, on every other page of the site: back to it, microphone, leave. */
 export function VoiceBar() {
   const tr = useTr();
   const v = useVoice();
   const path = useSitePath();
-  if ((v.status !== "live" && v.status !== "again") || path === `/rooms/${v.id}/`) return null;
+  if (v.status !== "live" && v.status !== "again") return null;
+  if (path === `/rooms/${v.id}/`) return <TimeWarning />;
   const me = v.people.find((p) => p.me);
   const talking = v.people.filter((p) => p.talking).map((p) => tr.fan(p.name));
   return (
+    <>
+    <TimeWarning />
     <aside className="vbar" aria-label={tr("اتاق صوتی")}>
       <Link href={`/rooms/${v.id}/`} className="vbar-main">
         <span className={`vbar-pic${talking.length ? " is-talking" : ""}`}><Bars /></span>
@@ -29,5 +33,6 @@ export function VoiceBar() {
       )}
       <button type="button" className="vbar-btn is-leave" onClick={() => leaveRoom()}>{tr("خروج از اتاق")}</button>
     </aside>
+    </>
   );
 }

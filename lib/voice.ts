@@ -1,9 +1,10 @@
 import crypto from "node:crypto";
 import { getFans, type Fan } from "./fans";
 import { readStore, writeStore } from "./store";
+import type { RoomTime } from "./voice-limits";
 import {
-  closeReason, joinClaims, liveToken, MAX_LISTENERS, MAX_ROOMS, MAX_SPEAKERS, permissionOf, roleIn, titleProblem,
-  type Role, type VoiceReport, type VoiceRoom, mayEnter, castVote, shownOf, type Vote } from "./voice-rules";
+  closeReason, joinClaims, liveToken, LIMIT, MAX_ROOMS, MAX_SPEAKERS, permissionOf, roleIn, titleProblem,
+  type Role, type VoiceReport, type VoiceRoom, mayEnter, castVote, endOf, shownOf, type Limit, type Vote } from "./voice-rules";
 
 // Voice rooms: who may open one, the open rooms and the reports are in the store "voice"; the
 // people in a room are asked from the LiveKit server on this machine (deploy/voice.sh).
@@ -13,6 +14,9 @@ type Data = {
   /** Every registered fan may open a room; otherwise only `hosts`. */
   everyone?: boolean;
   hosts: string[];
+  /** How many fans and how many minutes a host's rooms may have; what isn't there is `std`'s, then LIMIT's. */
+  limits?: Record<string, Partial<Limit>>;
+  std?: Partial<Limit>;
   /** Fans who asked to be allowed to open rooms. */
   asks?: string[];
   /** What they want to talk about. */
@@ -31,6 +35,11 @@ const conf = () => ({ key: process.env.LIVEKIT_KEY ?? "", secret: process.env.LI
 export const voiceReady = () => !!(conf().key && conf().secret);
 export const voiceOn = () => voiceReady() && !getVoice().off;
 export const canHost = (fanId: string) => !!getVoice().everyone || getVoice().hosts.includes(fanId);
+export function limitOf(fanId: string): Limit {
+  const { limits, std } = getVoice();
+  const own = limits?.[fanId];
+  return { max: own?.max ?? std?.max ?? LIMIT.max, minutes: own?.minutes ?? std?.minutes ?? LIMIT.minutes };
+}
 export const openRooms = () => getVoice().rooms.filter((r) => !r.ended);
 export const openRoom = (id: string) => openRooms().find((r) => r.id === id);
 /** Reports and requests waiting in the panel. */
@@ -129,7 +138,7 @@ export function openVoiceRoom(fan: Fan, title: string, closed = false): Result<{
   if (open.some((r) => r.host === fan.id)) return { error: "شما یک اتاق باز دارید؛ اول آن را ببندید." };
   if (open.length >= MAX_ROOMS) return { error: "الان همهٔ اتاق‌ها پر است. کمی بعد دوباره امتحان کنید." };
   const at = new Date().toISOString();
-  const room: VoiceRoom = { id: crypto.randomBytes(6).toString("hex"), title, host: fan.id, speakers: [], out: [], at, hostSeen: at, peak: 0, ...(closed ? { key: newKey() } : {}) };
+  const room: VoiceRoom = { id: crypto.randomBytes(6).toString("hex"), title, host: fan.id, speakers: [], out: [], at, hostSeen: at, peak: 0, ...limitOf(fan.id), ...(closed ? { key: newKey() } : {}) };
   save({ rooms: [room, ...getVoice().rooms].slice(0, 200) });
   return { id: room.id };
 }
@@ -144,19 +153,33 @@ export function lockRoom(id: string, on: boolean): Result {
   return {};
 }
 
+export function timeOf(id: string): RoomTime {
+  const r = openRoom(id);
+  const end = r ? endOf(r) : Infinity;
+  return r && Number.isFinite(end) ? { left: Math.max(0, end - Date.now()), length: end - Date.parse(r.at) } : null;
+}
+
+/** Fans who have just been let in and are on their way: they hold a place too. */
+const coming = new Map<string, number>();
 /** `given`: the key from the invitation link; `admin`: the site's admin, let in everywhere. */
 export const joinVoiceRoom = (fan: Fan, id: string, given?: string, admin = false) =>
   guard<{ token: string; role: Role; title: string; votes: Record<string, Vote> }>(async () => {
     const r = openRoom(id);
-    if (!r || !voiceOn()) return { error: GONE };
+    if (!r || !voiceOn() || Date.now() >= endOf(r)) return { error: GONE };
     if (r.out.includes(fan.id)) return { error: "مدیر اتاق شما را بیرون کرده است." };
     if (!admin && !mayEnter(r, fan.id, given)) return { error: "این اتاق فقط برای دعوت‌شده‌هاست. لینک دعوت را از مدیر اتاق بگیرید." };
     const role = roleIn(r, fan.id);
     // Tokens can't make rooms: only this does (it changes nothing when the room is there already).
     await api("CreateRoom", { name: id, emptyTimeout: 300, departureTimeout: 300 }, { roomCreate: true });
     // The host always gets in, also when the room is full.
-    const others = (await peopleIn(id)).filter((p) => p.identity !== fan.id).length;
-    if (role !== "host" && others >= MAX_LISTENERS + MAX_SPEAKERS) return { error: "این اتاق پر است." };
+    const here = (await peopleIn(id)).map((p) => p.identity);
+    const others = here.filter((p) => p !== fan.id).length;
+    const now = Date.now();
+    for (const [k, at] of coming) if (now - at > 15_000) coming.delete(k);
+    const guests = new Set([...here, ...[...coming.keys()].filter((k) => k.startsWith(`${id}|`)).map((k) => k.slice(id.length + 1))].filter((p) => p !== fan.id && p !== r.host)).size;
+    const max = r.max ?? LIMIT.max;
+    if (role !== "host" && max && guests >= max) return { error: "این اتاق پر است." };
+    coming.set(`${id}|${fan.id}`, now);
     patchRoom(id, (x) => ({ peak: Math.max(x.peak, others + 1), let: [...new Set([...(x.let ?? []), fan.id])], ...(role === "host" ? { hostSeen: new Date().toISOString() } : {}) }));
     const { key, secret } = conf();
     return { token: liveToken(key, secret, joinClaims(id, fan, role, shownOf(r, fan.id)), 60), role, title: r.title, votes: Object.fromEntries(Object.entries(r.votes ?? {}).flatMap(([who, by]) => (by[fan.id] ? [[who, by[fan.id]]] : []))) };
@@ -271,7 +294,7 @@ export function reportVoice(fan: Fan, id: string, who: string | undefined, text:
   return {};
 }
 
-export const setVoice = (v: { off?: boolean; everyone?: boolean }) => save(v);
+export const setVoice = (v: { off?: boolean; everyone?: boolean; std?: Partial<Limit> }) => save(v);
 const ASK_AGAIN_MS = 7 * 86_400_000;
 export type HostState = "host" | "asked" | "refused" | "none";
 /** Where a fan stands: may open rooms, waits for an answer, was turned down lately, or hasn't asked. */
@@ -292,8 +315,8 @@ export function askToHost(fan: Fan, text: string): Result {
   if (state === "none") save({ asks: [...(v.asks ?? []), fan.id].slice(-500), askText: { ...v.askText, ...(text ? { [fan.id]: text } : {}) } });
   return {};
 }
-/** Gives or takes the right to open rooms; true when it answers a waiting request. */
-export function setHost(fanId: string, on: boolean): boolean {
+/** Gives or takes the right to open rooms; true when it answers a waiting request. `limit` also changes the room they have open. */
+export function setHost(fanId: string, on: boolean, limit?: Partial<Limit>): boolean {
   const v = getVoice();
   const asked = !!v.asks?.includes(fanId);
   const { [fanId]: _text, ...askText } = v.askText ?? {};
@@ -302,8 +325,16 @@ export function setHost(fanId: string, on: boolean): boolean {
     asks: v.asks?.filter((a) => a !== fanId),
     askText,
     refused: asked && !on ? { ...refused, [fanId]: new Date().toISOString() } : refused,
+    limits: on && !limit ? v.limits : { ...v.limits, [fanId]: on ? limit! : {} },
     hosts: on ? [...new Set([...v.hosts, fanId])] : v.hosts.filter((h) => h !== fanId),
   });
+  const room = on && limit && openRooms().find((r) => r.host === fanId);
+  if (room) {
+    patchRoom(room.id, () => limitOf(fanId));
+    const time = timeOf(room.id);
+    // Everyone's clock follows; a room whose time is already over closes now.
+    void inRoom("SendData", room.id, { data: Buffer.from(JSON.stringify({ time })).toString("base64"), kind: "RELIABLE", topic: "chat" }).catch(() => {}).then(() => sweepRooms()).catch((e) => console.error("voice:", (e as Error).message));
+  }
   return asked;
 }
 export const doneReport = (id: string) => save({ reports: getVoice().reports.map((r) => (r.id === id ? { ...r, done: true } : r)) });
@@ -318,7 +349,10 @@ export async function sweepRooms(now = Date.now()) {
   sweeping = true;
   try {
     const off = !!getVoice().off;
-    for (const { id } of openRooms()) {
+    for (const { id, ...times } of openRooms()) {
+      // The end comes on time, not at the next minute.
+      const left = endOf(times) - now;
+      if (left > 0 && left < 60_000) setTimeout(() => void sweepRooms().catch((e) => console.error("voice:", (e as Error).message)), left + 200).unref();
       const people = await peopleIn(id).catch(() => undefined);
       const r = openRoom(id);
       if (!r) continue;

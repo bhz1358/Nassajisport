@@ -3,7 +3,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import test from "node:test";
 import { DICT } from "../lib/i18n/dict.ts";
-import { castVote, chatProblem, closeReason, HOST_GONE_MS, joinClaims, liveToken, mayEnter, permissionOf, ROOM_MAX_MS, roleIn, shownOf, titleProblem } from "../lib/voice-rules.ts";
+import { warnMark } from "../lib/voice-limits.ts";
+import { castVote, chatProblem, closeReason, HOST_GONE_MS, joinClaims, liveToken, mayEnter, permissionOf, LIMIT, roleIn, shownOf, titleProblem } from "../lib/voice-rules.ts";
 
 const read = (t) => JSON.parse(Buffer.from(t.split(".")[1], "base64url"));
 const room = { id: "r1", title: "بعد از بازی", host: "a", speakers: ["b"], out: [], at: "2026-12-27T18:00:00.000Z", hostSeen: "2026-12-27T18:10:00.000Z", peak: 3 };
@@ -57,7 +58,18 @@ test("a room closes when the host stays away or after its longest time", () => {
   assert.equal(closeReason(room, false, seen + HOST_GONE_MS - 1), undefined);
   assert.equal(closeReason(room, false, seen + HOST_GONE_MS + 1), "empty");
   assert.equal(closeReason(room, true, seen + HOST_GONE_MS + 1), undefined);
-  assert.equal(closeReason(room, true, Date.parse(room.at) + ROOM_MAX_MS + 1), "time");
+  assert.equal(closeReason(room, true, Date.parse(room.at) + LIMIT.minutes * 60_000), "time");
+  assert.equal(closeReason({ ...room, minutes: 30 }, true, Date.parse(room.at) + 30 * 60_000 - 1), undefined);
+  assert.equal(closeReason({ ...room, minutes: 30 }, true, Date.parse(room.at) + 30 * 60_000), "time");
+  assert.equal(closeReason({ ...room, minutes: 0 }, true, Date.parse(room.at) + 9e9), undefined, "0 minutes: no end");
+  assert.equal(closeReason({ ...room, minutes: 0 }, false, Date.parse(room.at) + 9e9), "empty");
+});
+
+test("reminders 15, 10 and 5 minutes before the end, not before a short room has begun", () => {
+  const m = 60_000;
+  assert.deepEqual([16, 15, 11, 10, 6, 5, 1, 0].map((l) => warnMark(l * m, 60 * m)), [0, 15, 15, 10, 10, 5, 5, 0]);
+  assert.deepEqual([15, 10, 4].map((l) => warnMark(l * m, 15 * m)), [0, 10, 5]);
+  assert.deepEqual([10, 5].map((l) => warnMark(l * m, 10 * m)), [0, 5]);
 });
 
 test("room titles: no links, no swearing", () => {
@@ -66,7 +78,7 @@ test("room titles: no links, no swearing", () => {
 });
 
 test("everything the rooms say has an English and an Arabic version", () => {
-  const src = ["lib/voice.ts", "lib/voice-chat.ts", "lib/voice-rules.ts", ...["live.ts", "VoiceBar.tsx", "lobby.tsx", "page.tsx", "[id]/page.tsx", "[id]/Room.tsx", "[id]/InviteSheet.tsx", "[id]/Clock.tsx", "[id]/Chat.tsx"].map((f) => `app/(site)/rooms/${f}`)].map((f) => fs.readFileSync(f, "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "")).join("\n");
+  const src = ["lib/voice.ts", "lib/voice-chat.ts", "lib/voice-rules.ts", ...["live.ts", "VoiceBar.tsx", "lobby.tsx", "TimeLeft.tsx", "page.tsx", "[id]/page.tsx", "[id]/Room.tsx", "[id]/InviteSheet.tsx", "[id]/Clock.tsx", "[id]/Chat.tsx"].map((f) => `app/(site)/rooms/${f}`)].map((f) => fs.readFileSync(f, "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "")).join("\n");
   const missing = [...src.matchAll(/"([^"\n]*[\u0600-\u06ff][^"\n]*)"/g)].map((m) => m[1]).filter((k) => k !== "؟" && k !== "، " && !DICT[k]);
   assert.deepEqual([...new Set(missing)], []);
 });
