@@ -18,7 +18,7 @@ export type Recipient = {
   /** Failed tries of the first one's files. */
   tries?: number;
   lastSent?: string;
-  /** Also told about requests to open voice rooms; unset: only the first person is. */
+  /** Also told about requests to open voice rooms; unset: the first two people are. */
   rooms?: boolean;
   lastError?: string;
 };
@@ -50,7 +50,7 @@ export const removeRecipient = (username: string) => save(getRecipients().filter
 
 export const queueReport = (id: string) => save(getRecipients().map((p) => ({ ...p, queue: [...p.queue, id] })));
 
-export const wantsRooms = (p: Recipient) => p.rooms ?? p.username === START[0];
+export const wantsRooms = (p: Recipient) => p.rooms ?? START.includes(p.username);
 /** A fan asked to be allowed to open voice rooms. */
 export const queueRoomAsk = (fanId: string) =>
   save(getRecipients().map((p) => (wantsRooms(p) && !p.queue.includes(`ask:${fanId}`) ? { ...p, queue: [...p.queue, `ask:${fanId}`] } : p)));
