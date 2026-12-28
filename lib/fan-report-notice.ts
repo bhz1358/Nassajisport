@@ -9,9 +9,11 @@ import { channelText } from "./fan-channel.ts";
 import { getFanReports, pendingDir, saveFanReports, type FanReport } from "./fan-reports";
 import { getFans, type Fan } from "./fans";
 import { faDate, faNum, faTime } from "./format";
-import { getRecipients, patchRecipient, queueReport } from "./owner-chat";
+import { getRecipients, patchRecipient, queueReport, queueRoomAsk } from "./owner-chat";
 import { hasTelegramLogin, sendTelegram, sendTelegramFiles, type TgFile } from "./telegram-login";
 import { lightVideo } from "./video-small.ts";
+import { getVoice } from "./voice";
+import { VOICE_NAME } from "./voice-rules";
 
 export function reportNotice(r: FanReport, fan: Fan | undefined, site: string): string {
   const full = `${fan?.firstName ?? ""} ${fan?.lastName ?? ""}`.trim();
@@ -31,6 +33,21 @@ export function reportNotice(r: FanReport, fan: Fan | undefined, site: string): 
     "",
     "👇 پیام بعدی آمادهٔ انتشار است؛ همان را به کانال فوروارد کنید تا در سایت هم در بخش «خبرنگار هوادار» منتشر شود. (این پیام خصوصی است و شمارهٔ هوادار را دارد؛ فورواردش نکنید.)",
     site && `\nیا بررسی و انتشار در پنل:\n${site}/admin/fan-reports/#r-${r.id}`,
+  ]
+    .filter((l) => typeof l === "string")
+    .join("\n");
+}
+
+export function roomAskNotice(fan: Fan, topic: string | undefined, site: string): string {
+  const full = `${fan.firstName ?? ""} ${fan.lastName ?? ""}`.trim();
+  return [
+    `🎙 درخواست ساخت اتاق در ${VOICE_NAME}`,
+    "",
+    `👤 نام: ${full || fan.name}`,
+    `📱 موبایل: ${fan.phone}`,
+    `🗓 عضویت: ${faDate(fan.createdAt)}`,
+    topic && `📝 موضوع: ${topic}`,
+    site && `\nتأیید یا رد در پنل:\n${site}/admin/voice/`,
   ]
     .filter((l) => typeof l === "string")
     .join("\n");
@@ -83,6 +100,15 @@ export async function flushReportNotices(): Promise<void> {
           const [reportId, stage] = id.split("#");
           const next = (after?: string) =>
             patchRecipient(username, { queue: waiting(username).flatMap((x) => (x === id ? (after ? [after] : []) : [x])), lastError: undefined, tries: undefined });
+          if (id.startsWith("ask:")) {
+            const fan = getFans().find((f) => `ask:${f.id}` === id);
+            // Already answered in the panel: nothing left to tell.
+            const waits = !!fan && !!getVoice().asks?.includes(fan.id);
+            if (waits) await sendTelegram(chatId, roomAskNotice(fan, getVoice().askText?.[fan.id], siteUrl()));
+            next();
+            if (waits) patchRecipient(username, { lastSent: new Date().toISOString() });
+            continue;
+          }
           const r = getFanReports().find((x) => x.id === reportId);
           // Already reviewed or deleted: nothing left to tell.
           if (r?.status !== "pending") {
@@ -127,5 +153,11 @@ export async function flushReportNotices(): Promise<void> {
 /** Queues a new report and sends in the background: the fan doesn't wait for Telegram. */
 export function noticeReport(id: string) {
   queueReport(id);
+  void flushReportNotices();
+}
+
+/** The same for a fan who asks to be allowed to open voice rooms. */
+export function noticeRoomAsk(fanId: string) {
+  queueRoomAsk(fanId);
   void flushReportNotices();
 }

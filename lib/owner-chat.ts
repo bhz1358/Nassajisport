@@ -12,12 +12,14 @@ export type Recipient = {
   /**
    * Fan reports this person hasn't been told about yet (Telegram unreachable, or not linked).
    * «id#media»: the details arrived, the message with the photos and video hasn't. «id#video»: only
-   * the video is left (it goes on its own after the whole message failed).
+   * the video is left (it goes on its own after the whole message failed). «ask:fan id»: a request to open voice rooms.
    */
   queue: string[];
   /** Failed tries of the first one's files. */
   tries?: number;
   lastSent?: string;
+  /** Also told about requests to open voice rooms; unset: only the first person is. */
+  rooms?: boolean;
   lastError?: string;
 };
 
@@ -47,6 +49,11 @@ export function addRecipient(username: string) {
 export const removeRecipient = (username: string) => save(getRecipients().filter((p) => p.username !== username));
 
 export const queueReport = (id: string) => save(getRecipients().map((p) => ({ ...p, queue: [...p.queue, id] })));
+
+export const wantsRooms = (p: Recipient) => p.rooms ?? p.username === START[0];
+/** A fan asked to be allowed to open voice rooms. */
+export const queueRoomAsk = (fanId: string) =>
+  save(getRecipients().map((p) => (wantsRooms(p) && !p.queue.includes(`ask:${fanId}`) ? { ...p, queue: [...p.queue, `ask:${fanId}`] } : p)));
 
 /** Sends a report's files again to everyone (their details came before). */
 export const requeueReport = (id: string) =>

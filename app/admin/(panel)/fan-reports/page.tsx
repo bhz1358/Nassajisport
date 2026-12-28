@@ -5,12 +5,12 @@ import { getAllPosts } from "@/lib/content";
 import { getFanReports, type FanReport } from "@/lib/fan-reports";
 import { getFans } from "@/lib/fans";
 import { faDate, faNum, faTime } from "@/lib/format";
-import { getRecipients } from "@/lib/owner-chat";
+import { getRecipients, wantsRooms } from "@/lib/owner-chat";
 import { can } from "@/lib/roles";
 import { hasTelegramLogin, telegramLoginState } from "@/lib/telegram-login";
 import { Flash, PageHead } from "../../ui";
 import { SubmitButton } from "../../ui-client";
-import { addRecipientAction, checkRecipients, removeRecipientAction, reviewReport } from "./actions";
+import { addRecipientAction, checkRecipients, removeRecipientAction, reviewReport, roomAsksAction } from "./actions";
 
 export const metadata: Metadata = { title: "خبرنگار هوادار" };
 export const dynamic = "force-dynamic";
@@ -81,18 +81,25 @@ function Recipients() {
       </p>
       {!hasTelegramLogin() && <p className="a-hint">توکن ربات تلگرام روی سرور تنظیم نشده است (TELEGRAM_LOGIN_BOT_TOKEN در /etc/nassaji.env).</p>}
       {people.map((p) => (
-        <form key={p.username} action={removeRecipientAction} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, margin: "8px 0" }}>
+        <div key={p.username} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, margin: "8px 0" }}>
+        <form action={removeRecipientAction} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
           <input type="hidden" name="username" value={p.username} />
           <span dir="ltr">@{p.username}</span>
           <span className="a-muted">
             {p.chatId ? "✅ وصل است" : "⏳ هنوز به ربات پیام نداده"}
-            {p.queue.length > 0 && ` · ${faNum(p.queue.length)} گزارش در صف`}
+            {p.queue.length > 0 && ` · ${faNum(p.queue.length)} پیام در صف`}
             {p.lastError && ` · آخرین خطا: ${p.lastError}`}
           </span>
           <SubmitButton className="a-btn a-btn-small" confirm={`@${p.username} از گیرنده‌ها حذف شود؟`}>
             حذف
           </SubmitButton>
         </form>
+        <form action={roomAsksAction}>
+          <input type="hidden" name="username" value={p.username} />
+          <input type="hidden" name="to" value={wantsRooms(p) ? "off" : "on"} />
+          <SubmitButton className="a-btn a-btn-small">{wantsRooms(p) ? "🎙 درخواست‌های اتاق را هم می‌گیرد (خاموش کردن)" : "درخواست‌های اتاق را هم بگیرد"}</SubmitButton>
+        </form>
+        </div>
       ))}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
         <form action={addRecipientAction} style={{ display: "flex", gap: 8 }}>

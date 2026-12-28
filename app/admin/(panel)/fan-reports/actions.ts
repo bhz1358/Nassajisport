@@ -6,7 +6,7 @@ import { flushReportNotices } from "@/lib/fan-report-notice";
 import { publishFanReport, saveReport, tellFan } from "@/lib/fan-publish";
 import { getFanReports, removePendingFiles, saveFanReports, type FanReport } from "@/lib/fan-reports";
 import { str, withError } from "@/lib/form";
-import { addRecipient, cleanUsername, getRecipients, removeRecipient, requeueReport } from "@/lib/owner-chat";
+import { addRecipient, cleanUsername, getRecipients, patchRecipient, removeRecipient, requeueReport } from "@/lib/owner-chat";
 import { pollTelegramLogin, sendTelegram, telegramLoginState } from "@/lib/telegram-login";
 
 const BACK = "/admin/fan-reports/";
@@ -101,6 +101,12 @@ export async function addRecipientAction(fd: FormData) {
   const username = cleanUsername(str(fd, "username"));
   if (!username) redirect(withError(BACK, "آیدی تلگرام درست نیست؛ مثل ‎@example بنویسید."));
   addRecipient(username);
+  redirect(`${BACK}?ok=saved`);
+}
+
+export async function roomAsksAction(fd: FormData) {
+  await requireAccess("settings");
+  patchRecipient(str(fd, "username"), { rooms: str(fd, "to") === "on" });
   redirect(`${BACK}?ok=saved`);
 }
 
