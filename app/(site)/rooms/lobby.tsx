@@ -9,6 +9,7 @@ export function OpenRoom() {
   const tr = useTr();
   const router = useSiteRouter();
   const [title, setTitle] = useState("");
+  const [closed, setClosed] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function open(e: React.FormEvent) {
@@ -16,7 +17,7 @@ export function OpenRoom() {
     setBusy(true);
     setError("");
     const url = tr.href("/go/voice/");
-    const res = await voicePost<{ id: string }>(url, { ev: "open", title });
+    const res = await voicePost<{ id: string }>(url, { ev: "open", title, on: closed });
     if (res.error) {
       setError(tr(res.error));
       setBusy(false);
@@ -31,6 +32,7 @@ export function OpenRoom() {
         <span>{tr("موضوع اتاق")}</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} minLength={3} required placeholder={tr("مثلاً: بعد از بازی امشب")} />
       </label>
+      <label className="vswitch"><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} /> <span>{tr("فقط دعوت‌شده‌ها بتوانند وارد شوند")}</span></label>
       <button className="btn btn-gold" disabled={busy}>{busy ? tr("در حال ساختن…") : tr("ساختن اتاق")}</button>
       {error && <p className="fan-reporter-error" role="alert">{error}</p>}
     </form>

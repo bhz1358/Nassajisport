@@ -4,7 +4,7 @@ import { noticeRoomAsk } from "@/lib/fan-report-notice";
 import { getPanelUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { inviteChoices, inviteOnOpen, inviteToRoom, type Inviter } from "@/lib/room-invites";
-import { askToHost, endVoiceRoom, getVoice, hostState, joinVoiceRoom, muteSpeaker, openRoom, openVoiceRoom, raiseHand, reportVoice, sendOut, setSpeaker } from "@/lib/voice";
+import { addSpoken, askToHost, endVoiceRoom, getVoice, hostState, joinVoiceRoom, lockRoom, muteSpeaker, openRoom, openVoiceRoom, raiseHand, reportVoice, sendOut, setSpeaker } from "@/lib/voice";
 
 /** Who may invite fans from inside a room: the admin, and its host if the admin allowed that fan to open rooms. */
 async function inviter(room: string, fanId: string): Promise<Inviter | undefined> {
@@ -13,7 +13,7 @@ async function inviter(room: string, fanId: string): Promise<Inviter | undefined
   if (openRoom(room)?.host === fanId && getVoice().hosts.includes(fanId)) return "host";
 }
 
-/** Voice rooms: { ev: "open", title } or { ev, id, who?, on?, text? }. */
+/** Voice rooms: { ev: "open", title, on: only for the invited } or { ev, id, who?, on?, text?, key? }. */
 export async function POST(req: Request) {
   const tr = await getTr();
   const bad = () => Response.json({ error: tr("درخواست نامعتبر.") }, { status: 400 });
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   const run = async () => {
     switch (body?.ev) {
       case "open": {
-        const res = openVoiceRoom(fan, s("title"));
+        const res = openVoiceRoom(fan, s("title"), on);
         if (res.error === undefined) inviteOnOpen(res.id);
         return res;
       }
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
         if (first && res.error === undefined) noticeRoomAsk(fan.id);
         return res;
       }
-      case "join": return joinVoiceRoom(fan, id);
+      case "join": return joinVoiceRoom(fan, id, s("key"), (await inviter(id, fan.id)) === "admin");
       case "hand": return raiseHand(fan, id, on);
       case "speaker": return setSpeaker(fan, id, who, on);
       case "mute": return muteSpeaker(fan, id, who);
@@ -56,6 +56,10 @@ export async function POST(req: Request) {
         const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string").slice(0, 500) : [];
         return { sent: inviteToRoom(room, body.all === true ? "all" : ids, by === "host", false) };
       }
+      case "spoke": return addSpoken(fan, id, Number(body.s) || 0);
+      case "lock":
+        if (openRoom(id)?.host !== fan.id && (await inviter(id, fan.id)) !== "admin") return { error: "این کار فقط با مدیر اتاق است." };
+        return lockRoom(id, on);
       case "report": return reportVoice(fan, id, who || undefined, s("text"));
     }
   };

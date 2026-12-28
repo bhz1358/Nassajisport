@@ -6,12 +6,13 @@ import { FanAvatar } from "../../predict/FanAvatar";
 import { joinRoom, leaveRoom, playSound, setMic, useVoice, voicePost, type Person } from "../live";
 import { MicIcon } from "../MicIcon";
 import { Bars, Crown, Headset, ToolIcon } from "../art";
+import { Clock } from "./Clock";
 import { InviteSheet } from "./InviteSheet";
 import { Sheet, Tool } from "./Sheet";
 
-type Props = { id: string; title: string; host: string; mine: boolean; /** May invite fans by name or all of them. */ invites: boolean; count: number; login?: { href: string; label: string; text: string } };
+type Props = { id: string; title: string; host: string; mine: boolean; /** May invite fans by name or all of them. */ invites: boolean; count: number; /** Only invited fans may come in. */ locked: boolean; /** The secret of the invitation link, for the host and the admin. */ linkKey?: string; /** The one this fan came with. */ myKey?: string; /** This fan isn't invited. */ shut: boolean; login?: { href: string; label: string; text: string } };
 
-export function RoomView({ id, title, host, mine, invites, count, login }: Props) {
+export function RoomView({ id, title, host, mine, invites, count, locked, linkKey, myKey, shut, login }: Props) {
   const tr = useTr();
   const router = useSiteRouter();
   const v = useVoice();
@@ -21,7 +22,6 @@ export function RoomView({ id, title, host, mine, invites, count, login }: Props
   const [msg, setMsg] = useState("");
   const [picked, setPicked] = useState<string>();
   const [reporting, setReporting] = useState<{ who?: string } | undefined>();
-  const [copied, setCopied] = useState(false);
   const [inviting, setInviting] = useState(false);
   const me = v.people.find((p) => p.me);
   const role = me?.role ?? "listener";
@@ -49,30 +49,23 @@ export function RoomView({ id, title, host, mine, invites, count, login }: Props
     return !res.error;
   };
 
-  const share = async () => {
-    const link = location.href.split(/[?#]/)[0];
-    try {
-      if (navigator.share) return await navigator.share({ title, url: link });
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  };
-
   if (!inside)
     return (
       <div className="vdoor">
         {here && v.note && <p className="vnote" role="status">{tr(v.note)}</p>}
+        {locked && <span className="vlock-tag"><ToolIcon name="lock" size={14} /> {tr("فقط با دعوت")}</span>}
         <p>{tr("مدیر: {0}", host)} · {tr("{0} نفر در اتاق", tr.num(count))}</p>
         {login ? (
           <>
             <p>{login.text}</p>
             <Link href={login.href} className="btn btn-gold">{login.label}</Link>
           </>
+        ) : shut ? (
+          <p className="vempty">{tr("این اتاق فقط برای دعوت‌شده‌هاست. لینک دعوت را از مدیر اتاق بگیرید.")}</p>
         ) : (
           <>
             <p className="muted">{mine ? tr("شما مدیر این اتاق هستید.") : tr("با میکروفون بسته وارد می‌شوید و کسی صدای شما را نمی‌شنود.")}</p>
-            <button type="button" className="btn btn-gold" disabled={v.status === "joining"} onClick={() => joinRoom(url, id)}>
+            <button type="button" className="btn btn-gold" disabled={v.status === "joining"} onClick={() => joinRoom(url, id, myKey)}>
               {here && v.status === "joining" ? tr("در حال وصل شدن…") : tr("ورود به اتاق")}
             </button>
           </>
@@ -89,9 +82,11 @@ export function RoomView({ id, title, host, mine, invites, count, login }: Props
   const speaker = (p: Person) => (
     <li key={p.id}>
       <button type="button" className={`vface vspeaker${p.talking ? " is-talking" : ""}${p.mic ? "" : " is-mute"}`} style={{ "--level": p.level } as CSSProperties} onClick={() => setPicked(p.me ? undefined : p.id)} aria-disabled={p.me}>
+        <span className="vturn" role="timer" aria-label={tr("زمان این صحبت")}>{p.turn.since > 0 && <b key={p.turn.since}><Clock turn={p.turn} /></b>}</span>
         <span className="vface-pic"><FanAvatar name={p.name} src={p.avatar} size={76} /><Headset />{badge(p)}</span>
         <span className="vface-name">{p.me ? tr("شما") : tr.fan(p.name)}</span>
         <span className="vface-mic"><MicIcon off={!p.mic} size={18} />{p.mic ? <><Bars /><span className="sr-only">{tr("میکروفون باز است")}</span></> : tr("بی‌صدا")}</span>
+        <span className="vtotal"><span>{tr("مجموع صحبت")}</span> <Clock turn={p.turn} all /></span>
       </button>
     </li>
   );
@@ -180,7 +175,7 @@ export function RoomView({ id, title, host, mine, invites, count, login }: Props
         </Sheet>
       )}
 
-      {inviting && <InviteSheet url={url} id={id} onShare={share} copied={copied} onClose={() => setInviting(false)} />}
+      {inviting && <InviteSheet url={url} id={id} title={title} byName={invites} rules={mine || invites} locked={locked} linkKey={linkKey} onClose={() => setInviting(false)} />}
 
       <div className="vdock">
         {msg && <p className="vnote" role="status">{tr(msg)}</p>}
@@ -200,7 +195,7 @@ export function RoomView({ id, title, host, mine, invites, count, login }: Props
           <button type="button" className="vexit" onClick={() => leaveRoom()}><ToolIcon name="leave" size={26} /><span>{tr("خروج از اتاق")}</span></button>
         </div>
         <div className="vtools vmore">
-          <Tool icon="invite" tone="good" label={copied ? tr("کپی شد") : tr("دعوت از هواداران")} onClick={() => (invites ? setInviting(true) : share())} />
+          {(mine || invites || !locked) && <Tool icon="invite" tone="good" label={tr("دعوت از هواداران")} onClick={() => setInviting(true)} />}
           {mine && <Tool icon="hand" tone="warn" label={tr("منتظر نوبت")} badge={hands.length ? tr.num(hands.length) : undefined} onClick={() => (queue.current ? queue.current.scrollIntoView({ block: "center", behavior: "smooth" }) : setMsg("هنوز کسی دست بلند نکرده است."))} />}
           {role === "speaker" && <Tool icon="listen" label={tr("برگشت به شنونده‌ها")} onClick={() => me && act({ ev: "speaker", who: me.id, on: false })} />}
           <Tool icon="report" label={tr("گزارش اتاق")} onClick={() => (setMsg(""), setReporting({}))} />

@@ -978,6 +978,19 @@ const UI: Record<string, [string, string]> = {
   "منتظر نوبت": ["Waiting", "بانتظار الدور"],
   "هنوز کسی دست بلند نکرده است.": ["Nobody has raised a hand yet.", "لم يرفع أحد يده بعد."],
   "برای نوبت دادن، بی‌صدا کردن یا بیرون کردن، روی هر نفر بزنید.": ["Tap a person to give them the floor, mute them or send them out.", "اضغط على أي شخص لإعطائه الدور أو كتم صوته أو إخراجه."],
+  "این اتاق فقط برای دعوت‌شده‌هاست. لینک دعوت را از مدیر اتاق بگیرید.": ["This room is for invited fans only. Ask its host for the invitation link.", "هذه الغرفة للمدعوين فقط. اطلب رابط الدعوة من مدير الغرفة."],
+  "فقط دعوت‌شده‌ها بتوانند وارد شوند": ["Only invited fans can come in", "السماح بالدخول للمدعوين فقط"],
+  "فقط با دعوت": ["Invitation only", "بالدعوة فقط"],
+  "مدیر اتاق تعیین می‌کند همهٔ هواداران وارد شوند یا فقط کسانی که دعوتشان کرده یا لینک دعوت را به آن‌ها داده است": ["The host decides whether every fan can come in, or only those they invited or gave the invitation link to", "يقرر مدير الغرفة هل يدخل جميع المشجعين أم فقط من دعاهم أو أعطاهم رابط الدعوة"],
+  "کپی نشد؛ لینک را از کادر بالا انتخاب و کپی کنید.": ["Not copied; select the link in the box above and copy it.", "لم يُنسخ؛ حدّد الرابط في المربع أعلاه وانسخه."],
+  "لینک دعوت": ["Invitation link", "رابط الدعوة"],
+  "کپی لینک دعوت": ["Copy invitation link", "نسخ رابط الدعوة"],
+  "فقط کسانی که دعوتشان کرده‌اید یا این لینک را دارند وارد می‌شوند. لینک را فقط به خودشان بدهید.": ["Only those you invited or who have this link can come in. Give the link to them alone.", "لا يدخل إلا من دعوته أو من لديه هذا الرابط. أعطِ الرابط لهم وحدهم."],
+  "الان هر هوادار ثبت‌نام‌کرده می‌تواند وارد شود.": ["Every registered fan can come in now.", "يمكن لأي مشجع مسجل الدخول الآن."],
+  "لینک تازه ساخته شود؟ لینک قبلی دیگر کسی را راه نمی‌دهد.": ["Make a new link? The old one will no longer let anyone in.", "إنشاء رابط جديد؟ لن يسمح الرابط القديم بدخول أحد."],
+  "ساختن لینک تازه": ["Make a new link", "إنشاء رابط جديد"],
+  "زمان این صحبت": ["Length of this turn", "مدة هذا الحديث"],
+  "مجموع صحبت": ["Total talk", "مجموع الحديث"],
 };
 
 export const DICT: Record<string, [string, string]> = { ...NAMES, ...UI };

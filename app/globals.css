@@ -1461,7 +1461,7 @@ html[data-voice] .app-invite { display: none; }
 .vscene .vlive-tag { margin-inline-start: auto; }
 .vtip { margin: 14px 0 0; text-align: center; font-size: 0.8rem; color: var(--on-dark-1); }
 .vstage, .vcrowd { list-style: none; margin: 0; padding: 0; display: grid; }
-.vstage { margin-top: 26px; gap: 22px 8px; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
+.vstage { margin-top: 10px; gap: 22px 8px; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
 .vcrowd { gap: 12px 4px; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 .vface { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 4px 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .vcrowd .vface { color: var(--text); }
@@ -1473,6 +1473,11 @@ html[data-voice] .app-invite { display: none; }
 .vface-host { inset-inline-start: -2px; bottom: -4px; background: var(--gold-grad); color: var(--on-acc); border: 2px solid var(--brand-900); }
 .vface-name { max-width: 100%; font-size: 0.78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vspeaker { gap: 8px; }
+/* Above the picture: how long this turn is; its place is kept, so nothing moves when it appears. */
+.vturn { display: grid; place-items: center; height: 26px; margin-bottom: 12px; }
+.vturn b { padding: 0 12px; border-radius: 99px; background: #3ddc84; color: #06280f; font-size: 0.92rem; line-height: 26px; font-variant-numeric: tabular-nums; }
+.vtotal { display: grid; justify-items: center; font-size: 0.72rem; line-height: 1.6; color: var(--on-dark-1); }
+.vtotal bdi { font-size: 0.95rem; font-weight: 800; color: var(--acc-500); font-variant-numeric: tabular-nums; }
 .vspeaker .vface-name { max-width: 130px; margin-top: 6px; font-size: 0.9rem; font-weight: 800; }
 .vspeaker .vface-pic .fan-avatar { position: relative; z-index: 1; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.28); }
 .vspeaker.is-mute .fan-avatar { filter: grayscale(0.85); opacity: 0.7; }
@@ -1525,6 +1530,12 @@ html[data-voice] .app-invite { display: none; }
 .vtool.is-warn .vtool-pic { background: var(--gold-grad); color: var(--on-acc); }
 .vtool.is-bad .vtool-pic { background: #b91c2a; color: #fff; }
 .vtool-pic b { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 99px; background: #c81e2b; color: #fff; font-size: 0.8rem; line-height: 24px; box-shadow: 0 0 0 2px var(--surface); }
+.vlock-tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border: 1px solid var(--line-gold); border-radius: 99px; color: var(--accent); font-size: 0.75rem; font-weight: 800; }
+.vswitch.vswitch { display: flex; flex-basis: 100%; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.vswitch.vswitch input { flex: none; width: 22px; height: 22px; padding: 0; accent-color: var(--acc-600); }
+.vsheet-top { display: flex; align-items: center; justify-content: space-between; font-size: 1.1rem; }
+.vsheet-top button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text); cursor: pointer; }
+.vlink { width: 100%; min-height: 44px; padding: 0 12px; border: 1px dashed var(--line-gold); border-radius: 10px; background: var(--surface-2); color: var(--text-2); font: 0.8rem ui-monospace, Consolas, monospace; text-overflow: ellipsis; }
 .vinvite input[type="search"] { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
 .vinvite p { margin: 0; }
 .vinvite ul { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; }

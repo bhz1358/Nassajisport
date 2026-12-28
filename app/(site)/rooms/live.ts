@@ -32,7 +32,9 @@ declare global {
 
 const LIB = "/vendor/livekit-client-2.26.3.js";
 
-export type Person = { id: string; name: string; avatar?: string; role: "host" | "speaker" | "listener"; mic: boolean; talking: boolean; /** How loud, 0 to 1. */ level: number; hand: number; me: boolean };
+export type Person = { id: string; name: string; avatar?: string; role: "host" | "speaker" | "listener"; mic: boolean; talking: boolean; /** How loud, 0 to 1. */ level: number; hand: number; me: boolean; turn: Turn };
+/** `since`: when the fan began to talk (0: not talking); `quiet`: when they paused; `total`: seconds of the turns before. */
+export type Turn = { since: number; quiet: number; total: number };
 export type VoiceState = {
   status: "idle" | "joining" | "live" | "again";
   id: string;
@@ -92,8 +94,49 @@ function person(p: LkParticipant): Person {
     avatar = JSON.parse(p.metadata || "{}").avatar;
   } catch {}
   const role = p.attributes.role === "host" || p.attributes.role === "speaker" ? p.attributes.role : "listener";
-  return { id: p.identity, name: p.name || "؟", avatar, role, mic: p.isMicrophoneEnabled, talking: p.isSpeaking && p.isMicrophoneEnabled, level: Math.min(1, p.audioLevel || 0), hand: Number(p.attributes.hand) || 0, me: p.isLocal };
+  const talking = p.isSpeaking && p.isMicrophoneEnabled;
+  return { id: p.identity, name: p.name || "؟", avatar, role, mic: p.isMicrophoneEnabled, talking, turn: turnOf(p, talking), level: Math.min(1, p.audioLevel || 0), hand: Number(p.attributes.hand) || 0, me: p.isLocal };
 }
+
+/** A pause shorter than this is still the same turn. */
+const PAUSE = 3000;
+const turns = new Map<string, Turn & { told: string }>();
+let postUrl = "";
+/** The end of this fan's own turn, told to the site: it keeps the total for everyone. */
+function tellTurn(t: Turn) {
+  const s = Math.round(((t.quiet || Date.now()) - t.since) / 1000);
+  // keepalive: also when the page is being closed.
+  if (t.since && s) void fetch(postUrl, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ev: "spoke", id: state.id, s }) }).catch(() => {});
+}
+function turnOf(p: LkParticipant, talking: boolean): Turn {
+  const now = Date.now();
+  const told = p.attributes.spoke ?? "";
+  const t = turns.get(p.identity) ?? { since: 0, quiet: 0, total: Number(told) || 0, told };
+  turns.set(p.identity, t);
+  if (told !== t.told) {
+    // The site's own number; it has the turn that has just ended in it.
+    t.told = told;
+    t.total = Number(told) || 0;
+    if (t.quiet) t.since = t.quiet = 0;
+  }
+  if (talking) {
+    t.since ||= now;
+    t.quiet = 0;
+  } else if (t.since) {
+    t.quiet ||= now;
+    if (now - t.quiet >= PAUSE) {
+      if (p.isLocal) tellTurn(t);
+      t.total += (t.quiet - t.since) / 1000;
+      t.since = t.quiet = 0;
+    } else setTimeout(refresh, PAUSE - (now - t.quiet));
+  }
+  return { since: t.since, quiet: t.quiet, total: t.total };
+}
+const tellMine = () => {
+  const t = room && turns.get(room.localParticipant.identity);
+  if (t) tellTurn(t);
+};
+if (typeof window !== "undefined") window.addEventListener("pagehide", tellMine);
 
 let queued = false;
 /** Many events come together (a room of a hundred): one redraw for each frame's worth. */
@@ -104,24 +147,29 @@ function refresh() {
     queued = false;
     if (!room) return;
     const all = [room.localParticipant, ...room.remoteParticipants.values()].sort((a, b) => (a.joinedAt?.getTime() ?? 0) - (b.joinedAt?.getTime() ?? 0));
+    // Someone who left comes back with the site's total, not with the turn they left in.
+    for (const id of turns.keys()) if (!all.some((p) => p.identity === id)) turns.delete(id);
     set({ people: all.map(person), silent: !room.canPlaybackAudio });
   }, 60);
 }
 
 function out(note: string) {
   room = undefined;
+  turns.clear();
   document.querySelectorAll("audio[data-voice]").forEach((a) => a.remove());
   window.NassajiVoice?.stop();
   set({ ...EMPTY, id: note ? state.id : "", note });
 }
 
-export async function joinRoom(url: string, id: string) {
+/** `key`: the secret part of an invitation link. */
+export async function joinRoom(url: string, id: string, key?: string) {
   if (state.status !== "idle") {
     if (state.id === id) return;
     await leaveRoom();
   }
+  postUrl = url;
   set({ ...EMPTY, status: "joining", id });
-  const [lib, res] = await Promise.all([load().catch(() => undefined), voicePost<{ token: string; title: string }>(url, { ev: "join", id })]);
+  const [lib, res] = await Promise.all([load().catch(() => undefined), voicePost<{ token: string; title: string }>(url, { ev: "join", id, key })]);
   if (state.id !== id || state.status !== "joining") return; // left meanwhile
   if (res.error) return out(res.error);
   if (!lib) return out(NO_NET);
@@ -166,6 +214,7 @@ export async function joinRoom(url: string, id: string) {
 
 export async function leaveRoom() {
   const r = room;
+  tellMine();
   out("");
   await r?.disconnect().catch(() => {});
 }

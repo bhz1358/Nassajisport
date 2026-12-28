@@ -4,12 +4,12 @@
 
 import { hasBaleToken, sendBale, siteUrl } from "./bale-login";
 import { tehranDay } from "./backup-plan.ts";
-import { fanChat, getFans, type Fan } from "./fans";
+import { fanChat, getFans, isRegistered, type Fan } from "./fans";
 import { AUTO_PER_DAY, noInvite, onlyThisFan, planInvites, smsTitle, VIAS, type AutoDay, type Via } from "./invite-plan.ts";
 import { hasSmsKey, sendPattern } from "./sms-login";
 import { readStore, writeStore } from "./store";
 import { hasTelegramLogin, sendTelegram } from "./telegram-login";
-import { openRoom } from "./voice";
+import { letIn, openRoom } from "./voice";
 import { VOICE_NAME, type VoiceRoom } from "./voice-rules";
 
 type Counts = Record<Via, number>;
@@ -42,6 +42,8 @@ export const waitingInvites = (r: RoomInvites) => VIAS.reduce((n, v) => n + r.qu
  * invites), so the daily limit holds. `sms`: false when it must not cost the admin's credit.
  */
 export function inviteToRoom(room: VoiceRoom, wanted: "all" | string[], auto = false, sms = true): number {
+  // They may come in even when no message reaches them: the host can give them the link.
+  letIn(room.id, wanted === "all" ? getFans().filter((f) => isRegistered(f) && !f.blocked).map((f) => f.id) : wanted);
   const d = getInvites();
   const zero = (): Counts => ({ bale: 0, telegram: 0, sms: 0 });
   const old = d.rooms.find((r) => r.room === room.id) ?? { room: room.id, title: room.title, at: new Date().toISOString(), invited: [], queue: { bale: [], telegram: [], sms: [] }, sent: zero(), failed: zero(), errors: {} };
@@ -64,11 +66,11 @@ export function inviteToRoom(room: VoiceRoom, wanted: "all" | string[], auto = f
   return ids.length;
 }
 
-/** A room has just opened. */
+/** A room has just opened. One for invited fans only isn't offered to everyone: its host invites. */
 export function inviteOnOpen(id: string) {
   const { auto, list } = getInvites();
   const room = openRoom(id);
-  if (room && auto !== "off") inviteToRoom(room, auto === "all" ? "all" : list, true);
+  if (room && auto !== "off" && !(room.key && auto === "all")) inviteToRoom(room, auto === "all" ? "all" : list, true);
 }
 
 /** The admin (signed in to the panel in the same browser), or the room's own host with the admin's permission. */

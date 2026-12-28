@@ -7,7 +7,7 @@ import { canHost, hostState, openRooms, roomCounts, voiceOn } from "@/lib/voice"
 import { MAX_LISTENERS, MAX_SPEAKERS, VOICE_NAME } from "@/lib/voice-rules";
 import { FanAvatar } from "../predict/ui";
 import { navPath } from "@/lib/nav-icons";
-import { Bars } from "./art";
+import { Bars, ToolIcon } from "./art";
 import { AskHost, LobbyRefresh, OpenRoom } from "./lobby";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,6 +48,7 @@ export default async function RoomsPage() {
                       <span className="vroom-pic is-talking"><FanAvatar name={host?.name ?? "؟"} src={host?.avatar} size={60} /><i><Bars /></i></span>
                       <div>
                         <span className="vlive-tag">{tr("زنده")}</span>
+                        {r.key && <span className="vlock-tag"><ToolIcon name="lock" size={14} /> {tr("فقط با دعوت")}</span>}
                         <h2>{r.title}</h2>
                         <p>{tr("مدیر: {0}", tr.fan(host?.name ?? "؟"))} · {tr("{0} نفر در اتاق", tr.num(counts[r.id] ?? 0))}</p>
                       </div>
@@ -70,7 +71,7 @@ export default async function RoomsPage() {
           <li>{tr("سکو جای حرف زدن زندهٔ هواداران است؛ با صدا، بدون تصویر")}</li>
           <li>{tr("اتاق‌های مختلف با موضوع‌های مختلف باز می‌شود: تحلیل بازی، نقل‌وانتقالات، خاطره‌های سکوها و …")}</li>
           <li>{tr("ساختن اتاق با اجازهٔ مدیر سایت است؛ کسی که اتاق را می‌سازد همان‌جا مدیر اتاق است")}</li>
-          <li>{tr("مدیر اتاق لینک دعوت را برای هواداران می‌فرستد؛ هر هوادار ثبت‌نام‌کرده می‌تواند وارد شود")}</li>
+          <li>{tr("مدیر اتاق تعیین می‌کند همهٔ هواداران وارد شوند یا فقط کسانی که دعوتشان کرده یا لینک دعوت را به آن‌ها داده است")}</li>
         </ul>
         {asking && asking !== "host" && <AskHost state={asking} />}
         {on && !ready && <p className="vask"><Link href="/predict/login/?next=/rooms/" className="btn btn-line">{tr("ورود / ثبت‌نام رایگان")}</Link></p>}

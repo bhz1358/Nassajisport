@@ -24,6 +24,12 @@ export type VoiceRoom = {
   host: string;
   speakers: string[];
   out: string[];
+  /** Only invited fans may come in: the secret part of the invitation link. None: open to every fan. */
+  key?: string;
+  /** Those let in: invited by name, or here before. Kept until the room closes. */
+  let?: string[];
+  /** How many seconds each fan has talked. */
+  spoke?: Record<string, number>;
   at: string;
   /** When the host was last seen in the room. */
   hostSeen: string;
@@ -35,6 +41,10 @@ export type VoiceRoom = {
 export type VoiceReport = { id: string; room: string; title: string; by: string; who?: string; text: string; at: string; done?: boolean };
 
 export const roleIn = (r: Pick<VoiceRoom, "host" | "speakers">, fanId: string): Role => (r.host === fanId ? "host" : r.speakers.includes(fanId) ? "speaker" : "listener");
+
+/** Whether a fan may come in (someone sent out is refused before this). `key`: from the link they opened. */
+export const mayEnter = (r: Pick<VoiceRoom, "host" | "key" | "let">, fanId: string | undefined, key?: string) =>
+  !r.key || key === r.key || (!!fanId && (r.host === fanId || !!r.let?.includes(fanId)));
 
 export function titleProblem(title: string): string | undefined {
   if (title.length < 3 || title.length > MAX_TITLE) return "عنوان اتاق باید بین ۳ تا ۶۰ حرف باشد.";
@@ -66,12 +76,12 @@ export function liveToken(key: string, secret: string, claims: object, seconds: 
 }
 
 /** The token a fan joins with: this room only, and the microphone only for the host and speakers. */
-export function joinClaims(room: string, fan: { id: string; name: string; avatar?: string }, role: Role) {
+export function joinClaims(room: string, fan: { id: string; name: string; avatar?: string }, role: Role, spoke = 0) {
   return {
     sub: fan.id,
     name: fan.name,
     metadata: JSON.stringify({ avatar: fan.avatar }),
-    attributes: { role },
+    attributes: { role, ...(spoke ? { spoke: String(spoke) } : {}) },
     video: { room, roomJoin: true, canSubscribe: true, canPublish: role !== "listener", canPublishData: false, ...(role === "listener" ? {} : { canPublishSources: ["microphone"] }) },
   };
 }

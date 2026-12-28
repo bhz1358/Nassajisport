@@ -7,10 +7,10 @@ import { shareMeta } from "@/lib/seo-site";
 import { getPanelUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { getVoice, roomCounts, voiceOn } from "@/lib/voice";
-import { roleIn, VOICE_NAME } from "@/lib/voice-rules";
+import { mayEnter, roleIn, VOICE_NAME } from "@/lib/voice-rules";
 import { RoomView } from "./Room";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ k?: string | string[] }> };
 const find = async ({ params }: Props) => {
   const { id } = await params;
   return getVoice().rooms.find((r) => r.id === id);
@@ -33,7 +33,10 @@ export default async function RoomPage(props: Props) {
   if (!r) notFound();
   const fan = await currentFan();
   const ready = !!fan && isRegistered(fan);
-  const next = encodeURIComponent(`/rooms/${r.id}/`);
+  const { k } = await props.searchParams;
+  const key = typeof k === "string" ? k : undefined;
+  // The invitation in the link must survive signing in.
+  const next = encodeURIComponent(`/rooms/${r.id}/${key ? `?k=${encodeURIComponent(key)}` : ""}`);
   const host = getFans().find((f) => f.id === r.host);
   const login = !fan
     ? { href: `/predict/login/?next=${next}`, label: tr("ورود / ثبت‌نام رایگان"), text: tr("برای ورود به اتاق وارد حساب هواداری شوید؛ ثبت‌نام رایگان است.") }
@@ -43,7 +46,8 @@ export default async function RoomPage(props: Props) {
   const mine = !!fan && roleIn(r, fan.id) === "host";
   const user = await getPanelUser();
   // The same rule as app/go/voice: others only share the link.
-  const invites = (!!user && can(user.role, "users")) || (mine && getVoice().hosts.includes(fan.id));
+  const admin = !!user && can(user.role, "users");
+  const invites = admin || (mine && getVoice().hosts.includes(fan.id));
   return (
     <div className="quiz">
       <section className="panel vroom">
@@ -52,7 +56,7 @@ export default async function RoomPage(props: Props) {
         {r.ended || !voiceOn() ? (
           <p className="vempty">{tr("این اتاق بسته شده است.")}</p>
         ) : (
-          <RoomView id={r.id} title={r.title} host={tr.fan(host?.name ?? "؟")} mine={mine} invites={invites} count={(await roomCounts())[r.id] ?? 0} login={login} />
+          <RoomView id={r.id} title={r.title} host={tr.fan(host?.name ?? "؟")} mine={mine} invites={invites} locked={!!r.key} linkKey={mine || admin ? r.key : undefined} myKey={key} shut={!!fan && !admin && !mayEnter(r, fan.id, key)} count={(await roomCounts())[r.id] ?? 0} login={login} />
         )}
       </section>
     </div>

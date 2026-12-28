@@ -3,13 +3,20 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import test from "node:test";
 import { DICT } from "../lib/i18n/dict.ts";
-import { closeReason, HOST_GONE_MS, joinClaims, liveToken, permissionOf, ROOM_MAX_MS, roleIn, titleProblem } from "../lib/voice-rules.ts";
+import { closeReason, HOST_GONE_MS, joinClaims, liveToken, mayEnter, permissionOf, ROOM_MAX_MS, roleIn, titleProblem } from "../lib/voice-rules.ts";
 
 const read = (t) => JSON.parse(Buffer.from(t.split(".")[1], "base64url"));
 const room = { id: "r1", title: "بعد از بازی", host: "a", speakers: ["b"], out: [], at: "2026-12-27T18:00:00.000Z", hostSeen: "2026-12-27T18:10:00.000Z", peak: 3 };
 
 test("roles: the host, those allowed to speak, everyone else listens", () => {
   assert.deepEqual(["a", "b", "c"].map((id) => roleIn(room, id)), ["host", "speaker", "listener"]);
+});
+
+test("a room for invited fans: its host, the invited, and those with the link", () => {
+  const closed = { ...room, key: "secret", let: ["c"] };
+  assert.deepEqual([mayEnter(closed, "a"), mayEnter(closed, "c"), mayEnter(closed, "d", "secret")], [true, true, true]);
+  assert.deepEqual([mayEnter(closed, "d"), mayEnter(closed, "d", ""), mayEnter(closed, "d", "old"), mayEnter(closed, undefined)], [false, false, false, false]);
+  assert.equal(mayEnter(room, "d"), true, "without a key every fan may come in");
 });
 
 test("a listener's token can't publish; a speaker's only the microphone, only in this room", () => {
@@ -45,7 +52,7 @@ test("room titles: no links, no swearing", () => {
 });
 
 test("everything the rooms say has an English and an Arabic version", () => {
-  const src = ["lib/voice.ts", "lib/voice-rules.ts", ...["live.ts", "VoiceBar.tsx", "lobby.tsx", "page.tsx", "[id]/page.tsx", "[id]/Room.tsx"].map((f) => `app/(site)/rooms/${f}`)].map((f) => fs.readFileSync(f, "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "")).join("\n");
+  const src = ["lib/voice.ts", "lib/voice-rules.ts", ...["live.ts", "VoiceBar.tsx", "lobby.tsx", "page.tsx", "[id]/page.tsx", "[id]/Room.tsx", "[id]/InviteSheet.tsx", "[id]/Clock.tsx"].map((f) => `app/(site)/rooms/${f}`)].map((f) => fs.readFileSync(f, "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "")).join("\n");
   const missing = [...src.matchAll(/"([^"\n]*[\u0600-\u06ff][^"\n]*)"/g)].map((m) => m[1]).filter((k) => k !== "؟" && k !== "، " && !DICT[k]);
   assert.deepEqual([...new Set(missing)], []);
 });
