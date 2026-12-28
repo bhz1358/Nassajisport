@@ -24,6 +24,7 @@ import { popupQuestion } from "@/lib/quiz";
 import { QuizPopup } from "./quiz/QuizPopup";
 import { VoiceBar } from "./rooms/VoiceBar";
 import { voiceOn } from "@/lib/voice";
+import { canSeeShop } from "@/lib/shop";
 import { VOICE_NAME } from "@/lib/voice-rules";
 
 /** The e-namad trust seal, exactly as enamad.ir gave it: it must not be changed. */
@@ -72,6 +73,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   // Only once the sound server is set up (deploy/voice.sh) and the section is on.
   const voice = voiceOn();
   if (voice) moreItems.unshift({ label: tr("{0} (اتاق صوتی)", tr(VOICE_NAME)), href: "/rooms/", icon: navPath("stand") });
+  if (await canSeeShop()) moreItems.unshift({ label: tr("فروشگاه"), href: "/shop/", icon: navPath("bag") });
   if (ticketsUrl) moreItems.push({ label: tr("خرید بلیت"), href: ticketsUrl, icon: navPath("link") });
   if (!inApp) moreItems.push({ label: tr("دانلود اپلیکیشن"), href: appHref === apk ? apk! : "/app/", icon: navPath("app"), download: appHref === apk });
 

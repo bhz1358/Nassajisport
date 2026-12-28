@@ -6,6 +6,7 @@ import { SubmitButton } from "../../ui-client";
 import { createSession, destroySession, getUsers, hashPassword, requireAccess, saveUsers } from "@/lib/auth";
 import { str, withError } from "@/lib/form";
 import { faDate } from "@/lib/format";
+import { shopOwner } from "@/lib/shop";
 import { isRole, roleInfo, roleOf, ROLES } from "@/lib/roles";
 import type { AdminUser } from "@/lib/types";
 
@@ -13,6 +14,10 @@ export const metadata: Metadata = { title: "کاربران" };
 
 const BACK = "/admin/users/";
 const MIN_PASSWORD = 10;
+
+/** The shop is its owner's alone: nobody else may take over that account with a new password. */
+const notMine = (username: string, me: string) => username !== me && username === shopOwner();
+const HANDS_OFF = "این حساب صاحب فروشگاه است؛ فقط خودش می‌تواند آن را تغییر دهد.";
 
 const admins = (users: AdminUser[]) => users.filter((u) => roleOf(u) === "admin").length;
 
@@ -42,6 +47,7 @@ async function updateUser(fd: FormData) {
   const users = getUsers();
   const user = users.find((u) => u.username === username);
   if (!user) redirect(withError(BACK, "این کاربر پیدا نشد."));
+  if (notMine(username, me.username)) redirect(withError(BACK, HANDS_OFF));
   if (!isRole(role)) redirect(withError(BACK, "سطح دسترسی را انتخاب کنید."));
   if (roleOf(user) === "admin" && role !== "admin" && admins(users) <= 1) {
     redirect(withError(BACK, "حداقل یک «مدیر کل» باید بماند؛ اول کاربر دیگری را مدیر کل کنید."));
@@ -63,6 +69,7 @@ async function removeUser(fd: FormData) {
   const users = getUsers();
   const user = users.find((u) => u.username === username);
   if (!user) redirect(withError(BACK, "این کاربر پیدا نشد."));
+  if (notMine(username, me.username)) redirect(withError(BACK, HANDS_OFF));
   if (roleOf(user) === "admin" && admins(users) <= 1) redirect(withError(BACK, "حداقل یک «مدیر کل» باید بماند."));
   saveUsers(users.filter((u) => u.username !== username));
   if (username === me.username) {

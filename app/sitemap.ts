@@ -1,3 +1,4 @@
+import { getProducts, shopOpen } from "@/lib/shop";
 import { voiceOn } from "@/lib/voice";
 import type { MetadataRoute } from "next";
 import { getCategories, getPostsInCategory, getPublished } from "@/lib/content";
@@ -34,6 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: u("/penalty/"), changeFrequency: "weekly", priority: 0.5 },
     { url: u("/crossword/"), changeFrequency: "weekly", priority: 0.5 },
     ...(voiceOn() ? [{ url: u("/rooms/"), changeFrequency: "daily" as const, priority: 0.5 }] : []),
+    ...(shopOpen() ? [u("/shop/"), ...getProducts().filter((p) => !p.hidden).map((p) => u(`/shop/${p.id}/`))].map((url) => ({ url, ...changed("shop-products"), changeFrequency: "daily" as const, priority: 0.7 })) : []),
     { url: u("/messages/"), ...changed("wall-messages"), changeFrequency: "daily", priority: 0.6 },
     { url: u("/fan-reporter/"), ...changed("fan-reports"), changeFrequency: "weekly", priority: 0.5 },
     { url: u("/contact/"), changeFrequency: "yearly", priority: 0.3 },

@@ -384,3 +384,6 @@ a.a-stat:hover { border-color: var(--brand-600); }
 .a-past-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; align-content: start; justify-items: start; }
 .a-past-box h3, .a-past-box .a-hint { margin: 0; }
 .a-past-box .a-grid-fields { width: 100%; }
+
+.a-shop-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.a-shop-photos img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 10px; background: #fff; border: 1px solid var(--border); }

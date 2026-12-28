@@ -39,6 +39,7 @@ const GROUPS: { title: string; items: { href: string; label: string }[] }[] = [
   {
     title: "سایت",
     items: [
+      { href: "/admin/shop/", label: "فروشگاه" },
       { href: "/admin/menus/", label: "منوها" },
       { href: "/admin/ads/", label: "تبلیغات" },
       { href: "/admin/app/", label: "آمار اپلیکیشن" },
@@ -53,9 +54,10 @@ const GROUPS: { title: string; items: { href: string; label: string }[] }[] = [
 ];
 
 /** Panel menu; sections the user's role cannot open are left out. */
-export function AdminNav({ role, pendingComments = 0, pendingReports = 0, pendingMessages = 0, pendingVoice = 0 }: { role: Role; pendingComments?: number; pendingReports?: number; pendingMessages?: number; pendingVoice?: number }) {
+export function AdminNav({ role, pendingComments = 0, pendingReports = 0, pendingMessages = 0, pendingVoice = 0, shop }: { role: Role; pendingComments?: number; pendingReports?: number; pendingMessages?: number; pendingVoice?: number; /** Only for the shop's owner: orders waiting. */ shop?: number }) {
   const pathname = usePathname();
   const allowed = (href: string) => {
+    if (href === "/admin/shop/") return shop !== undefined;
     const section = sectionOfPath(href);
     return !section || can(role, section);
   };
@@ -76,6 +78,7 @@ export function AdminNav({ role, pendingComments = 0, pendingReports = 0, pendin
               {i.href === "/admin/comments/" && pendingComments > 0 && <span className="a-badge">{pendingComments.toLocaleString("fa-IR")}</span>}
               {i.href === "/admin/messages/" && pendingMessages > 0 && <span className="a-badge">{pendingMessages.toLocaleString("fa-IR")}</span>}
               {i.href === "/admin/voice/" && pendingVoice > 0 && <span className="a-badge">{pendingVoice.toLocaleString("fa-IR")}</span>}
+              {i.href === "/admin/shop/" && !!shop && <span className="a-badge">{shop.toLocaleString("fa-IR")}</span>}
               {i.href === "/admin/fan-reports/" && pendingReports > 0 && <span className="a-badge">{pendingReports.toLocaleString("fa-IR")}</span>}
             </Link>
           ))}
