@@ -755,8 +755,9 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 }
 .footer-copy p { margin: 0; }
 .footer-seal { margin: 0; text-align: center; font-size: 0.75rem; }
-.footer-seal div { display: grid; place-items: center; width: 116px; height: 116px; margin: 0 auto 6px; padding: 8px; border-radius: 14px; background: #fff; }
-.site-footer .footer-seal a { display: block; padding: 0; min-height: 0; }
+.footer-seal div { display: grid; place-items: center; width: 116px; height: 116px; margin: 0 auto 6px; border-radius: 14px; background: #fff; }
+/* The link fills the box, so it works before the seal's picture has come, too. */
+.site-footer .footer-seal a { display: grid; place-items: center; width: 116px; height: 116px; padding: 8px; }
 .footer-seal img { display: block; max-width: 100px; max-height: 100px; }
 .footer-credit a { color: var(--acc-500); font-weight: 700; text-decoration: none; }
 .footer-credit a:hover { text-decoration: underline; }
