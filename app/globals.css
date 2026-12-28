@@ -1570,11 +1570,46 @@ html[data-voice] .app-invite { display: none; }
 .vpanel .vtools { grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); }
 .vpanel .vtool { font-size: 0.78rem; }
 .vwait { flex: none; position: relative; min-width: 56px; border: 0; border-radius: 16px; background: var(--gold-grad); font-size: 1.5rem; cursor: pointer; }
+.vwait.vtalk { display: grid; place-items: center; background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
 @media (max-width: 480px) {
-  .vdock-main:has(.vwait) .vbars { display: none; }
-  .vdock-main:has(.vwait) .vmic { gap: 7px; padding: 6px 8px; font-size: 0.82rem; }
-  .vdock-main:has(.vwait) .vmic-pic { width: 42px; height: 42px; }
-  .vdock-main:has(.vwait) .vexit { min-width: 0; width: 68px; padding: 4px; }
+  .vdock-main .vbars { display: none; }
+  .vdock-main .vmic { gap: 7px; padding: 6px 8px; font-size: 0.82rem; }
+  .vdock-main .vmic-pic { width: 42px; height: 42px; }
+  .vdock-main .vexit { min-width: 0; width: 66px; padding: 4px; }
+  .vdock-main .vwait { min-width: 52px; }
+  /* Four buttons in a row: the microphone's colour and picture are enough. */
+  .vdock-main:has(.vhandup) .vmic { justify-content: center; }
+  .vdock-main:has(.vhandup) .vmic > span:nth-child(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+/* The written chat: below the speakers on a phone, at the side on a wide screen. */
+.vchat { scroll-margin-bottom: calc(200px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; border: 1px solid var(--line-gold); border-radius: 18px; background: var(--surface-2); }
+.vchat ul { flex: 1; list-style: none; margin: 0; padding: 0 2px; min-height: 120px; max-height: 270px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; }
+.vchat li { padding: 8px 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+.vchat li.is-me { border-color: var(--line-gold); background: var(--acc-soft); }
+.vchat li.vchat-none { margin: auto; border: 0; background: none; color: var(--muted); text-align: center; }
+.vchat li p { margin: 4px 0; overflow-wrap: anywhere; line-height: 1.8; }
+.vchat-by, .vchat-votes { display: flex; align-items: center; gap: 8px; }
+.vchat button { font: inherit; cursor: pointer; }
+.vchat button:disabled { cursor: default; }
+.vchat-by button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 0.85rem; }
+.vchat-by b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vchat-by .vchat-del { flex: none; justify-content: center; width: 40px; height: 40px; margin-inline-start: auto; border-radius: 10px; background: color-mix(in srgb, #c81e2b 16%, transparent); color: var(--loss-text); }
+.vchat-votes button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 58px; min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 99px; background: none; color: var(--text-2); font-size: 0.82rem; font-weight: 700; }
+.vchat-votes .is-down svg { transform: scaleY(-1); }
+.vchat-votes [aria-pressed="true"] { color: #fff; border-color: transparent; background: #1f8f4d; }
+.vchat-votes .is-down[aria-pressed="true"] { background: #b91c2a; }
+.vchat form { display: flex; gap: 8px; }
+.vchat input { scroll-margin-bottom: 14px; flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
+.vchat form button { flex: none; display: grid; place-items: center; width: 50px; border: 0; border-radius: 14px; background: var(--gold-grad); color: var(--on-acc); }
+.vchat form button:disabled { opacity: 0.5; }
+[dir="ltr"] .vchat form svg { transform: scaleX(-1); }
+html[data-typing] :is(.vdock, .tabbar) { display: none; }
+@media (min-width: 1000px) {
+  .quiz:has(.vlive) { max-width: 1140px; }
+  .vlive { position: relative; min-height: 620px; align-content: start; padding-inline-end: 376px; }
+  .vlive .vchat { position: absolute; inset-block: 0; inset-inline-end: 0; width: 360px; max-height: 680px; }
+  .vlive .vchat ul { max-height: none; }
+  .vtalk.vtalk { display: none; }
 }
 .vwait b { position: absolute; top: -8px; inset-inline-end: -4px; min-width: 24px; padding: 0 6px; border-radius: 99px; background: #c81e2b; color: #fff; font-size: 0.8rem; line-height: 24px; }
 .vbar { position: fixed; z-index: 55; inset: auto 12px 14px; max-width: 460px; margin-inline: auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: #16301f; color: #fff; border: 1px solid #2fb866; box-shadow: 0 10px 34px rgb(0 0 0 / 0.45); }

@@ -3,6 +3,7 @@
 
 import crypto from "node:crypto";
 import { badWord } from "./bad-words.ts";
+import { MAX_CHAT } from "./voice-limits.ts";
 
 /** The section's name, everywhere on the site (its English and Arabic are in lib/i18n/dict.ts). */
 export const VOICE_NAME = "سکو";
@@ -66,6 +67,13 @@ export function titleProblem(title: string): string | undefined {
   if (title.length < 3 || title.length > MAX_TITLE) return "عنوان اتاق باید بین ۳ تا ۶۰ حرف باشد.";
   if (/https?:|www\.|\.(com|ir|me)\b|@|t\.me/i.test(title)) return "در عنوان اتاق لینک یا آیدی نگذارید.";
   if (badWord(title)) return "در عنوان اتاق کلمهٔ نامناسب هست.";
+}
+
+export function chatProblem(text: string): string | undefined {
+  if (!text) return "چیزی بنویسید.";
+  if (text.length > MAX_CHAT) return "هر پیام حداکثر ۲۰۰ حرف است.";
+  if (/https?:|www\.|\.(com|ir|me)\b|@\w|t\.me/i.test(text) || /(?:[0-9۰-۹٠-٩][\s-]?){10,}/.test(text)) return "در پیام لینک، آیدی یا شماره نگذارید.";
+  if (badWord(text)) return "در پیام کلمهٔ نامناسب هست؛ با احترام بنویسید.";
 }
 
 /** Why the room should be closed now, if it should. */

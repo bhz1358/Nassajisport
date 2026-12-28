@@ -57,7 +57,7 @@ async function api<T>(method: string, body: object, grant: object): Promise<T> {
   if (!res.ok) throw new ApiError(((await res.json().catch(() => null)) as { code?: string } | null)?.code ?? String(res.status));
   return (await res.json()) as T;
 }
-const inRoom = <T>(method: string, room: string, body: object = {}) => api<T>(method, { room, ...body }, { roomAdmin: true, room });
+export const inRoom = <T>(method: string, room: string, body: object = {}) => api<T>(method, { room, ...body }, { roomAdmin: true, room });
 /** Takes someone out; the entry they hold (made before this second) stops working too. */
 const remove = (room: string, identity: string) => inRoom("RemoveParticipant", room, { identity, revokeTokenTs: Math.floor(Date.now() / 1000) + 1 });
 /** The person or the room being gone already is as good as done. */
@@ -69,7 +69,7 @@ const orGone = (p: Promise<unknown>) =>
     },
   );
 
-async function peopleIn(id: string): Promise<Participant[]> {
+export async function peopleIn(id: string): Promise<Participant[]> {
   try {
     return (await inRoom<{ participants?: Participant[] }>("ListParticipants", id)).participants ?? [];
   } catch (e) {
@@ -106,9 +106,9 @@ export async function voiceAnswers(): Promise<boolean> {
 
 type Result<T = object> = ({ error?: undefined } & T) | { error: string };
 const SOUND_DOWN = "سرور صدا جواب نمی‌دهد. کمی بعد دوباره امتحان کنید.";
-const GONE = "این اتاق بسته شده است.";
+export const GONE = "این اتاق بسته شده است.";
 /** Runs a step that needs LiveKit; its failure becomes a message for the fan. */
-async function guard<T extends object>(f: () => Promise<Result<T>>): Promise<Result<T>> {
+export async function guard<T extends object>(f: () => Promise<Result<T>>): Promise<Result<T>> {
   try {
     return await f();
   } catch (e) {
@@ -247,6 +247,8 @@ export const sendOut = (fan: Fan, id: string, who: string) =>
 
 async function close(id: string, by: VoiceRoom["endedBy"]) {
   patchRoom(id, () => ({ ended: new Date().toISOString(), endedBy: by, key: undefined, let: undefined, votes: undefined }));
+  const { [id]: _, ...chats } = readStore<Record<string, unknown>>("voice-chat", () => ({}));
+  writeStore("voice-chat", chats);
   await orGone(api("DeleteRoom", { room: id }, { roomCreate: true }));
 }
 export const endVoiceRoom = (id: string, by: Fan | "admin") =>

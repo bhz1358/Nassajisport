@@ -6,13 +6,14 @@ import { FanAvatar } from "../../predict/FanAvatar";
 import { joinRoom, leaveRoom, playSound, setMic, useVoice, vote, voicePost, type Person } from "../live";
 import { MicIcon } from "../MicIcon";
 import { Bars, Crown, Headset, ToolIcon } from "../art";
+import { Chat } from "./Chat";
 import { Clock } from "./Clock";
 import { InviteSheet } from "./InviteSheet";
 import { Sheet, Tool } from "./Sheet";
 
-type Props = { id: string; title: string; host: string; mine: boolean; /** May invite fans by name or all of them. */ invites: boolean; count: number; /** Only invited fans may come in. */ locked: boolean; /** The secret of the invitation link, for the host and the admin. */ linkKey?: string; /** The one this fan came with. */ myKey?: string; /** This fan isn't invited. */ shut: boolean; login?: { href: string; label: string; text: string } };
+type Props = { id: string; title: string; host: string; mine: boolean; /** May invite fans by name or all of them. */ invites: boolean; /** May remove lines of the chat. */ cleans: boolean; count: number; /** Only invited fans may come in. */ locked: boolean; /** The secret of the invitation link, for the host and the admin. */ linkKey?: string; /** The one this fan came with. */ myKey?: string; /** This fan isn't invited. */ shut: boolean; login?: { href: string; label: string; text: string } };
 
-export function RoomView({ id, title, host, mine, invites, count, locked, linkKey, myKey, shut, login }: Props) {
+export function RoomView({ id, title, host, mine, invites, cleans, count, locked, linkKey, myKey, shut, login }: Props) {
   const tr = useTr();
   const router = useSiteRouter();
   const v = useVoice();
@@ -27,6 +28,9 @@ export function RoomView({ id, title, host, mine, invites, count, locked, linkKe
   const role = me?.role ?? "listener";
   const wasRole = useRef(role);
   const queue = useRef<HTMLDivElement>(null);
+  const chat = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(0);
+  const unread = v.chat.filter((l) => l.at > seen && l.by !== me?.id).length;
   const scene = useRef<HTMLElement>(null);
 
   // On a phone the speakers come right under the site's header as the fan walks in (once they are drawn).
@@ -149,6 +153,8 @@ export function RoomView({ id, title, host, mine, invites, count, locked, linkKe
         </div>
       )}
 
+      <Chat url={url} id={id} me={me?.id} lines={v.chat} votes={v.chatVotes} box={chat} cleans={cleans} onPerson={setPicked} onSeen={setSeen} />
+
       <section className="vpanel">
         {mine && <h2 className="vhead"><Crown size={18} /> {tr("ابزار مدیر اتاق")}</h2>}
         <div className="vtools vmore">
@@ -227,7 +233,8 @@ export function RoomView({ id, title, host, mine, invites, count, locked, linkKe
               <span>{me?.hand ? tr("پایین آوردن دست") : tr("می‌خواهم حرف بزنم")}</span>
             </button>
           )}
-          {mine && hands.length > 0 && <button type="button" className="vwait" onClick={toQueue} aria-label={tr("✋ منتظر نوبت ({0})", tr.num(hands.length))}>✋<b>{tr.num(hands.length)}</b></button>}
+          {mine && hands.length > 0 && <button type="button" className="vwait vhandup" onClick={toQueue} aria-label={tr("✋ منتظر نوبت ({0})", tr.num(hands.length))}>✋<b>{tr.num(hands.length)}</b></button>}
+          <button type="button" className="vwait vtalk" onClick={() => chat.current?.scrollIntoView({ block: "end", behavior: "smooth" })} aria-label={tr("گفتگوی نوشتاری")}><ToolIcon name="chat" size={28} />{unread > 0 && <b>{tr.num(unread)}</b>}</button>
           <button type="button" className="vexit" onClick={() => leaveRoom()}><ToolIcon name="leave" size={26} /><span>{tr("خروج از اتاق")}</span></button>
         </div>
       </div>

@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import test from "node:test";
 import { DICT } from "../lib/i18n/dict.ts";
-import { castVote, closeReason, HOST_GONE_MS, joinClaims, liveToken, mayEnter, permissionOf, ROOM_MAX_MS, roleIn, shownOf, titleProblem } from "../lib/voice-rules.ts";
+import { castVote, chatProblem, closeReason, HOST_GONE_MS, joinClaims, liveToken, mayEnter, permissionOf, ROOM_MAX_MS, roleIn, shownOf, titleProblem } from "../lib/voice-rules.ts";
 
 const read = (t) => JSON.parse(Buffer.from(t.split(".")[1], "base64url"));
 const room = { id: "r1", title: "بعد از بازی", host: "a", speakers: ["b"], out: [], at: "2026-12-27T18:00:00.000Z", hostSeen: "2026-12-27T18:10:00.000Z", peak: 3 };
@@ -26,6 +26,11 @@ test("votes: one for each fan, changed or taken back; only the numbers are shown
   votes = castVote(castVote(votes, "b", "c", -1), "b", "e", 0);
   assert.deepEqual(shownOf({ votes }, "b"), { spoke: "", up: "", down: "2" });
   assert.deepEqual(shownOf({ votes }, "a"), { spoke: "", up: "", down: "" });
+});
+
+test("the written chat: no swearing, links, usernames or phone numbers", () => {
+  for (const ok of ["نساجی امشب عالی بود!", "۳ بر ۱ می‌بریم، هفتهٔ ۱۸", "سال ۱۴۰۵ سال ماست 💚"]) assert.equal(chatProblem(ok), undefined, ok);
+  for (const bad of ["", "بی‌شرف", "بیا t.me/abc", "کانال @abc", "شماره‌ام ۰۹۱۱ ۲۳۴ ۵۶۷۸", "x".repeat(201)]) assert.ok(chatProblem(bad), bad);
 });
 
 test("a listener's token can't publish; a speaker's only the microphone, only in this room", () => {
@@ -61,7 +66,7 @@ test("room titles: no links, no swearing", () => {
 });
 
 test("everything the rooms say has an English and an Arabic version", () => {
-  const src = ["lib/voice.ts", "lib/voice-rules.ts", ...["live.ts", "VoiceBar.tsx", "lobby.tsx", "page.tsx", "[id]/page.tsx", "[id]/Room.tsx", "[id]/InviteSheet.tsx", "[id]/Clock.tsx"].map((f) => `app/(site)/rooms/${f}`)].map((f) => fs.readFileSync(f, "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "")).join("\n");
+  const src = ["lib/voice.ts", "lib/voice-chat.ts", "lib/voice-rules.ts", ...["live.ts", "VoiceBar.tsx", "lobby.tsx", "page.tsx", "[id]/page.tsx", "[id]/Room.tsx", "[id]/InviteSheet.tsx", "[id]/Clock.tsx", "[id]/Chat.tsx"].map((f) => `app/(site)/rooms/${f}`)].map((f) => fs.readFileSync(f, "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "")).join("\n");
   const missing = [...src.matchAll(/"([^"\n]*[\u0600-\u06ff][^"\n]*)"/g)].map((m) => m[1]).filter((k) => k !== "؟" && k !== "، " && !DICT[k]);
   assert.deepEqual([...new Set(missing)], []);
 });

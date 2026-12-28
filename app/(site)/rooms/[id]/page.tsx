@@ -56,7 +56,7 @@ export default async function RoomPage(props: Props) {
         {r.ended || !voiceOn() ? (
           <p className="vempty">{tr("این اتاق بسته شده است.")}</p>
         ) : (
-          <RoomView id={r.id} title={r.title} host={tr.fan(host?.name ?? "؟")} mine={mine} invites={invites} locked={!!r.key} linkKey={mine || admin ? r.key : undefined} myKey={key} shut={!!fan && !admin && !mayEnter(r, fan.id, key)} count={(await roomCounts())[r.id] ?? 0} login={login} />
+          <RoomView id={r.id} title={r.title} host={tr.fan(host?.name ?? "؟")} mine={mine} invites={invites} cleans={mine || admin} locked={!!r.key} linkKey={mine || admin ? r.key : undefined} myKey={key} shut={!!fan && !admin && !mayEnter(r, fan.id, key)} count={(await roomCounts())[r.id] ?? 0} login={login} />
         )}
       </section>
     </div>

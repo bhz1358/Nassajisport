@@ -5,6 +5,7 @@ import { getPanelUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { inviteChoices, inviteOnOpen, inviteToRoom, type Inviter } from "@/lib/room-invites";
 import { addSpoken, askToHost, endVoiceRoom, getVoice, hostState, joinVoiceRoom, lockRoom, muteSpeaker, openRoom, openVoiceRoom, raiseHand, reportVoice, sendOut, setSpeaker, voteSpeaker } from "@/lib/voice";
+import { readChat, removeChat, voteChat, writeChat } from "@/lib/voice-chat";
 
 /** Who may invite fans from inside a room: the admin, and its host if the admin allowed that fan to open rooms. */
 async function inviter(room: string, fanId: string): Promise<Inviter | undefined> {
@@ -57,6 +58,10 @@ export async function POST(req: Request) {
         return { sent: inviteToRoom(room, body.all === true ? "all" : ids, by === "host", false) };
       }
       case "vote": return voteSpeaker(fan, id, who, body.v === 1 ? 1 : body.v === -1 ? -1 : 0);
+      case "chat": return readChat(fan, id);
+      case "say": return writeChat(fan, id, s("text"));
+      case "sayvote": return voteChat(fan, id, s("line"), body.v === 1 ? 1 : body.v === -1 ? -1 : 0);
+      case "unsay": return removeChat(fan, id, s("line"), (await inviter(id, fan.id)) === "admin");
       case "spoke": return addSpoken(fan, id, Number(body.s) || 0);
       case "lock":
         if (openRoom(id)?.host !== fan.id && (await inviter(id, fan.id)) !== "admin") return { error: "این کار فقط با مدیر اتاق است." };

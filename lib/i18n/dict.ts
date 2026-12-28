@@ -996,6 +996,16 @@ const UI: Record<string, [string, string]> = {
   "مخالفم": ["I disagree", "لا أوافق"],
   "رأی به {0}": ["Vote on {0}", "التصويت على {0}"],
   "برای رأی دادن وارد اتاق شوید.": ["Join the room to vote.", "ادخل الغرفة للتصويت."],
+  "گفتگوی نوشتاری": ["Written chat", "الدردشة المكتوبة"],
+  "هنوز کسی چیزی ننوشته است؛ شما شروع کنید.": ["Nobody has written anything yet; you start.", "لم يكتب أحد شيئًا بعد؛ ابدأ أنت."],
+  "حذف پیام": ["Remove the message", "حذف الرسالة"],
+  "نظرتان را بنویسید…": ["Write your comment…", "اكتب تعليقك…"],
+  "برای نوشتن و رأی دادن وارد اتاق شوید.": ["Join the room to write and vote.", "ادخل الغرفة للكتابة والتصويت."],
+  "کمی آهسته‌تر؛ چند ثانیه بعد دوباره بفرستید.": ["A little slower; send it again in a few seconds.", "على مهلك؛ أرسلها مجددًا بعد ثوانٍ."],
+  "چیزی بنویسید.": ["Write something.", "اكتب شيئًا."],
+  "هر پیام حداکثر ۲۰۰ حرف است.": ["A message can have at most 200 characters.", "الحد الأقصى للرسالة ٢٠٠ حرف."],
+  "در پیام لینک، آیدی یا شماره نگذارید.": ["No links, usernames or phone numbers in messages.", "لا تضع روابط أو معرّفات أو أرقامًا في الرسالة."],
+  "در پیام کلمهٔ نامناسب هست؛ با احترام بنویسید.": ["The message has an inappropriate word; please be respectful.", "في الرسالة كلمة غير لائقة؛ اكتب باحترام."],
 };
 
 export const DICT: Record<string, [string, string]> = { ...NAMES, ...UI };
