@@ -26,6 +26,9 @@ import { VoiceBar } from "./rooms/VoiceBar";
 import { voiceOn } from "@/lib/voice";
 import { VOICE_NAME } from "@/lib/voice-rules";
 
+/** The e-namad trust seal, exactly as enamad.ir gave it: it must not be changed. */
+const ENAMAD = `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9523755&Code=cXCLstArM3F3pMsgbFsU42BFfOt1e1hG'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9523755&Code=cXCLstArM3F3pMsgbFsU42BFfOt1e1hG' alt='' style='cursor:pointer' code='cXCLstArM3F3pMsgbFsU42BFfOt1e1hG'></a>`;
+
 /** The newest Android app version (android/app/build.gradle versionName). */
 const LATEST_APP = [1, 6];
 
@@ -134,6 +137,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <LangLinks />
             <SocialIcons links={social} className="footer-social" />
             <Link href="/app/" className="footer-app">{tr("📱 نصب اپلیکیشن نساجی اسپرت")}</Link>
+            <figure className="footer-seal">
+              <div dangerouslySetInnerHTML={{ __html: ENAMAD }} />
+              <figcaption>{tr("نماد اعتماد الکترونیکی")}</figcaption>
+            </figure>
           </div>
           <div className="footer-copy">
             <p>{tr.rich("© {0}. تمامی حقوق محفوظ است.", tr.x(settings.title))}</p>
