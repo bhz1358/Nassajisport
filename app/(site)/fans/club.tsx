@@ -143,7 +143,7 @@ async function Voice() {
   const fan = await currentFan();
   return (
     <div className="club-row">
-      <Icon name="stand" />
+      <Icon name="cafe" />
       <div>
         <h3>{tr(VOICE_NAME)}</h3>
         <p>{rooms.length ? tr("🔴 زنده: {0}", rooms[0].title) : tr("اتاق صوتی هواداران؛ بیا و حرف بزن")}</p>

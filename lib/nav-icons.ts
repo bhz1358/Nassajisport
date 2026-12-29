@@ -23,8 +23,8 @@ const ICONS = {
   app: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 5v12h8V5zM11 18.5V20h2v-1.5z",
   link: "M14 3h7v7h-2.5V7.3l-8 8-1.8-1.8 8-8H14zM4 5h7v2.5H5.5v11h11V13H19v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
   grid: "M3 3h18v18H3zM5 5v3.5h3.5V5zM10.2 5v3.5h3.6V5zM10.2 10.2v3.6h3.6v-3.6zM15.5 10.2v3.6H19v-3.6zM5 15.5V19h3.5v-3.5zM15.5 15.5V19H19v-3.5z",
-  /** «سکو»: the steps of the stand with a microphone above them. */
-  stand: "M3 21.5v-4h5V14h5v-3.5h4.5V7H22v14.5zM6 1.5a1.6 1.6 0 0 1 1.6 1.6v3.3a1.6 1.6 0 0 1-3.2 0V3.1A1.6 1.6 0 0 1 6 1.5zM2.2 6.4h1.4a2.4 2.4 0 0 0 4.8 0h1.4a3.8 3.8 0 0 1-3.1 3.7V12H5.3v-1.9a3.8 3.8 0 0 1-3.1-3.7z",
+  /** «کافه نساجی»: a cup whose steam is a sound wave. */
+  cafe: "M3 10h14.5v1.2h1.3a3.7 3.7 0 0 1 0 7.4h-2A6.5 6.5 0 0 1 11 21.5H9.5A6.5 6.5 0 0 1 3 15zM17.5 13.3v2.2q0 .5-.1 1h1.4a1.6 1.6 0 0 0 0-3.2zM5.9 4.2a.9.9 0 0 1 1.8 0v2.8a.9.9 0 0 1-1.8 0zM9.350 2.2a.9.9 0 0 1 1.8 0v5a.9.9 0 0 1-1.8 0zM12.8 3.7a.9.9 0 0 1 1.8 0v3.3a.9.9 0 0 1-1.8 0z",
   bag: "M8 7V6a4 4 0 0 1 8 0v1h4l1 13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2L4 7zM10 7h4V6a2 2 0 0 0-4 0z",
   more: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z",
 } as const;
@@ -36,7 +36,7 @@ const BY_PATH: [string, keyof typeof ICONS][] = [
   ["/category/news/", "news"], ["/category/video/", "video"], ["/category/review/", "chart"], ["/category/press-conference/", "mic"],
   ["/category/midnight-stories/", "moon"], ["/category/youth/", "star"], ["/category/article/", "pen"], ["/category/hazfi-cup/", "cup"],
   ["/category/fan-reporter/", "camera"], ["/team/", "team"], ["/league/", "league"], ["/messages/", "message"], ["/fan-reporter/", "camera"],
-  ["/quiz/", "quiz"], ["/penalty/", "league"], ["/crossword/", "grid"], ["/rooms/", "stand"], ["/shop/", "bag"], ["/contact/", "phone"], ["/predict/", "target"], ["/ratings/", "star"], ["/fans/", "fans"], ["/match-reports/", "news"], ["/search/", "search"], ["/app/", "app"],
+  ["/quiz/", "quiz"], ["/penalty/", "league"], ["/crossword/", "grid"], ["/rooms/", "cafe"], ["/shop/", "bag"], ["/contact/", "phone"], ["/predict/", "target"], ["/ratings/", "star"], ["/fans/", "fans"], ["/match-reports/", "news"], ["/search/", "search"], ["/app/", "app"],
 ];
 const BY_WORD: [RegExp, keyof typeof ICONS][] = [
   [/خانه|صفحه.?اصلی/, "home"], [/نیمه.?شب/, "moon"], [/نشست|رادیو|مصاحبه|پادکست/, "mic"], [/ویدیو|فیلم|رسانه|تلویزیون/, "video"], [/عکس|تصویر|گالری|خبرنگار/, "camera"],

@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import { getFans, type Fan } from "./fans";
 import { readStore, writeStore } from "./store";
-import type { RoomTime } from "./voice-limits";
+import type { ChatEvent, RoomTime } from "./voice-limits";
 import {
-  closeReason, joinClaims, liveToken, LIMIT, MAX_ROOMS, MAX_SPEAKERS, permissionOf, roleIn, titleProblem,
+  aboutProblem, closeReason, joinClaims, liveToken, LIMIT, MAX_ROOMS, MAX_SPEAKERS, permissionOf, roleIn, titleProblem,
   type Role, type VoiceReport, type VoiceRoom, mayEnter, castVote, endOf, shownOf, type Limit, type Vote } from "./voice-rules";
 
 // Voice rooms: who may open one, the open rooms and the reports are in the store "voice"; the
@@ -129,18 +129,33 @@ export async function guard<T extends object>(f: () => Promise<Result<T>>): Prom
 const newKey = () => crypto.randomBytes(9).toString("base64url");
 
 /** `closed`: only invited fans may come in. */
-export function openVoiceRoom(fan: Fan, title: string, closed = false): Result<{ id: string }> {
+export function openVoiceRoom(fan: Fan, title: string, closed = false, about = ""): Result<{ id: string }> {
   if (!voiceOn()) return { error: "اتاق‌های صوتی فعلاً بسته است." };
   if (!canHost(fan.id)) return { error: "شما هنوز اجازهٔ ساختن اتاق ندارید." };
-  const problem = titleProblem(title);
+  const problem = titleProblem(title) ?? aboutProblem(about);
   if (problem) return { error: problem };
   const open = openRooms();
   if (open.some((r) => r.host === fan.id)) return { error: "شما یک اتاق باز دارید؛ اول آن را ببندید." };
   if (open.length >= MAX_ROOMS) return { error: "الان همهٔ اتاق‌ها پر است. کمی بعد دوباره امتحان کنید." };
   const at = new Date().toISOString();
-  const room: VoiceRoom = { id: crypto.randomBytes(6).toString("hex"), title, host: fan.id, speakers: [], out: [], at, hostSeen: at, peak: 0, ...limitOf(fan.id), ...(closed ? { key: newKey() } : {}) };
+  const room: VoiceRoom = { id: crypto.randomBytes(6).toString("hex"), title, host: fan.id, speakers: [], out: [], at, hostSeen: at, peak: 0, ...(about ? { about } : {}), ...limitOf(fan.id), ...(closed ? { key: newKey() } : {}) };
   save({ rooms: [room, ...getVoice().rooms].slice(0, 200) });
   return { id: room.id };
+}
+
+/** Tells something to everyone in the room (they take it only from the site: app/(site)/rooms/live.ts). */
+export const tellRoom = (id: string, e: ChatEvent) => inRoom("SendData", id, { data: Buffer.from(JSON.stringify(e)).toString("base64"), kind: "RELIABLE", topic: "chat" });
+
+/** The host (or the admin) writes what the talk is about; everyone in the room sees it at once. */
+export function describeRoom(fan: Fan, id: string, about: string, admin: boolean): Result {
+  const r = openRoom(id);
+  if (!r) return { error: GONE };
+  if (r.host !== fan.id && !admin) return { error: "این کار فقط با مدیر اتاق است." };
+  const problem = aboutProblem(about);
+  if (problem) return { error: problem };
+  patchRoom(id, () => ({ about: about || undefined }));
+  void tellRoom(id, { about }).catch(() => {});
+  return {};
 }
 
 /** Invited: these fans may come in, with or without the secret link. */
@@ -333,7 +348,7 @@ export function setHost(fanId: string, on: boolean, limit?: Partial<Limit>): boo
     patchRoom(room.id, () => limitOf(fanId));
     const time = timeOf(room.id);
     // Everyone's clock follows; a room whose time is already over closes now.
-    void inRoom("SendData", room.id, { data: Buffer.from(JSON.stringify({ time })).toString("base64"), kind: "RELIABLE", topic: "chat" }).catch(() => {}).then(() => sweepRooms()).catch((e) => console.error("voice:", (e as Error).message));
+    void tellRoom(room.id, { time }).catch(() => {}).then(() => sweepRooms()).catch((e) => console.error("voice:", (e as Error).message));
   }
   return asked;
 }

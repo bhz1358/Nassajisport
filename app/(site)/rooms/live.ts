@@ -48,6 +48,8 @@ export type VoiceState = {
   chatVotes: Record<string, number>;
   /** When the room closes (this device's clock; 0: no end) and how long it is open altogether. */
   ends: number;
+  /** The topic, when the host has changed it since this page was drawn. */
+  about?: string;
   length: number;
   /** The browser wants a tap before it plays sound. */
   silent: boolean;
@@ -235,7 +237,8 @@ function chatEvent(e: ChatEvent) {
   const { chat } = state;
   if ("add" in e) {
     if (!chat.some((l) => l.id === e.add.id)) set({ chat: [...chat, e.add].slice(-200) });
-  } else if ("time" in e) set(timeIn(e.time));
+  } else if ("about" in e) set({ about: e.about });
+  else if ("time" in e) set(timeIn(e.time));
   else if ("del" in e) set({ chat: chat.filter((l) => l.id !== e.del) });
   else set({ chat: chat.map((l) => (l.id === e.vote ? { ...l, up: e.up, down: e.down } : l)) });
 }

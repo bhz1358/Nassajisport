@@ -72,7 +72,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   ].map(({ label, href, ...m }) => ({ label: tr.x(label), href, icon: navIcon({ label, href }), ...("only" in m ? { only: m.only as "phone" } : {}) }));
   // Only once the sound server is set up (deploy/voice.sh) and the section is on.
   const voice = voiceOn();
-  if (voice) moreItems.unshift({ label: tr("{0} (اتاق صوتی)", tr(VOICE_NAME)), href: "/rooms/", icon: navPath("stand") });
+  if (voice) moreItems.unshift({ label: tr("{0} (اتاق صوتی)", tr(VOICE_NAME)), href: "/rooms/", icon: navPath("cafe") });
   if (await canSeeShop()) moreItems.unshift({ label: tr("فروشگاه"), href: "/shop/", icon: navPath("bag") });
   if (ticketsUrl) moreItems.push({ label: tr("خرید بلیت"), href: ticketsUrl, icon: navPath("link") });
   if (!inApp) moreItems.push({ label: tr("دانلود اپلیکیشن"), href: appHref === apk ? apk! : "/app/", icon: navPath("app"), download: appHref === apk });

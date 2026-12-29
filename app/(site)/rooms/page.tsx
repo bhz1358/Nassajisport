@@ -6,7 +6,6 @@ import { shareMeta } from "@/lib/seo-site";
 import { canHost, hostState, limitOf, openRooms, roomCounts, voiceOn } from "@/lib/voice";
 import { MAX_SPEAKERS, VOICE_NAME } from "@/lib/voice-rules";
 import { FanAvatar } from "../predict/ui";
-import { navPath } from "@/lib/nav-icons";
 import { Bars, ToolIcon } from "./art";
 import { AskHost, LobbyRefresh, OpenRoom } from "./lobby";
 
@@ -30,11 +29,13 @@ export default async function RoomsPage() {
   return (
     <div className="quiz">
       <section className="panel">
-        <h1 className="vtitle">
-          <span className="vlogo" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d={navPath("stand")} fill="currentColor" fillRule="evenodd" /></svg></span>
-          {tr(VOICE_NAME)}
-        </h1>
-        <p className="pen-intro">{tr("اتاق صوتی هواداران نساجی: وارد اتاق شوید، گوش بدهید و اگر حرفی دارید دست بلند کنید.")}</p>
+        <header className="cafe-head">
+          <span className="cafe-cup" aria-hidden="true"><i /><i /><i /><svg viewBox="0 9 24 13" width="58"><path d="M3 10h14.5v1.2h1.3a3.7 3.7 0 0 1 0 7.4h-2A6.5 6.5 0 0 1 11 21.5H9.5A6.5 6.5 0 0 1 3 15zM17.5 13.3v2.2q0 .5-.1 1h1.4a1.6 1.6 0 0 0 0-3.2z" fill="currentColor" fillRule="evenodd" /></svg></span>
+          <div>
+            <h1>{tr(VOICE_NAME)}</h1>
+            <p>{tr("اتاق صوتی هواداران نساجی: وارد اتاق شوید، گوش بدهید و اگر حرفی دارید دست بلند کنید.")}</p>
+          </div>
+        </header>
         {!on ? (
           <p className="muted">{tr("اتاق‌های صوتی فعلاً بسته است.")}</p>
         ) : (
@@ -50,6 +51,7 @@ export default async function RoomsPage() {
                         <span className="vlive-tag">{tr("زنده")}</span>
                         {r.key && <span className="vlock-tag"><ToolIcon name="lock" size={14} /> {tr("فقط با دعوت")}</span>}
                         <h2>{r.title}</h2>
+                        {r.about && <p className="vabout-short">{r.about}</p>}
                         <p>{tr("مدیر: {0}", tr.fan(host?.name ?? "؟"))} · {tr("{0} نفر در اتاق", tr.num(counts[r.id] ?? 0))}</p>
                       </div>
                       <Link href={`/rooms/${r.id}/`} className="btn btn-gold">{tr("ورود به اتاق")}</Link>
@@ -66,9 +68,9 @@ export default async function RoomsPage() {
         )}
       </section>
       <section className="panel">
-        <h2>{tr("سکو چطور کار می‌کند؟")}</h2>
+        <h2>{tr("کافه نساجی چطور کار می‌کند؟")}</h2>
         <ul className="quiz-rules">
-          <li>{tr("سکو جای حرف زدن زندهٔ هواداران است؛ با صدا، بدون تصویر")}</li>
+          <li>{tr("کافه نساجی جای حرف زدن زندهٔ هواداران است؛ با صدا، بدون تصویر")}</li>
           <li>{tr("اتاق‌های مختلف با موضوع‌های مختلف باز می‌شود: تحلیل بازی، نقل‌وانتقالات، خاطره‌های سکوها و …")}</li>
           <li>{tr("ساختن اتاق با اجازهٔ مدیر سایت است؛ کسی که اتاق را می‌سازد همان‌جا مدیر اتاق است")}</li>
           <li>{tr("مدیر اتاق تعیین می‌کند همهٔ هواداران وارد شوند یا فقط کسانی که دعوتشان کرده یا لینک دعوت را به آن‌ها داده است")}</li>

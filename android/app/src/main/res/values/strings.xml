@@ -6,7 +6,7 @@
     <string name="press_back_again">برای خروج دوباره «بازگشت» را بزنید</string>
     <string name="notice_channel">اطلاعیه‌های نساجی اسپرت</string>
     <string name="notice_channel_desc">پیام‌های مهم: بلیت‌فروشی، تغییر زمان بازی و خبرهای فوری</string>
-    <string name="voice_channel">اتاق صوتی (سکو)</string>
+    <string name="voice_channel">اتاق صوتی (کافه نساجی)</string>
     <string name="voice_on">در اتاق صوتی هستید؛ برای برگشتن بزنید</string>
     <string name="loading">در حال بارگذاری هستیم</string>
 </resources>

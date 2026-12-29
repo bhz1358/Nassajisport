@@ -3,10 +3,10 @@
 
 import crypto from "node:crypto";
 import { badWord } from "./bad-words.ts";
-import { MAX_CHAT } from "./voice-limits.ts";
+import { MAX_ABOUT, MAX_CHAT } from "./voice-limits.ts";
 
 /** The section's name, everywhere on the site (its English and Arabic are in lib/i18n/dict.ts). */
-export const VOICE_NAME = "سکو";
+export const VOICE_NAME = "کافه نساجی";
 
 /** People speaking at once, the host included. */
 export const MAX_SPEAKERS = 8;
@@ -32,6 +32,8 @@ export type Role = "host" | "speaker" | "listener";
 export type VoiceRoom = {
   id: string;
   title: string;
+  /** What will be talked about, in the host's words. */
+  about?: string;
   /** Fan ids: the host, those allowed to speak, those sent out. */
   host: string;
   speakers: string[];
@@ -76,16 +78,24 @@ export function castVote(votes: VoiceRoom["votes"], who: string, by: string, v: 
   return { ...votes, [who]: v ? { ...rest, [by]: v } : rest };
 }
 
+const hasContact = (text: string) => /https?:|www\.|\.(com|ir|me)\b|@\w|t\.me/i.test(text) || /(?:[0-9۰-۹٠-٩][\s-]?){10,}/.test(text);
+
 export function titleProblem(title: string): string | undefined {
   if (title.length < 3 || title.length > MAX_TITLE) return "عنوان اتاق باید بین ۳ تا ۶۰ حرف باشد.";
   if (/https?:|www\.|\.(com|ir|me)\b|@|t\.me/i.test(title)) return "در عنوان اتاق لینک یا آیدی نگذارید.";
   if (badWord(title)) return "در عنوان اتاق کلمهٔ نامناسب هست.";
 }
 
+export function aboutProblem(text: string): string | undefined {
+  if (text.length > MAX_ABOUT) return "شرح موضوع حداکثر ۳۰۰ حرف است.";
+  if (hasContact(text)) return "در شرح موضوع لینک، آیدی یا شماره نگذارید.";
+  if (badWord(text)) return "در شرح موضوع کلمهٔ نامناسب هست.";
+}
+
 export function chatProblem(text: string): string | undefined {
   if (!text) return "چیزی بنویسید.";
   if (text.length > MAX_CHAT) return "هر پیام حداکثر ۲۰۰ حرف است.";
-  if (/https?:|www\.|\.(com|ir|me)\b|@\w|t\.me/i.test(text) || /(?:[0-9۰-۹٠-٩][\s-]?){10,}/.test(text)) return "در پیام لینک، آیدی یا شماره نگذارید.";
+  if (hasContact(text)) return "در پیام لینک، آیدی یا شماره نگذارید.";
   if (badWord(text)) return "در پیام کلمهٔ نامناسب هست؛ با احترام بنویسید.";
 }
 

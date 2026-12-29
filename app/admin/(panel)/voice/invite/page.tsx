@@ -67,7 +67,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
           {faNum(smsFans)} هوادار فقط با پیامک عضو شده‌اند و هر پیامک از اعتبار پنل شما کم می‌کند. در ملی پیامک، بخش «وب‌سرویس خدماتی»، این متن را ثبت کنید و بعد از تأیید، شماره‌اش را اینجا بنویسید:
         </p>
         <p style={{ background: "var(--surface-2)", padding: "10px 14px", borderRadius: 10, margin: "10px 0" }}>
-          هوادار نساجی، اتاق صوتی «{"{0}"}» در سکوی سایت نساجی اسپرت باز شد. ورود: nassajisport.com/rooms
+          هوادار نساجی، اتاق صوتی «{"{0}"}» در کافه نساجی سایت نساجی اسپرت باز شد. ورود: nassajisport.com/rooms
         </p>
         <div className="a-form-row">
           <label className="a-field"><span>شمارهٔ پترن دعوت (خالی = پیامک نرود)</span><input name="smsBody" dir="ltr" inputMode="numeric" defaultValue={d.smsBody ?? ""} /></label>

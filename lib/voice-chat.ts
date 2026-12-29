@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import { getFans, type Fan } from "./fans";
 import { readStore, writeStore } from "./store";
-import { GONE, guard, inRoom, openRoom, openRooms, peopleIn, timeOf } from "./voice";
-import type { ChatEvent, ChatLine, RoomTime } from "./voice-limits";
+import { GONE, guard, openRoom, openRooms, peopleIn, tellRoom, timeOf } from "./voice";
+import type { ChatLine, RoomTime } from "./voice-limits";
 import { chatProblem, type Vote } from "./voice-rules";
 
 // The written chat beside a voice room. It lives as long as the room does. Only the site writes to
@@ -26,7 +26,6 @@ function shown(l: Line, fan?: Fan): ChatLine {
   const up = votes.filter((v) => v === 1).length;
   return { id: l.id, by: l.by, name: fan?.name ?? "؟", avatar: fan?.avatar, text: l.text, at: l.at, up, down: votes.length - up };
 }
-const tellAll = (room: string, e: ChatEvent) => inRoom("SendData", room, { data: Buffer.from(JSON.stringify(e)).toString("base64"), kind: "RELIABLE", topic: "chat" });
 
 const OUTSIDE = { error: "برای نوشتن و رأی دادن وارد اتاق شوید." };
 const BAD = { error: "درخواست نامعتبر." };
@@ -53,7 +52,7 @@ export const writeChat = (fan: Fan, room: string, text: string) =>
     wrote.set(fan.id, Date.now());
     const line: Line = { id: crypto.randomBytes(5).toString("hex"), by: fan.id, text, at: Date.now(), votes: {} };
     save(room, [...linesOf(room), line]);
-    await tellAll(room, { add: shown(line, fan) });
+    await tellRoom(room, { add: shown(line, fan) });
     return {};
   });
 
@@ -67,7 +66,7 @@ export const voteChat = (fan: Fan, room: string, id: string, v: Vote | 0) =>
     const next = { ...line, votes: v ? { ...rest, [fan.id]: v } : rest };
     save(room, linesOf(room).map((l) => (l.id === id ? next : l)));
     const { up, down } = shown(next);
-    await tellAll(room, { vote: id, up, down });
+    await tellRoom(room, { vote: id, up, down });
     return {};
   });
 
@@ -80,6 +79,6 @@ export const removeChat = (fan: Fan, room: string, id: string, admin: boolean) =
     if (!line) return {};
     if (!admin && r.host !== fan.id && line.by !== fan.id) return { error: "این کار فقط با مدیر اتاق است." };
     save(room, linesOf(room).filter((l) => l.id !== id));
-    await tellAll(room, { del: id });
+    await tellRoom(room, { del: id });
     return {};
   });

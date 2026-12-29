@@ -99,7 +99,7 @@ const GIVE_UP = 5;
 async function sendOne(via: Via, f: Fan, room: VoiceRoom, host: string) {
   if (via === "sms") return sendPattern(f.phone, getInvites().smsBody ?? 0, [smsTitle(room.title)]);
   const text =
-    `🎙 اتاق صوتی «${room.title}» در ${VOICE_NAME} باز شد!\n\nمدیر اتاق: ${host}\nبیایید گوش بدهید یا دست بلند کنید و حرف بزنید:\n${siteUrl()}/rooms/${room.id}/` +
+    `🎙 اتاق صوتی «${room.title}» در ${VOICE_NAME} باز شد!\n\n${room.about ? `موضوع بحث: ${room.about}\n\n` : ""}مدیر اتاق: ${host}\nبیایید گوش بدهید یا دست بلند کنید و حرف بزنید:\n${siteUrl()}/rooms/${room.id}/` +
     "\n\nبرای خاموش کردن این پیام‌ها «توقف» را بفرستید.";
   await (via === "bale" ? sendBale(fanChat(f)!, text) : sendTelegram((f.tgChat ?? f.tgId)!, text));
 }

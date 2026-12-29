@@ -7,6 +7,7 @@ import { currentFan, isRegistered } from "@/lib/fans";
 import { currentPoll, isOpenPoll, openDuePolls, photoOf, pollBest, pollResults, pollVotes, seasonRatings } from "@/lib/ratings";
 import { Notice } from "../predict/ui";
 import { PlayerPhoto } from "./PlayerPhoto";
+import { RateSave } from "./RateSave";
 import { submitRatings } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -94,7 +95,7 @@ export default async function RatingsPage({ searchParams }: { searchParams: Prom
                       <fieldset className="ratings-scale">
                         <legend className="sr-only">{tr.rich("نمرهٔ {0}", tr.x(c.name))}</legend>
                         {SCORES.map((n) => (
-                          <label key={n}>
+                          <label key={n} className={n < 5 ? "is-low" : n < 7 ? "is-mid" : n < 9 ? "is-good" : "is-top"}>
                             <input type="radio" name={`s_${c.id}`} value={n} defaultChecked={mine?.scores[c.id] === n} />
                             <span>{tr.num(n)}</span>
                           </label>
@@ -104,7 +105,7 @@ export default async function RatingsPage({ searchParams }: { searchParams: Prom
                   );
                 })}
               </ul>
-              <button type="submit" className="btn btn-primary predict-save">{mine ? tr("به‌روزرسانی نمره‌ها") : tr("ثبت نمره‌ها")}</button>
+              <RateSave total={poll.candidates.length} label={mine ? tr("به‌روزرسانی نمره‌ها") : tr("ثبت نمره‌ها")} />
               {!mine && <p className="muted ratings-help">{tr("میانگین نمره‌ها بعد از ثبت نمرهٔ شما نمایش داده می‌شود.")}</p>}
             </form>
           ) : showResults ? (

@@ -139,6 +139,7 @@ export default async function SquadAdmin({ searchParams }: { searchParams: Promi
         <h2>کادر فنی</h2>
         <form action={saveStaff}>
           <input type="hidden" name="count" value={staffRows.length} />
+          <div className="a-table-wrap">
           <table className="a-table a-table-form">
             <thead>
               <tr>
@@ -177,6 +178,7 @@ export default async function SquadAdmin({ searchParams }: { searchParams: Promi
               ))}
             </tbody>
           </table>
+          </div>
           <SubmitButton>ذخیره کادر فنی</SubmitButton>
         </form>
       </section>

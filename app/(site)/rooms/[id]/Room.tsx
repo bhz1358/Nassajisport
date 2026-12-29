@@ -7,14 +7,15 @@ import { joinRoom, leaveRoom, playSound, setMic, useVoice, vote, voicePost, type
 import { MicIcon } from "../MicIcon";
 import { Bars, Crown, Headset, ToolIcon } from "../art";
 import { Chat } from "./Chat";
+import { MAX_ABOUT } from "@/lib/voice-limits";
 import { Clock } from "./Clock";
 import { InviteSheet } from "./InviteSheet";
 import { TimeLeft } from "../TimeLeft";
 import { Sheet, Tool } from "./Sheet";
 
-type Props = { id: string; title: string; host: string; mine: boolean; /** May invite fans by name or all of them. */ invites: boolean; /** May remove lines of the chat. */ cleans: boolean; count: number; /** Only invited fans may come in. */ locked: boolean; /** The secret of the invitation link, for the host and the admin. */ linkKey?: string; /** The one this fan came with. */ myKey?: string; /** This fan isn't invited. */ shut: boolean; login?: { href: string; label: string; text: string } };
+type Props = { id: string; title: string; /** What will be talked about. */ about: string; host: string; mine: boolean; /** May invite fans by name or all of them. */ invites: boolean; /** May remove lines of the chat. */ cleans: boolean; count: number; /** Only invited fans may come in. */ locked: boolean; /** The secret of the invitation link, for the host and the admin. */ linkKey?: string; /** The one this fan came with. */ myKey?: string; /** This fan isn't invited. */ shut: boolean; login?: { href: string; label: string; text: string } };
 
-export function RoomView({ id, title, host, mine, invites, cleans, count, locked, linkKey, myKey, shut, login }: Props) {
+export function RoomView({ id, title, about: firstAbout, host, mine, invites, cleans, count, locked, linkKey, myKey, shut, login }: Props) {
   const tr = useTr();
   const router = useSiteRouter();
   const v = useVoice();
@@ -25,6 +26,8 @@ export function RoomView({ id, title, host, mine, invites, cleans, count, locked
   const [picked, setPicked] = useState<string>();
   const [reporting, setReporting] = useState<{ who?: string } | undefined>();
   const [inviting, setInviting] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const about = (here ? v.about : undefined) ?? firstAbout;
   const me = v.people.find((p) => p.me);
   const role = me?.role ?? "listener";
   const wasRole = useRef(role);
@@ -74,6 +77,7 @@ export function RoomView({ id, title, host, mine, invites, cleans, count, locked
       <div className="vdoor">
         {here && v.note && <p className="vnote" role="status">{tr(v.note)}</p>}
         {locked && <span className="vlock-tag"><ToolIcon name="lock" size={14} /> {tr("فقط با دعوت")}</span>}
+        {about && <blockquote className="vabout"><b><ToolIcon name="chat" size={18} /> {tr("موضوع بحث")}</b><p>{about}</p></blockquote>}
         <p>{tr("مدیر: {0}", host)} · {tr("{0} نفر در اتاق", tr.num(count))}</p>
         {login ? (
           <>
@@ -135,6 +139,7 @@ export function RoomView({ id, title, host, mine, invites, cleans, count, locked
       {v.silent && <button type="button" className="btn btn-gold" onClick={playSound}>{tr("🔊 برای شنیدن صدا بزنید")}</button>}
       <section className="vscene" ref={scene}>
         <h2 className="vhead"><MicIcon size={18} /> {tr("سخنران‌ها")}<TimeLeft /><span className="vlive-tag">{tr("زنده")}</span></h2>
+        {about && <details className="vtopic"><summary><b>{tr("موضوع بحث")}:</b> <span>{about}</span></summary></details>}
         <ul className="vstage">{stage.map(speaker)}</ul>
         {mine && v.people.length > 1 && <p className="vtip">{tr("برای نوبت دادن، بی‌صدا کردن یا بیرون کردن، روی هر نفر بزنید.")}</p>}
       </section>
@@ -160,6 +165,7 @@ export function RoomView({ id, title, host, mine, invites, cleans, count, locked
         {mine && <h2 className="vhead"><Crown size={18} /> {tr("ابزار مدیر اتاق")}</h2>}
         <div className="vtools vmore">
             {(mine || invites || !locked) && <Tool icon="invite" tone="good" label={tr("دعوت از هواداران")} onClick={() => setInviting(true)} />}
+            {cleans && <Tool icon="edit" label={tr("شرح موضوع بحث")} onClick={() => (setMsg(""), setWriting(true))} />}
             {mine && <Tool icon="hand" tone="warn" label={tr("منتظر نوبت")} badge={hands.length ? tr.num(hands.length) : undefined} onClick={toQueue} />}
             {role === "speaker" && <Tool icon="listen" label={tr("برگشت به شنونده‌ها")} onClick={() => me && act({ ev: "speaker", who: me.id, on: false })} />}
             <Tool icon="report" label={tr("گزارش اتاق")} onClick={() => (setMsg(""), setReporting({}))} />
@@ -189,6 +195,27 @@ export function RoomView({ id, title, host, mine, invites, cleans, count, locked
             <Tool icon="report" label={tr("گزارش")} onClick={() => (setMsg(""), setReporting({ who: who.id }), setPicked(undefined))} />
             <Tool icon="close" label={tr("بستن")} onClick={() => setPicked(undefined)} />
           </div>
+        </Sheet>
+      )}
+
+      {writing && (
+        <Sheet label={tr("شرح موضوع بحث")} onClose={() => setWriting(false)}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (await act({ ev: "about", about: String(new FormData(e.currentTarget).get("about") ?? "") })) setWriting(false);
+            }}
+          >
+            <label>
+              <strong>{tr("شرح موضوع بحث")}</strong>
+              <textarea name="about" rows={4} maxLength={MAX_ABOUT} defaultValue={about} autoFocus />
+            </label>
+            {msg && <p className="vnote" role="alert">{tr(msg)}</p>}
+            <div className="vsheet-row">
+              <button className="btn btn-gold">{tr("ذخیره")}</button>
+              <button type="button" className="btn btn-line" onClick={() => setWriting(false)}>{tr("انصراف")}</button>
+            </div>
+          </form>
         </Sheet>
       )}
 

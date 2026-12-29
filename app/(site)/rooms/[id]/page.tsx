@@ -21,7 +21,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const r = await find(props);
   if (!r) return { robots: { index: false } };
   const title = tr("{0} | {1}", r.title, tr(VOICE_NAME));
-  const description = tr("با هواداران دیگر نساجی زنده حرف بزنید یا فقط گوش بدهید؛ در سایت و اپلیکیشن نساجی اسپرت.");
+  const description = r.about ?? tr("با هواداران دیگر نساجی زنده حرف بزنید یا فقط گوش بدهید؛ در سایت و اپلیکیشن نساجی اسپرت.");
   // A room lives for some hours: not for search engines, but its link is shared in Telegram.
   return { title, description, robots: { index: false }, ...shareMeta({ tr, title, description, url: `/rooms/${r.id}/` }) };
 }
@@ -56,7 +56,7 @@ export default async function RoomPage(props: Props) {
         {r.ended || !voiceOn() ? (
           <p className="vempty">{tr("این اتاق بسته شده است.")}</p>
         ) : (
-          <RoomView id={r.id} title={r.title} host={tr.fan(host?.name ?? "؟")} mine={mine} invites={invites} cleans={mine || admin} locked={!!r.key} linkKey={mine || admin ? r.key : undefined} myKey={key} shut={!!fan && !admin && !mayEnter(r, fan.id, key)} count={(await roomCounts())[r.id] ?? 0} login={login} />
+          <RoomView id={r.id} title={r.title} about={r.about ?? ""} host={tr.fan(host?.name ?? "؟")} mine={mine} invites={invites} cleans={mine || admin} locked={!!r.key} linkKey={mine || admin ? r.key : undefined} myKey={key} shut={!!fan && !admin && !mayEnter(r, fan.id, key)} count={(await roomCounts())[r.id] ?? 0} login={login} />
         )}
       </section>
     </div>

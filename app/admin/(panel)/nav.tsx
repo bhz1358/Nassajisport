@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { can, sectionOfPath, type Role } from "@/lib/roles";
 
@@ -30,7 +31,7 @@ const GROUPS: { title: string; items: { href: string; label: string }[] }[] = [
       { href: "/admin/quiz/", label: "چالش نساجی‌شناسی" },
       { href: "/admin/penalty/", label: "بازی پنالتی" },
       { href: "/admin/crossword/", label: "جدول نساجی" },
-      { href: "/admin/voice/", label: "سکو (اتاق صوتی)" },
+      { href: "/admin/voice/", label: "کافه نساجی (اتاق صوتی)" },
       { href: "/admin/fans/", label: "هواداران (ثبت‌نامی‌ها)" },
       { href: "/admin/fan-reports/", label: "خبرنگار هوادار" },
       { href: "/admin/messages/", label: "پیام به تیم" },
@@ -63,12 +64,21 @@ export function AdminNav({ role, pendingComments = 0, pendingReports = 0, pendin
   };
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.href)) })).filter((g) => g.items.length);
   // The longest matching link wins, so /admin/squad/lineup/ doesn't also light up /admin/squad/.
+  const nav = useRef<HTMLElement>(null);
   const all = groups.flatMap((g) => g.items.map((i) => i.href));
   const active = all
     .filter((h) => (h === "/admin/" ? pathname === "/admin/" || pathname === "/admin" : pathname.startsWith(h)))
     .sort((a, b) => b.length - a.length)[0];
+  // On a phone the menu is one long row: the current section is brought into sight.
+  useEffect(() => {
+    const el = nav.current;
+    const a = el?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!el || !a || el.scrollWidth <= el.clientWidth) return;
+    const [r, box] = [a.getBoundingClientRect(), el.getBoundingClientRect()];
+    el.scrollLeft += r.left + r.width / 2 - (box.left + box.width / 2);
+  }, [active]);
   return (
-    <nav className="a-nav" aria-label="منوی مدیریت">
+    <nav ref={nav} className="a-nav" aria-label="منوی مدیریت">
       {groups.map((g) => (
         <div key={g.title} className="a-nav-group">
           {g.title && <span className="a-nav-title">{g.title}</span>}

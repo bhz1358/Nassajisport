@@ -4,7 +4,7 @@ import { noticeRoomAsk } from "@/lib/fan-report-notice";
 import { getPanelUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { inviteChoices, inviteOnOpen, inviteToRoom, type Inviter } from "@/lib/room-invites";
-import { addSpoken, askToHost, endVoiceRoom, getVoice, hostState, joinVoiceRoom, lockRoom, muteSpeaker, openRoom, openVoiceRoom, raiseHand, reportVoice, sendOut, setSpeaker, voteSpeaker } from "@/lib/voice";
+import { addSpoken, askToHost, describeRoom, endVoiceRoom, getVoice, hostState, joinVoiceRoom, lockRoom, muteSpeaker, openRoom, openVoiceRoom, raiseHand, reportVoice, sendOut, setSpeaker, voteSpeaker } from "@/lib/voice";
 import { readChat, removeChat, voteChat, writeChat } from "@/lib/voice-chat";
 
 /** Who may invite fans from inside a room: the admin, and its host if the admin allowed that fan to open rooms. */
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const run = async () => {
     switch (body?.ev) {
       case "open": {
-        const res = openVoiceRoom(fan, s("title"), on);
+        const res = openVoiceRoom(fan, s("title"), on, s("about"));
         if (res.error === undefined) inviteOnOpen(res.id);
         return res;
       }
@@ -42,6 +42,7 @@ export async function POST(req: Request) {
         return res;
       }
       case "join": return joinVoiceRoom(fan, id, s("key"), (await inviter(id, fan.id)) === "admin");
+      case "about": return describeRoom(fan, id, s("about"), (await inviter(id, fan.id)) === "admin");
       case "hand": return raiseHand(fan, id, on);
       case "speaker": return setSpeaker(fan, id, who, on);
       case "mute": return muteSpeaker(fan, id, who);

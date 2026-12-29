@@ -2,6 +2,7 @@
 
 import { useSiteRouter, useTr } from "@/lib/i18n/client";
 import { useEffect, useState } from "react";
+import { MAX_ABOUT } from "@/lib/voice-limits";
 import { joinRoom, voicePost } from "./live";
 
 /** Opens a room and walks the host into it. */
@@ -9,6 +10,7 @@ export function OpenRoom({ limit }: { limit: { max: number; minutes: number } })
   const tr = useTr();
   const router = useSiteRouter();
   const [title, setTitle] = useState("");
+  const [about, setAbout] = useState("");
   const [closed, setClosed] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -17,7 +19,7 @@ export function OpenRoom({ limit }: { limit: { max: number; minutes: number } })
     setBusy(true);
     setError("");
     const url = tr.href("/go/voice/");
-    const res = await voicePost<{ id: string }>(url, { ev: "open", title, on: closed });
+    const res = await voicePost<{ id: string }>(url, { ev: "open", title, about, on: closed });
     if (res.error) {
       setError(tr(res.error));
       setBusy(false);
@@ -29,8 +31,12 @@ export function OpenRoom({ limit }: { limit: { max: number; minutes: number } })
   return (
     <form className="vopen" onSubmit={open}>
       <label>
-        <span>{tr("موضوع اتاق")}</span>
+        <span>{tr("اسم اتاق")}</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} minLength={3} required placeholder={tr("مثلاً: بعد از بازی امشب")} />
+      </label>
+      <label className="vopen-about">
+        <span>{tr("شرح موضوع بحث")} <small>{tr("(دلخواه؛ هواداران پیش از ورود می‌خوانند)")}</small></span>
+        <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={MAX_ABOUT} rows={3} placeholder={tr("مثلاً: دربارهٔ تعویض‌ها و ترکیب هفتهٔ بعد حرف می‌زنیم؛ هر کس ورزشگاه بوده هم تجربه‌اش را بگوید.")} />
       </label>
       <label className="vswitch"><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} /> <span>{tr("فقط دعوت‌شده‌ها بتوانند وارد شوند")}</span></label>
       <p className="muted">
@@ -48,7 +54,7 @@ export function AskHost({ state }: { state: "asked" | "refused" | "none" }) {
   const [sent, setSent] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  if (sent || state === "asked") return <p className="vnote vask" role="status">{tr("درخواست شما به مدیر سایت رسید. وقتی اجازه بدهد، دکمهٔ ساختن اتاق در صفحهٔ سکو می‌آید.")}</p>;
+  if (sent || state === "asked") return <p className="vnote vask" role="status">{tr("درخواست شما به مدیر سایت رسید. وقتی اجازه بدهد، دکمهٔ ساختن اتاق در صفحهٔ کافه نساجی می‌آید.")}</p>;
   if (state === "refused") return <p className="vnote vask">{tr("درخواست قبلی شما پذیرفته نشد. یک هفته بعد می‌توانید دوباره درخواست بدهید.")}</p>;
   return (
     <form

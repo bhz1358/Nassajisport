@@ -91,7 +91,7 @@ export default async function VoiceAdmin({ searchParams }: { searchParams: Promi
             <tbody>
               {open.map((r) => (
                 <tr key={r.id}>
-                  <td><Link href={`/rooms/${r.id}/`} target="_blank">{r.title}</Link></td><td>{name(r.host)}</td><td>{when(r.at)}</td><td>{Number.isFinite(endOf(r)) ? faTime(new Date(endOf(r)).toISOString()) : "نامحدود"}</td><td>{faNum(counts[r.id] ?? 0)} <small>(ظرفیت: {people(r.max ?? LIMIT.max)})</small></td>
+                  <td><Link href={`/rooms/${r.id}/`} target="_blank">{r.title}</Link>{r.about && <><br /><small>{r.about}</small></>}</td><td>{name(r.host)}</td><td>{when(r.at)}</td><td>{Number.isFinite(endOf(r)) ? faTime(new Date(endOf(r)).toISOString()) : "نامحدود"}</td><td>{faNum(counts[r.id] ?? 0)} <small>(ظرفیت: {people(r.max ?? LIMIT.max)})</small></td>
                   <td><form action={closeRoom}><input type="hidden" name="room" value={r.id} /><SubmitButton confirm="این اتاق برای همه بسته شود؟">بستن اتاق</SubmitButton></form></td>
                 </tr>
               ))}
