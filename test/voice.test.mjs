@@ -4,7 +4,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { DICT } from "../lib/i18n/dict.ts";
 import { warnMark } from "../lib/voice-limits.ts";
-import { aboutProblem, castVote, chatProblem, closeReason, HOST_GONE_MS, joinClaims, liveToken, mayEnter, permissionOf, LIMIT, roleIn, shownOf, titleProblem } from "../lib/voice-rules.ts";
+import { aboutProblem, castVote, chatProblem, pollProblem, shownPoll, closeReason, HOST_GONE_MS, joinClaims, liveToken, mayEnter, permissionOf, LIMIT, roleIn, shownOf, titleProblem } from "../lib/voice-rules.ts";
 
 const read = (t) => JSON.parse(Buffer.from(t.split(".")[1], "base64url"));
 const room = { id: "r1", title: "بعد از بازی", host: "a", speakers: ["b"], out: [], at: "2026-12-27T18:00:00.000Z", hostSeen: "2026-12-27T18:10:00.000Z", peak: 3 };
@@ -37,6 +37,15 @@ test("the written chat: no swearing, links, usernames or phone numbers", () => {
 test("the topic of a room: free text, but no links, numbers or swearing", () => {
   for (const ok of ["", "دربارهٔ تعویض‌های دقیقهٔ ۷۰ و ترکیب هفتهٔ بعد", "x".repeat(300)]) assert.equal(aboutProblem(ok), undefined);
   for (const bad of ["بی‌شرف", "کانال @abc", "۰۹۱۱ ۲۳۴ ۵۶۷۸", "x".repeat(301)]) assert.ok(aboutProblem(bad), bad);
+});
+
+test("a poll: two to six different answers, and only numbers are shown", () => {
+  assert.equal(pollProblem("بهترین بازیکن امشب؟", ["علیرضا", "هومن"]), undefined);
+  assert.equal(pollProblem("نتیجهٔ بازی بعد؟", ["۲-۱", "۱-۱", "۰-۱"]), undefined);
+  for (const [q, o] of [["؟", ["a", "b"]], ["سؤال من", ["a"]], ["سؤال من", ["a", "a"]], ["سؤال من", [..."abcdefg"]], ["سؤال من", ["a", "x".repeat(51)]], ["سؤال من", ["a", "@abc"]], ["بی‌شرف کیست", ["a", "b"]]]) assert.ok(pollProblem(q, o), q + o);
+  const shown = shownPoll({ id: "p", q: "?", options: ["a", "b", "c"], votes: { x: 0, y: 2, z: 2 } });
+  assert.deepEqual(shown, { id: "p", q: "?", options: ["a", "b", "c"], counts: [1, 0, 2], closed: false });
+  assert.equal(shownPoll(undefined), null);
 });
 
 test("a listener's token can't publish; a speaker's only the microphone, only in this room", () => {

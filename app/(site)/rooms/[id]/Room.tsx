@@ -7,6 +7,7 @@ import { joinRoom, leaveRoom, playSound, setMic, useVoice, vote, voicePost, type
 import { MicIcon } from "../MicIcon";
 import { Bars, Crown, Headset, ToolIcon } from "../art";
 import { Chat } from "./Chat";
+import { Poll, PollSheet } from "./Poll";
 import { MAX_ABOUT } from "@/lib/voice-limits";
 import { Clock } from "./Clock";
 import { InviteSheet } from "./InviteSheet";
@@ -27,6 +28,9 @@ export function RoomView({ id, title, about: firstAbout, host, mine, invites, cl
   const [reporting, setReporting] = useState<{ who?: string } | undefined>();
   const [inviting, setInviting] = useState(false);
   const [writing, setWriting] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [pollSeen, setPollSeen] = useState(false);
+  const poll = useRef<HTMLElement>(null);
   const about = (here ? v.about : undefined) ?? firstAbout;
   const me = v.people.find((p) => p.me);
   const role = me?.role ?? "listener";
@@ -131,6 +135,7 @@ export function RoomView({ id, title, about: firstAbout, host, mine, invites, cl
     </li>
   );
   const toQueue = () => (queue.current ? queue.current.scrollIntoView({ block: "center", behavior: "smooth" }) : setMsg("هنوز کسی دست بلند نکرده است."));
+  const toPoll = () => poll.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   const pick = (body: object) => (setPicked(undefined), act(body));
 
   return (
@@ -143,6 +148,8 @@ export function RoomView({ id, title, about: firstAbout, host, mine, invites, cl
         <ul className="vstage">{stage.map(speaker)}</ul>
         {mine && v.people.length > 1 && <p className="vtip">{tr("برای نوبت دادن، بی‌صدا کردن یا بیرون کردن، روی هر نفر بزنید.")}</p>}
       </section>
+
+      {v.poll && <Poll key={v.poll.id} poll={v.poll} mine={v.choice} runs={cleans} box={poll} act={act} onError={setMsg} onAgain={() => (setMsg(""), setAsking(true))} onSight={setPollSeen} />}
 
       {mine && hands.length > 0 && (
         <div className="vhands" ref={queue}>
@@ -166,6 +173,7 @@ export function RoomView({ id, title, about: firstAbout, host, mine, invites, cl
         <div className="vtools vmore">
             {(mine || invites || !locked) && <Tool icon="invite" tone="good" label={tr("دعوت از هواداران")} onClick={() => setInviting(true)} />}
             {cleans && <Tool icon="edit" label={tr("شرح موضوع بحث")} onClick={() => (setMsg(""), setWriting(true))} />}
+            {cleans && <Tool icon="poll" tone="warn" label={tr("نظرسنجی")} onClick={() => (v.poll && !v.poll.closed ? toPoll() : (setMsg(""), setAsking(true)))} />}
             {mine && <Tool icon="hand" tone="warn" label={tr("منتظر نوبت")} badge={hands.length ? tr.num(hands.length) : undefined} onClick={toQueue} />}
             {role === "speaker" && <Tool icon="listen" label={tr("برگشت به شنونده‌ها")} onClick={() => me && act({ ev: "speaker", who: me.id, on: false })} />}
             <Tool icon="report" label={tr("گزارش اتاق")} onClick={() => (setMsg(""), setReporting({}))} />
@@ -219,6 +227,8 @@ export function RoomView({ id, title, about: firstAbout, host, mine, invites, cl
         </Sheet>
       )}
 
+      {asking && <PollSheet msg={msg} act={act} onClose={() => setAsking(false)} />}
+
       {reporting && (
         <Sheet label={tr("گزارش")} onClose={() => setReporting(undefined)}>
           <form
@@ -247,7 +257,10 @@ export function RoomView({ id, title, about: firstAbout, host, mine, invites, cl
       {inviting && <InviteSheet url={url} id={id} title={title} byName={invites} rules={mine || invites} locked={locked} linkKey={linkKey} onClose={() => setInviting(false)} />}
 
       <div className="vdock">
-        {msg && <p className="vnote" role="status">{tr(msg)}</p>}
+        {msg && !asking && <p className="vnote" role="status">{tr(msg)}</p>}
+        {!msg && v.poll && !v.poll.closed && v.choice < 0 && !pollSeen && (
+          <button type="button" className="vpoll-call" onClick={toPoll}><ToolIcon name="poll" size={20} /><span>{v.poll.q}</span><b>{tr("رأی بدهید")}</b></button>
+        )}
         <div className="vdock-main">
           {role !== "listener" ? (
             <button type="button" className={`vmic${me?.mic ? " is-on" : " is-off"}${me?.talking ? " is-talking" : ""}`} aria-pressed={!!me?.mic} onClick={async () => setMsg((await setMic(!me?.mic)) ?? "")}>

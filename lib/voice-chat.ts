@@ -2,8 +2,8 @@ import crypto from "node:crypto";
 import { getFans, type Fan } from "./fans";
 import { readStore, writeStore } from "./store";
 import { GONE, guard, openRoom, openRooms, peopleIn, tellRoom, timeOf } from "./voice";
-import type { ChatLine, RoomTime } from "./voice-limits";
-import { chatProblem, type Vote } from "./voice-rules";
+import type { ChatLine, RoomPoll, RoomTime } from "./voice-limits";
+import { chatProblem, shownPoll, type Vote } from "./voice-rules";
 
 // The written chat beside a voice room. It lives as long as the room does. Only the site writes to
 // the room (fans can't send data to each other), so every line has passed the checks here.
@@ -33,12 +33,13 @@ const isIn = async (room: string, fan: Fan) => (await peopleIn(room)).some((p) =
 
 /** What has been written so far, with this fan's own votes, and the time the room has. */
 export const readChat = (fan: Fan, room: string) =>
-  guard<{ lines: ChatLine[]; votes: Record<string, Vote>; time: RoomTime }>(async () => {
+  guard<{ lines: ChatLine[]; votes: Record<string, Vote>; time: RoomTime; poll: RoomPoll | null; choice: number }>(async () => {
     if (!openRoom(room)) return { error: GONE };
     if (!(await isIn(room, fan))) return OUTSIDE;
     const fans = new Map(getFans().map((f) => [f.id, f]));
     const lines = linesOf(room);
-    return { time: timeOf(room), lines: lines.map((l) => shown(l, fans.get(l.by))), votes: Object.fromEntries(lines.flatMap((l) => (l.votes[fan.id] ? [[l.id, l.votes[fan.id]]] : []))) };
+    const poll = openRoom(room)?.poll;
+    return { time: timeOf(room), poll: shownPoll(poll), choice: poll?.votes[fan.id] ?? -1, lines: lines.map((l) => shown(l, fans.get(l.by))), votes: Object.fromEntries(lines.flatMap((l) => (l.votes[fan.id] ? [[l.id, l.votes[fan.id]]] : []))) };
   });
 
 const wrote = new Map<string, number>();

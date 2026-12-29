@@ -28,7 +28,7 @@ type Data = {
 };
 export const getVoice = () => readStore<Data>("voice", () => ({ hosts: [], rooms: [], reports: [] }));
 const save = (patch: Partial<Data>) => writeStore("voice", { ...getVoice(), ...patch });
-const patchRoom = (id: string, f: (r: VoiceRoom) => Partial<VoiceRoom>) => save({ rooms: getVoice().rooms.map((r) => (r.id === id ? { ...r, ...f(r) } : r)) });
+export const changeRoom = (id: string, f: (r: VoiceRoom) => Partial<VoiceRoom>) => save({ rooms: getVoice().rooms.map((r) => (r.id === id ? { ...r, ...f(r) } : r)) });
 
 const conf = () => ({ key: process.env.LIVEKIT_KEY ?? "", secret: process.env.LIVEKIT_SECRET ?? "", api: process.env.LIVEKIT_API ?? "http://127.0.0.1:7880" });
 /** The sound server has been set up on this machine. */
@@ -153,18 +153,18 @@ export function describeRoom(fan: Fan, id: string, about: string, admin: boolean
   if (r.host !== fan.id && !admin) return { error: "این کار فقط با مدیر اتاق است." };
   const problem = aboutProblem(about);
   if (problem) return { error: problem };
-  patchRoom(id, () => ({ about: about || undefined }));
+  changeRoom(id, () => ({ about: about || undefined }));
   void tellRoom(id, { about }).catch(() => {});
   return {};
 }
 
 /** Invited: these fans may come in, with or without the secret link. */
-export const letIn = (id: string, fans: string[]) => patchRoom(id, (r) => ({ let: [...new Set([...(r.let ?? []), ...fans])] }));
+export const letIn = (id: string, fans: string[]) => changeRoom(id, (r) => ({ let: [...new Set([...(r.let ?? []), ...fans])] }));
 
 /** Only for the invited (with a fresh link: an older one stops working), or for every fan. Those who have been in stay welcome. */
 export function lockRoom(id: string, on: boolean): Result {
   if (!openRoom(id)) return { error: GONE };
-  patchRoom(id, () => ({ key: on ? newKey() : undefined }));
+  changeRoom(id, () => ({ key: on ? newKey() : undefined }));
   return {};
 }
 
@@ -195,7 +195,7 @@ export const joinVoiceRoom = (fan: Fan, id: string, given?: string, admin = fals
     const max = r.max ?? LIMIT.max;
     if (role !== "host" && max && guests >= max) return { error: "این اتاق پر است." };
     coming.set(`${id}|${fan.id}`, now);
-    patchRoom(id, (x) => ({ peak: Math.max(x.peak, others + 1), let: [...new Set([...(x.let ?? []), fan.id])], ...(role === "host" ? { hostSeen: new Date().toISOString() } : {}) }));
+    changeRoom(id, (x) => ({ peak: Math.max(x.peak, others + 1), let: [...new Set([...(x.let ?? []), fan.id])], ...(role === "host" ? { hostSeen: new Date().toISOString() } : {}) }));
     const { key, secret } = conf();
     return { token: liveToken(key, secret, joinClaims(id, fan, role, shownOf(r, fan.id)), 60), role, title: r.title, votes: Object.fromEntries(Object.entries(r.votes ?? {}).flatMap(([who, by]) => (by[fan.id] ? [[who, by[fan.id]]] : []))) };
   });
@@ -217,7 +217,7 @@ export const setSpeaker = (fan: Fan, id: string, who: string, on: boolean) =>
     if (who === r.host) return { error: "درخواست نامعتبر." };
     if (on && !r.speakers.includes(who) && r.speakers.length + 1 >= MAX_SPEAKERS) return { error: "جای سخنران‌ها پر است؛ اول یک نفر را به شنونده‌ها برگردانید." };
     if (on && !(await peopleIn(id)).some((p) => p.identity === who)) return { error: "این هوادار از اتاق رفته است." };
-    patchRoom(id, (x) => ({ speakers: on ? [...new Set([...x.speakers, who])] : x.speakers.filter((s) => s !== who) }));
+    changeRoom(id, (x) => ({ speakers: on ? [...new Set([...x.speakers, who])] : x.speakers.filter((s) => s !== who) }));
     const role: Role = on ? "speaker" : "listener";
     await orGone(inRoom("UpdateParticipant", id, { identity: who, permission: permissionOf(role), attributes: { role, hand: "" } }));
     return {};
@@ -232,7 +232,7 @@ export const addSpoken = (fan: Fan, id: string, seconds: number) =>
     if (!(seconds > 0) || (roleIn(r, fan.id) === "listener" && !before)) return { error: "درخواست نامعتبر." };
     // Nobody has talked for longer than the room is open.
     const total = Math.round(Math.min(before + seconds, (Date.now() - Date.parse(r.at)) / 1000));
-    patchRoom(id, (x) => ({ spoke: { ...x.spoke, [fan.id]: total } }));
+    changeRoom(id, (x) => ({ spoke: { ...x.spoke, [fan.id]: total } }));
     await orGone(inRoom("UpdateParticipant", id, { identity: fan.id, attributes: { spoke: String(total) } }));
     return {};
   });
@@ -245,7 +245,7 @@ export const voteSpeaker = (fan: Fan, id: string, who: string, v: Vote | 0) =>
     if (!r) return { error: GONE };
     if (who === fan.id || roleIn(r, who) === "listener") return { error: "درخواست نامعتبر." };
     if (!(await peopleIn(id)).some((p) => p.identity === fan.id)) return { error: "برای رأی دادن وارد اتاق شوید." };
-    patchRoom(id, (x) => ({ votes: castVote(x.votes, who, fan.id, v) }));
+    changeRoom(id, (x) => ({ votes: castVote(x.votes, who, fan.id, v) }));
     // Many votes come at once after a good word: they are shown together.
     const key = `${id}|${who}`;
     if (!telling.has(key)) {
@@ -278,13 +278,13 @@ export const sendOut = (fan: Fan, id: string, who: string) =>
     const r = openRoom(id);
     if (!r) return { error: GONE };
     if (r.host !== fan.id || who === r.host) return { error: "این کار فقط با مدیر اتاق است." };
-    patchRoom(id, (x) => ({ out: [...new Set([...x.out, who])], speakers: x.speakers.filter((s) => s !== who) }));
+    changeRoom(id, (x) => ({ out: [...new Set([...x.out, who])], speakers: x.speakers.filter((s) => s !== who) }));
     await orGone(remove(id, who));
     return {};
   });
 
 async function close(id: string, by: VoiceRoom["endedBy"]) {
-  patchRoom(id, () => ({ ended: new Date().toISOString(), endedBy: by, key: undefined, let: undefined, votes: undefined }));
+  changeRoom(id, () => ({ ended: new Date().toISOString(), endedBy: by, key: undefined, let: undefined, votes: undefined, poll: undefined }));
   const { [id]: _, ...chats } = readStore<Record<string, unknown>>("voice-chat", () => ({}));
   writeStore("voice-chat", chats);
   await orGone(api("DeleteRoom", { room: id }, { roomCreate: true }));
@@ -345,7 +345,7 @@ export function setHost(fanId: string, on: boolean, limit?: Partial<Limit>): boo
   });
   const room = on && limit && openRooms().find((r) => r.host === fanId);
   if (room) {
-    patchRoom(room.id, () => limitOf(fanId));
+    changeRoom(room.id, () => limitOf(fanId));
     const time = timeOf(room.id);
     // Everyone's clock follows; a room whose time is already over closes now.
     void tellRoom(room.id, { time }).catch(() => {}).then(() => sweepRooms()).catch((e) => console.error("voice:", (e as Error).message));
@@ -379,7 +379,7 @@ export async function sweepRooms(now = Date.now()) {
         continue;
       }
       if (!people) continue;
-      if (hostHere || people.length > r.peak) patchRoom(id, (x) => ({ peak: Math.max(x.peak, people.length), ...(hostHere ? { hostSeen: new Date(now).toISOString() } : {}) }));
+      if (hostHere || people.length > r.peak) changeRoom(id, (x) => ({ peak: Math.max(x.peak, people.length), ...(hostHere ? { hostSeen: new Date(now).toISOString() } : {}) }));
       const fans = new Map(getFans().map((f) => [f.id, f]));
       for (const p of people) {
         const f = fans.get(p.identity);

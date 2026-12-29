@@ -1456,6 +1456,34 @@ html[data-voice] .app-invite { display: none; }
 .vabout b { display: flex; align-items: center; gap: 8px; color: var(--accent); font-size: 0.88rem; }
 .vabout p { margin: 4px 0 0; line-height: 1.95; overflow-wrap: anywhere; }
 .vrooms .vabout-short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 0.88rem; color: var(--text-2); }
+/* The host's poll: each answer is a button, its share of the votes a bar behind the words. */
+.vpoll { scroll-margin: 90px 0 220px; display: grid; gap: 12px; padding: 16px 14px; border: 1px solid var(--line-gold); border-radius: 18px; background: var(--surface-2); }
+.vpoll .vhead { color: var(--accent); }
+.vpoll .vlive-tag { margin-inline-start: auto; }
+.vpoll.is-closed .vlive-tag { background: var(--border); color: var(--text); }
+.vpoll.is-closed .vlive-tag::before { display: none; }
+.vpoll-q { margin: 0; color: var(--heading); font-size: 1.1rem; font-weight: 800; line-height: 1.8; overflow-wrap: anywhere; }
+.vpoll ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vpoll li button { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-weight: 700; text-align: start; cursor: pointer; }
+.vpoll li button:disabled { cursor: default; }
+.vpoll li button > i { position: absolute; z-index: -1; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--acc-600) 30%, transparent); transition: width 0.4s var(--ease); }
+.vpoll li [aria-pressed="true"] { border-color: var(--acc-600); }
+.vpoll li .is-top { border-color: #2f9d5c; }
+.vpoll li .is-top > i { background: color-mix(in srgb, #2f9d5c 38%, transparent); }
+.vpoll-dot { flex: none; width: 22px; height: 22px; border: 2px solid var(--muted); border-radius: 50%; }
+[aria-pressed="true"] > .vpoll-dot { border: 7px solid var(--acc-600); background: var(--surface); }
+.vpoll-o { flex: 1; min-width: 0; line-height: 1.7; overflow-wrap: anywhere; }
+.vpoll li b { flex: none; display: grid; justify-items: end; font-size: 1rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.vpoll li small { font-size: 0.75rem; font-weight: 500; color: var(--text-2); }
+.vpoll-sum { margin: 0; color: var(--text-2); font-size: 0.85rem; }
+.vpoll-call { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 12px; border: 0; border-radius: 12px; background: var(--gold-grad); color: var(--on-acc); font: inherit; font-size: 0.88rem; font-weight: 700; text-align: start; cursor: pointer; }
+.vpoll-call svg { flex: none; }
+.vpoll-call span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vpoll-form fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.vpoll-form legend { padding: 0 0 8px; font-weight: 800; }
+.vpoll-form fieldset > div { display: flex; gap: 8px; }
+.vpoll-form input { flex: 1; width: 100%; min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; }
+.vpoll-form fieldset > div button { flex: none; display: grid; place-items: center; width: 48px; border: 1px solid var(--border); border-radius: 12px; background: none; color: var(--text-2); cursor: pointer; }
 /* In the room: one line, the whole of it with a tap. */
 .vtopic { margin: 8px 0 4px; font-size: 0.86rem; }
 .vtopic summary { display: block; padding: 5px 12px; border-radius: 10px; background: rgb(0 0 0 / 0.28); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; line-height: 1.8; }

@@ -3,7 +3,7 @@
 
 import crypto from "node:crypto";
 import { badWord } from "./bad-words.ts";
-import { MAX_ABOUT, MAX_CHAT } from "./voice-limits.ts";
+import { MAX_ABOUT, MAX_CHAT, MAX_POLL_OPTION, MAX_POLL_OPTIONS, MAX_POLL_Q, type RoomPoll } from "./voice-limits.ts";
 
 /** The section's name, everywhere on the site (its English and Arabic are in lib/i18n/dict.ts). */
 export const VOICE_NAME = "کافه نساجی";
@@ -46,6 +46,8 @@ export type VoiceRoom = {
   spoke?: Record<string, number>;
   /** For each speaker, who agrees (1) or disagrees (-1) with them; kept until the room closes. */
   votes?: Record<string, Record<string, Vote>>;
+  /** The host's question; `votes`: which answer each fan chose. */
+  poll?: { id: string; q: string; options: string[]; votes: Record<string, number>; closed?: boolean };
   at: string;
   /** The room's limits (`Limit`), as they were given to its host. */
   max?: number;
@@ -97,6 +99,21 @@ export function chatProblem(text: string): string | undefined {
   if (text.length > MAX_CHAT) return "هر پیام حداکثر ۲۰۰ حرف است.";
   if (hasContact(text)) return "در پیام لینک، آیدی یا شماره نگذارید.";
   if (badWord(text)) return "در پیام کلمهٔ نامناسب هست؛ با احترام بنویسید.";
+}
+
+export function pollProblem(q: string, options: string[]): string | undefined {
+  if (q.length < 3 || q.length > MAX_POLL_Q) return "سؤال باید بین ۳ تا ۱۲۰ حرف باشد.";
+  if (options.length < 2 || options.length > MAX_POLL_OPTIONS) return "بین ۲ تا ۶ گزینه بنویسید.";
+  if (options.some((o) => !o || o.length > MAX_POLL_OPTION)) return "هر گزینه حداکثر ۵۰ حرف است.";
+  if (new Set(options).size < options.length) return "دو گزینه مثل هم هستند.";
+  if ([q, ...options].some(hasContact)) return "در نظرسنجی لینک، آیدی یا شماره نگذارید.";
+  if ([q, ...options].some((t) => badWord(t))) return "در نظرسنجی کلمهٔ نامناسب هست.";
+}
+
+export function shownPoll(poll: VoiceRoom["poll"]): RoomPoll | null {
+  if (!poll) return null;
+  const all = Object.values(poll.votes);
+  return { id: poll.id, q: poll.q, options: poll.options, counts: poll.options.map((_, i) => all.filter((v) => v === i).length), closed: !!poll.closed };
 }
 
 /** Why the room should be closed now, if it should. */

@@ -4,7 +4,7 @@
 // other pages of the site; pages and the small bar show it with useVoice().
 
 import { useSyncExternalStore } from "react";
-import type { ChatEvent, ChatLine, RoomTime } from "@/lib/voice-limits";
+import type { ChatEvent, ChatLine, RoomPoll, RoomTime } from "@/lib/voice-limits";
 
 /** What this file uses of livekit-client (public/vendor, loaded when a fan enters a room). */
 type Publication = { source: string; isMuted: boolean; trackSid: string };
@@ -46,6 +46,9 @@ export type VoiceState = {
   /** The written chat, oldest first, and this fan's votes in it. */
   chat: ChatLine[];
   chatVotes: Record<string, number>;
+  /** The host's question, and the answer this fan chose (-1: none yet). */
+  poll: RoomPoll | null;
+  choice: number;
   /** When the room closes (this device's clock; 0: no end) and how long it is open altogether. */
   ends: number;
   /** The topic, when the host has changed it since this page was drawn. */
@@ -56,7 +59,7 @@ export type VoiceState = {
   /** Why the fan is out, or what went wrong; a key of the dictionary. */
   note: string;
 };
-const EMPTY: VoiceState = { status: "idle", id: "", title: "", people: [], votes: {}, chat: [], chatVotes: {}, ends: 0, length: 0, silent: false, note: "" };
+const EMPTY: VoiceState = { status: "idle", id: "", title: "", people: [], votes: {}, chat: [], chatVotes: {}, poll: null, choice: -1, ends: 0, length: 0, silent: false, note: "" };
 
 let state = EMPTY;
 let room: LkRoom | undefined;
@@ -232,13 +235,18 @@ export async function joinRoom(url: string, id: string, key?: string) {
   r.startAudio().catch(() => {}).finally(refresh);
 }
 
+/** When the site last told about the poll: an answer asked before that is older. */
+let pollAt = 0;
 const timeIn = (t: RoomTime) => ({ ends: t ? Date.now() + t.left : 0, length: t?.length ?? 0 });
 function chatEvent(e: ChatEvent) {
   const { chat } = state;
   if ("add" in e) {
     if (!chat.some((l) => l.id === e.add.id)) set({ chat: [...chat, e.add].slice(-200) });
   } else if ("about" in e) set({ about: e.about });
-  else if ("time" in e) set(timeIn(e.time));
+  else if ("poll" in e) {
+    pollAt = Date.now();
+    set({ poll: e.poll, choice: e.poll && e.poll.id === state.poll?.id ? state.choice : -1 });
+  } else if ("time" in e) set(timeIn(e.time));
   else if ("del" in e) set({ chat: chat.filter((l) => l.id !== e.del) });
   else set({ chat: chat.map((l) => (l.id === e.vote ? { ...l, up: e.up, down: e.down } : l)) });
 }
@@ -246,11 +254,12 @@ function chatEvent(e: ChatEvent) {
 async function loadChat() {
   const { id } = state;
   const asked = Date.now();
-  const res = await voicePost<{ lines: ChatLine[]; votes: Record<string, number>; time: RoomTime }>(postUrl, { ev: "chat", id });
+  const res = await voicePost<{ lines: ChatLine[]; votes: Record<string, number>; time: RoomTime; poll: RoomPoll | null; choice: number }>(postUrl, { ev: "chat", id });
   if (res.error || state.id !== id) return;
   const known = new Set(res.lines.map((l) => l.id));
   // Lines that came while the answer was on its way stay.
-  set({ ...timeIn(res.time), chat: [...res.lines, ...state.chat.filter((l) => !known.has(l.id) && l.at > asked - 5000)].sort((a, b) => a.at - b.at), chatVotes: res.votes });
+  const poll = pollAt > asked ? state.poll : res.poll;
+  set({ ...timeIn(res.time), poll, choice: poll && poll.id === res.poll?.id ? res.choice : state.choice, chat: [...res.lines, ...state.chat.filter((l) => !known.has(l.id) && l.at > asked - 5000)].sort((a, b) => a.at - b.at), chatVotes: res.votes });
 }
 /** Agrees or disagrees with a written line; the same button again takes it back. */
 export async function voteLine(line: string, v: 1 | -1): Promise<string | undefined> {
@@ -260,6 +269,16 @@ export async function voteLine(line: string, v: 1 | -1): Promise<string | undefi
   set({ chatVotes: { ...state.chatVotes, [line]: next } });
   const { error } = await voicePost(postUrl, { ev: "sayvote", id, line, v: next });
   if (error && state.id === id) set({ chatVotes: { ...state.chatVotes, [line]: old } });
+  return error;
+}
+
+/** Chooses an answer of the poll (another one: the vote moves there). */
+export async function choose(choice: number): Promise<string | undefined> {
+  const { id, poll, choice: old } = state;
+  if (!poll || choice === old) return;
+  set({ choice });
+  const { error } = await voicePost(postUrl, { ev: "choose", id, poll: poll.id, v: choice });
+  if (error && state.id === id && state.poll?.id === poll.id && state.choice === choice) set({ choice: old });
   return error;
 }
 

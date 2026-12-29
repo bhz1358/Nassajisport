@@ -23,7 +23,7 @@ export function VoiceBar() {
         <span className={`vbar-pic${talking.length ? " is-talking" : ""}`}><Bars /></span>
         <span>
           <strong>{v.title}</strong>
-          <small>{v.status === "again" ? tr("در حال وصل شدن دوباره…") : talking.length ? tr("🎙 {0}", talking.join("، ")) : tr("{0} نفر در اتاق", tr.num(v.people.length))}</small>
+          <small>{v.status === "again" ? tr("در حال وصل شدن دوباره…") : v.poll && !v.poll.closed && v.choice < 0 ? tr("📊 نظرسنجی: {0}", v.poll.q) : talking.length ? tr("🎙 {0}", talking.join("، ")) : tr("{0} نفر در اتاق", tr.num(v.people.length))}</small>
         </span>
       </Link>
       {me && me.role !== "listener" && (

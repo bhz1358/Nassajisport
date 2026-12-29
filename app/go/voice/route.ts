@@ -5,6 +5,7 @@ import { getPanelUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { inviteChoices, inviteOnOpen, inviteToRoom, type Inviter } from "@/lib/room-invites";
 import { addSpoken, askToHost, describeRoom, endVoiceRoom, getVoice, hostState, joinVoiceRoom, lockRoom, muteSpeaker, openRoom, openVoiceRoom, raiseHand, reportVoice, sendOut, setSpeaker, voteSpeaker } from "@/lib/voice";
+import { finishPoll, startPoll, votePoll } from "@/lib/voice-poll";
 import { readChat, removeChat, voteChat, writeChat } from "@/lib/voice-chat";
 
 /** Who may invite fans from inside a room: the admin, and its host if the admin allowed that fan to open rooms. */
@@ -43,6 +44,12 @@ export async function POST(req: Request) {
       }
       case "join": return joinVoiceRoom(fan, id, s("key"), (await inviter(id, fan.id)) === "admin");
       case "about": return describeRoom(fan, id, s("about"), (await inviter(id, fan.id)) === "admin");
+      case "poll": {
+        const options = Array.isArray(body.options) ? body.options.slice(0, 20).map((o) => (typeof o === "string" ? o.replace(/\s+/g, " ").trim() : "")).filter(Boolean) : [];
+        return startPoll({ fan, room: id, admin: (await inviter(id, fan.id)) === "admin" }, s("q"), options);
+      }
+      case "pollend": return finishPoll({ fan, room: id, admin: (await inviter(id, fan.id)) === "admin" }, s("poll"), on);
+      case "choose": return votePoll(fan, id, s("poll"), typeof body.v === "number" ? body.v : -1);
       case "hand": return raiseHand(fan, id, on);
       case "speaker": return setSpeaker(fan, id, who, on);
       case "mute": return muteSpeaker(fan, id, who);
