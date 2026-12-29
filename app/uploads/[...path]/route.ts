@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getPanelUser } from "@/lib/auth";
-import { PENDING_DIR } from "@/lib/fan-reports";
-import { MEDIA_TYPES, resolveUpload } from "@/lib/media";
+import { isPendingFile, MEDIA_TYPES, resolveUpload } from "@/lib/media";
 import { resizedPhoto } from "@/lib/photo-resize";
 import { can } from "@/lib/roles";
 
@@ -23,11 +22,17 @@ function readRange(full: string, start: number, end: number): Buffer {
 // Byte ranges are supported because browsers (Safari above all) fetch videos in parts.
 export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path: parts } = await params;
-  const full = resolveUpload(parts.map((p) => decodeURIComponent(p)).join("/"));
+  let full: string | null = null;
+  try {
+    full = resolveUpload(parts.map((p) => decodeURIComponent(p)).join("/"));
+  } catch {
+    /* a broken %-code: not found */
+  }
   const type = full && MEDIA_TYPES[path.extname(full).toLowerCase()];
   if (!full || !type) return new Response("Not found", { status: 404 });
-  // Fan reports waiting for review: only the editors see them.
-  const pending = parts[0] === PENDING_DIR;
+  // Fan reports waiting for review: only the editors see them. Asked of the file itself, not of the
+  // address, which can be written in other ways (x%2F..%2Ffan-pending/…).
+  const pending = isPendingFile(full);
   if (pending) {
     const user = await getPanelUser();
     if (!user || !can(user.role, "publish")) return new Response("Not found", { status: 404 });

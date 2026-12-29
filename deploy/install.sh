@@ -14,8 +14,12 @@
 # Safe to run again: it updates the code and keeps data, passwords and settings.
 
 set -euo pipefail
+# update.sh makes its backup with a stricter one; what must be private here is set by name.
+umask 022
 
 APP_USER=nassaji
+# Builds the new version: an npm package that turns bad can't read the site's data or settings.
+BUILD_USER=nassaji-build
 APP_DIR=/opt/nassaji/app
 DATA_DIR=/var/lib/nassaji/data
 ENV_FILE=/etc/nassaji.env
@@ -64,13 +68,26 @@ install_node_tarball() {
   ver="$(curl -fsSL --max-time 30 "$base/index.json" | grep -o "\"version\":\"v${NODE_MAJOR}\.[0-9.]*\"" | head -1 | cut -d'"' -f4)" || return 1
   [[ -n "$ver" ]] || return 1
   say "Downloading Node.js $ver from $base"
-  curl -fSL --max-time 600 "$base/$ver/node-$ver-linux-$arch.tar.xz" -o /tmp/node.tar.xz || return 1
+  local tmp name="node-$ver-linux-$arch.tar.xz" sum=""
+  tmp="$(mktemp -d)"
+  curl -fSL --max-time 600 "$base/$ver/$name" -o "$tmp/$name" || { rm -rf "$tmp"; return 1; }
+  # The list of checksums from nodejs.org itself when it can be reached, else from the mirror.
+  for list in https://nodejs.org/dist "$base"; do
+    sum="$(curl -fsSL --max-time 30 "$list/$ver/SHASUMS256.txt" | awk -v f="$name" '$2 == f {print $1}')" || true
+    [[ -n "$sum" ]] && break
+  done
+  if [[ -z "$sum" ]] || ! echo "$sum  $tmp/$name" | sha256sum -c --quiet -; then
+    warn "The Node.js file from $base has a wrong or no checksum; not installed."
+    rm -rf "$tmp"
+    return 1
+  fi
   rm -rf /opt/node && mkdir -p /opt/node
-  tar -xJf /tmp/node.tar.xz -C /opt/node --strip-components=1
+  tar -xJf "$tmp/$name" -C /opt/node --strip-components=1 --no-same-owner
+  chmod -R u=rwX,go=rX /opt/node
   ln -sf /opt/node/bin/node /usr/local/bin/node
   ln -sf /opt/node/bin/npm /usr/local/bin/npm
   ln -sf /opt/node/bin/npx /usr/local/bin/npx
-  rm -f /tmp/node.tar.xz
+  rm -rf "$tmp"
 }
 
 if node_ok; then
@@ -87,6 +104,11 @@ fi
 # ---------------------------------------------------------------- user & folders
 say "Creating user and folders"
 id -u "$APP_USER" >/dev/null 2>&1 || useradd --system --home /opt/nassaji --shell /usr/sbin/nologin "$APP_USER"
+BUILD_HOME=/var/cache/nassaji-build
+id -u "$BUILD_USER" >/dev/null 2>&1 || useradd --system --home "$BUILD_HOME" --shell /usr/sbin/nologin "$BUILD_USER"
+mkdir -p "$BUILD_HOME"
+chown "$BUILD_USER:$BUILD_USER" "$BUILD_HOME"
+chmod 700 "$BUILD_HOME"
 mkdir -p "$(dirname "$APP_DIR")" "$DATA_DIR/uploads" "$BACKUP_DIR"
 # Backups hold password hashes and the session key: root only.
 chmod 700 "$BACKUP_DIR"
@@ -113,8 +135,14 @@ mkdir -p "$STAGE_DIR"
 rsync -a --delete \
   --exclude node_modules --exclude .next --exclude data --exclude .git --exclude android \
   "$SRC_DIR/" "$STAGE_DIR/"
-chown -R "$APP_USER:$APP_USER" /opt/nassaji "$DATA_DIR"
+# The folder of the code is root's: the running site can't swap its own code.
+chown root:root /opt/nassaji
+chmod 755 /opt/nassaji
+chown -R "$BUILD_USER:$BUILD_USER" "$STAGE_DIR"
+chmod -R u+rwX "$STAGE_DIR"
+chown -R "$APP_USER:$APP_USER" "$DATA_DIR"
 chmod 750 "$DATA_DIR"
+chmod 755 "$(dirname "$DATA_DIR")"
 
 say "Installing dependencies and building (this takes a few minutes)"
 NPM_FLAGS=(--no-audit --no-fund)
@@ -130,15 +158,30 @@ if [[ -f "$APP_DIR/node_modules/.package-lock.json" && -f "$APP_DIR/node_modules
   && cmp -s "$APP_DIR/package-lock.json" "$STAGE_DIR/package-lock.json"; then
   echo "Packages unchanged: reusing the installed ones (no download needed)."
   cp -a "$APP_DIR/node_modules" "$STAGE_DIR/node_modules"
+  chown -R "$BUILD_USER:$BUILD_USER" "$STAGE_DIR/node_modules"
+  chmod -R u+rwX "$STAGE_DIR/node_modules"
   INSTALL_CMD="true"
 fi
-if ! sudo --preserve-env="$KEEP_ENV" -u "$APP_USER" -H bash -c "cd '$STAGE_DIR' && $INSTALL_CMD && NEXT_TELEMETRY_DISABLED=1 DATA_DIR='$DATA_DIR' npm run build"; then
+# Every page is made when it is asked for, so the build needs no real data: it gets an empty folder.
+BUILD_DATA="$(mktemp -d "$BUILD_HOME/data.XXXXXX")"
+chown "$BUILD_USER:$BUILD_USER" "$BUILD_DATA"
+BUILT=1
+sudo --preserve-env="$KEEP_ENV" -u "$BUILD_USER" -H bash -c "cd '$STAGE_DIR' && $INSTALL_CMD && NEXT_TELEMETRY_DISABLED=1 DATA_DIR='$BUILD_DATA' npm run build" || BUILT=0
+rm -rf "$BUILD_DATA"
+if [[ $BUILT == 0 ]]; then
   rm -rf "$STAGE_DIR"
   die "Build failed; the site keeps running the current version. If npm downloads failed (ETIMEDOUT), try again later or with NPM_REGISTRY set to a mirror."
 fi
 
 # Never switch to a folder without a complete build (the site would not start).
 [[ -f "$STAGE_DIR/.next/BUILD_ID" ]] || { rm -rf "$STAGE_DIR"; die "The build left no .next/BUILD_ID; the site keeps running the current version. Run the update again."; }
+
+# From here on the code is root's and only readable for the site; it writes to its cache alone.
+mkdir -p "$STAGE_DIR/.next/cache"
+chown -R "root:$APP_USER" "$STAGE_DIR"
+chmod -R u=rwX,g=rX,o= "$STAGE_DIR"
+chown -R "$APP_USER:$APP_USER" "$STAGE_DIR/.next/cache"
+chmod -R u=rwX,go= "$STAGE_DIR/.next/cache"
 
 say "Switching to the new version"
 rm -rf "${APP_DIR}.old"
@@ -151,6 +194,7 @@ rm -rf "${APP_DIR}.old"
 # ---------------------------------------------------------------- settings
 if [[ ! -f "$ENV_FILE" ]]; then
   say "Writing $ENV_FILE"
+  install -m 600 /dev/null "$ENV_FILE"
   FIRST_PASSWORD="$(head -c 18 /dev/urandom | base64 | tr -d '/+=' | head -c 20)"
   {
     echo "NODE_ENV=production"
@@ -188,7 +232,7 @@ RestartSec=3
 SuccessExitStatus=143
 NoNewPrivileges=true
 ProtectSystem=full
-ReadWritePaths=$DATA_DIR $APP_DIR/.next
+ReadWritePaths=$DATA_DIR $APP_DIR/.next/cache
 
 [Install]
 WantedBy=multi-user.target
@@ -198,6 +242,8 @@ sed -i "s#/usr/local/bin/node#$(command -v node)#" /etc/systemd/system/nassaji.s
 systemctl daemon-reload
 systemctl enable nassaji >/dev/null
 systemctl restart nassaji
+# The rest of the fence around the service; taken away again if the site doesn't answer with it.
+DATA_DIR="$DATA_DIR" bash "$(dirname "${BASH_SOURCE[0]}")/sandbox.sh" || warn "The stricter service settings were not applied; the site runs as before."
 
 # ---------------------------------------------------------------- nginx
 say "Configuring nginx"

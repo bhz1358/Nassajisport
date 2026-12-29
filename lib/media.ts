@@ -27,6 +27,9 @@ export function resolveUpload(rel: string): string | null {
   return full.startsWith(UPLOADS_DIR + path.sep) ? full : null;
 }
 
+/** Whether a resolved file is one the public may not open (fan reports waiting for review). */
+export const isPendingFile = (full: string) => full.startsWith(path.join(UPLOADS_DIR, "fan-pending") + path.sep);
+
 export function looksLike(buf: Buffer, ext: string): boolean {
   const hex = buf.subarray(0, 12).toString("hex");
   switch (ext) {

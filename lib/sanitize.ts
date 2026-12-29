@@ -29,13 +29,30 @@ const aparatScripts = (html: string) =>
     `<iframe src="https://www.aparat.com/video/video/embed/videohash/${hash}/vt/frame" allowfullscreen loading="lazy"></iframe>`,
   );
 
+const IFRAME = /<iframe\b([^>]*)>([\s\S]*?)<\/iframe\s*>|<iframe\b([^>]*)\/?>/gi;
+/** Iframes only from video sites. */
+const keepIframe = (_m: string, a1?: string, _c?: string, a2?: string) => {
+  const src = (a1 ?? a2 ?? "").match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
+  return EMBED_HOSTS.test(src) ? `<iframe src="${src}" allowfullscreen loading="lazy"></iframe>` : "";
+};
+
+/**
+ * Repeats a clean-up until nothing changes: taking out an inner tag can join the pieces around it
+ * into a new one («<scr<script></script>ipt>»). Text that never settles is dropped.
+ */
+function settle(html: string, clean: (s: string) => string): string {
+  for (let i = 0; i < 50; i++) {
+    const next = clean(html);
+    if (next === html) return html;
+    html = next;
+  }
+  return "";
+}
+
 export function sanitizeHtml(html: string): string {
-  let out = aparatScripts(html).replace(/<!--[\s\S]*?-->/g, "").replace(DROP_WITH_CONTENT, "").replace(DROP_TAG, "");
-  // Iframes only from video sites.
-  out = out.replace(/<iframe\b([^>]*)>([\s\S]*?)<\/iframe\s*>|<iframe\b([^>]*)\/?>/gi, (m, a1, _c, a2) => {
-    const src = (a1 ?? a2 ?? "").match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
-    return EMBED_HOSTS.test(src) ? `<iframe src="${src}" allowfullscreen loading="lazy"></iframe>` : "";
-  });
+  let out = settle(aparatScripts(html), (s) => s.replace(/<!--[\s\S]*?-->/g, "").replace(DROP_WITH_CONTENT, "").replace(DROP_TAG, "").replace(IFRAME, keepIframe));
+  // A tag left open at the end would swallow the page's own next tag, handlers included.
+  out = out.replace(/<(?=[^>]*$)/g, "&lt;");
   // Attributes: no event handlers, no style tricks with expressions, safe URLs only.
   out = out.replace(/<([a-z][a-z0-9]*)\b([^>]*)>/gi, (m, tag: string, attrs: string) => {
     if (tag.toLowerCase() === "iframe") return m;

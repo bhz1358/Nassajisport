@@ -14,7 +14,7 @@ export type BackupState = {
   /** Bale chats that receive the file. */
   chats: { id: number; name?: string; addedAt: string }[];
   /** One-time code to register a chat (valid 15 minutes). */
-  code?: { value: string; until: number };
+  code?: { value: string; until: number; wrong?: number };
   lastDay?: string;
   lastSent?: string;
   lastSize?: number;
@@ -37,7 +37,13 @@ export function newBackupCode(): string {
 /** Called by the bot for «پشتیبان 123456»: registers the chat when the code is right. */
 export function registerBackupChat(chatId: number, code: string, name?: string): "ok" | "known" | "bad" {
   const s = backupState();
-  if (!s.code || s.code.value !== code || Date.now() > s.code.until) return "bad";
+  if (!s.code || Date.now() > s.code.until) return "bad";
+  if (s.code.value !== code) {
+    // The file holds fans' numbers: after 5 wrong tries (from anyone) the code is void.
+    const wrong = (s.code.wrong ?? 0) + 1;
+    saveBackupState({ code: wrong >= 5 ? undefined : { ...s.code, wrong } });
+    return "bad";
+  }
   if (s.chats.some((c) => c.id === chatId)) {
     saveBackupState({ code: undefined });
     return "known";

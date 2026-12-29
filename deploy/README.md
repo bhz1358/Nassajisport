@@ -61,6 +61,8 @@ sudo DOMAIN=nassajisport.com EMAIL=you@example.com bash deploy/install.sh
 sudo bash deploy/update.sh
 ```
 
+یا یک بار `sudo bash deploy/update-command.sh` را بزنید و از آن به بعد فقط `sudo nassaji-update`.
+
 قبل از هر به‌روزرسانی از داده‌ها پشتیبان گرفته می‌شود. داده‌ها، رمزها و تنظیمات دست نمی‌خورند.
 
 ## کجا چیست
@@ -154,6 +156,20 @@ in the firewall (ufw), bans repeated SSH guessing and sign-in flooding (fail2ban
 automatic security updates, runs the site with fewer rights (systemd), locks down the secrets file
 and data folder, and turns off direct root login over SSH (password login stays on). Every step
 checks itself and is undone if it would break the site or SSH.
+
+Each update also puts the site inside a stricter fence (`deploy/sandbox.sh`: read-only system, writes
+only to its data and cache; taken away by itself if the site doesn't answer, `off` turns it off). The
+code belongs to root and is built by a user of its own (`nassaji-build`) that can't read the data.
+
+```
+sudo bash deploy/security-check.sh                 # checks everything, changes nothing
+sudo bash deploy/update-command.sh [user]          # then updates are just: sudo nassaji-update
+sudo bash deploy/admin-lock.sh password [name]     # a second password in front of the panel (off: undo)
+sudo bash deploy/admin-lock.sh allow 1.2.3.4       # or only these addresses
+```
+
+Pages run only scripts with their own nonce (`lib/csp.ts`, `proxy.ts`). If that ever breaks something:
+`CSP_LOOSE=1` in `/etc/nassaji.env` and `systemctl restart nassaji`.
 
 The panel's sign-in page can be moved from `/admin/` to `/panel/<name>/` (panel → «تنظیمات» → «آدرس ورود
 به پنل»); `/admin/` then answers «not found» to anyone who isn't signed in. If the address is lost,

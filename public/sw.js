@@ -9,7 +9,7 @@ const PAGES = `pages-${VERSION}`; // pages read, for reading again offline
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(PAGES).then((c) => c.add(OFFLINE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(PAGES).then((c) => c.add(new Request(OFFLINE, { cache: "reload" }))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {

@@ -14,7 +14,19 @@ const bad = [
   '<svg onload=alert(1)></svg>',
   '<iframe src="https://evil.example/"></iframe>',
   '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
+  // Pieces that become a tag once the inner one is taken out.
+  "<scr<scr<script></script>ipt>ipt>alert(1)</scr<script></script>ipt>",
+  "<if<iframe></iframe>rame src=javascript:alert(1)>",
+  "<scr<!-- -->ipt>alert(1)</scr<!-- -->ipt>",
+  "<sv<form>g onload=alert(1)>",
 ];
+
+test("a tag left open can't take in the page's own next tag", () => {
+  for (const h of ["<p>x</p><img src=x onerror=alert(1) ", '<img src="x" onerror="alert(1)', "<p>a</p><iframe src=javascript:alert(1) ", "<<img src=x onerror=alert(1) ", "<img src=x onerror=alert(1) <b "]) {
+    assert.ok(!/<[^>]*$/.test(sanitizeHtml(h)), sanitizeHtml(h));
+  }
+  assert.equal(sanitizeHtml("<p>۲ < ۳</p>"), "<p>۲ < ۳</p>");
+});
 
 test("active content is removed", () => {
   for (const h of bad) {

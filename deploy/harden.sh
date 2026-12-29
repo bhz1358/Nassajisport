@@ -48,10 +48,18 @@ client_header_timeout 15s;
 send_timeout 60s;
 EOF
 
+# Strict-Transport-Security comes from one place only: when the site already answers with it and
+# this server isn't the one that adds it (a proxy in front does), it isn't added a second time.
+DOMAIN=$(. /etc/nassaji-deploy.conf 2>/dev/null && echo "${DOMAIN:-}" || true)
+HSTS='add_header Strict-Transport-Security "max-age=31536000" always;'
+if [[ -n "$DOMAIN" ]] && ! grep -rqs 'Strict-Transport-Security' /etc/nginx/ \
+  && curl -sI --max-time 15 "https://$DOMAIN/" | grep -qi '^strict-transport-security:'; then
+  HSTS="# Strict-Transport-Security: sent by the proxy in front of this server."
+fi
 cat > /etc/nginx/snippets/nassaji-security.conf <<EOF
 # Nassaji Sport (deploy/harden.sh). Included in the site's server blocks.
 # Over HTTPS, browsers must keep using HTTPS for a year (ignored on plain HTTP).
-add_header Strict-Transport-Security "max-age=31536000" always;
+$HSTS
 # Hidden files (.git, .env …) are never served.
 location ~ /\.(?!well-known) { deny all; return 404; }
 
@@ -93,6 +101,9 @@ else
   [[ -f $SITE.before-harden ]] && cp "$SITE.before-harden" "$SITE"
   nginx -t && systemctl reload nginx
 fi
+
+# The extra lock on the panel (deploy/admin-lock.sh) was on: put its part back.
+[[ -f /etc/nassaji-admin-lock.conf ]] && bash "$(dirname "${BASH_SOURCE[0]}")/admin-lock.sh" refresh
 
 # ---------------------------------------------------------------- 2. firewall
 say "Firewall: only SSH, HTTP and HTTPS"
