@@ -998,13 +998,15 @@ a.pitch-player:hover span { background: var(--acc-600); color: var(--on-acc); }
 @media (max-width: 1024px) { .ratings-save { bottom: calc(100px + env(safe-area-inset-bottom)); } }
 @media (max-width: 720px) { .ratings-save { bottom: calc(86px + env(safe-area-inset-bottom)); } }
 .ratings-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.ratings-results li { display: grid; grid-template-columns: auto minmax(0, 1fr) 120px 44px; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+/* .ratings-who and .ratings-avg name their cells, so the areas must exist here too: without them both land in one extra column. */
+.ratings-results li { display: grid; grid-template-columns: auto minmax(0, 1fr) 120px 44px; grid-template-areas: "photo who bar avg"; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
 .ratings-results li.is-best { outline: 1px solid var(--acc-600); background: var(--acc-soft); }
-.ratings-bar { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+.ratings-results .player-photo { grid-area: photo; }
+.ratings-bar { grid-area: bar; height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; }
 .ratings-bar span { display: block; height: 100%; background: var(--gold-grad); border-radius: 99px; }
 .ratings-results .ratings-avg { text-align: center; font-size: 1.05rem; }
 @media (max-width: 720px) {
-  .ratings-results li { grid-template-columns: auto minmax(0, 1fr) 60px 40px; }
+  .ratings-results li { grid-template-columns: auto minmax(0, 1fr) 44px; grid-template-areas: "photo who avg" "photo bar avg"; row-gap: 6px; }
 }
 
 /* ---------- Match reports ---------- */
