@@ -29,11 +29,16 @@ export function resolveTheme(theme: Settings["theme"]): { brand: string; accent:
   return { brand: p.brand, accent: p.accent };
 }
 
-/** Black or white, whichever reads better on the given colour (WCAG relative luminance). */
-export function readableOn(hex: string): string {
+/** WCAG relative luminance. */
+function luminance(hex: string): number {
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
-  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Black or white, whichever reads better on the given colour. */
+export function readableOn(hex: string): string {
+  const L = luminance(hex);
   // Contrast against near-black (#1a1408) vs white; pick the larger.
   return (L + 0.05) / 0.0575 > 1.05 / (L + 0.05) ? "#1a1408" : "#ffffff";
 }
@@ -49,6 +54,9 @@ export function themeVars(brand: string, accent: string): Record<string, string>
   };
   const shade = (c: string, pct: number) => mix(c, pct, 0);
   const tint = (c: string, pct: number) => mix(c, pct, 255);
+  // Words in the accent on the dark mode's surfaces: lightened only as far as 4.5:1 needs.
+  let lit = 100;
+  while (lit > 40 && luminance(tint(accent, lit)) < 0.29) lit -= 4;
   return {
     "--brand-600": brand,
     "--brand-700": shade(brand, 82),
@@ -58,6 +66,7 @@ export function themeVars(brand: string, accent: string): Record<string, string>
     "--acc-500": tint(accent, 85),
     "--acc-600": accent,
     "--acc-700": shade(accent, 82),
+    "--acc-lit": lit === 100 ? accent : tint(accent, lit),
     "--on-acc": readableOn(accent),
   };
 }

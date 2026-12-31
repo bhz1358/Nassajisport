@@ -42,7 +42,7 @@ export default async function Cart() {
                 return (
                   <li key={l.product.id + l.size}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {l.product.photos[0] ? <img {...photoSet(l.product.photos[0], "72px")} alt="" width={72} height={72} /> : <i aria-hidden="true">🛍</i>}
+                    {l.product.photos[0] ? <img {...photoSet(l.product.photos[0], "88px")} alt="" width={88} height={88} /> : <i aria-hidden="true">🛍</i>}
                     <div>
                       <Link href={`/shop/${l.product.id}/`}>{tr.x(l.product.name)}</Link>
                       {l.size && <small>{tr("سایز {0}", tr.x(l.size))}</small>}
@@ -75,6 +75,8 @@ export default async function Cart() {
                 </li>
               ))}
             </ul>
+          </section>
+          <section className="panel shop-bill">
             <dl className="shop-sum">
               <div><dt>{tr("جمع کالاها")}</dt><dd>{toman(tr, sum.goods)}</dd></div>
               <div><dt>{tr("هزینهٔ ارسال")}</dt><dd>{sum.shipping ? toman(tr, sum.shipping) : tr("رایگان")}</dd></div>

@@ -34,18 +34,19 @@ export default async function ProductPage(props: Props) {
   return (
     <div className="shop">
       {shopOpen() && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(ld) }} />}
-      <ShopHead title={tr.x(p.name)} count={(await getCart()).reduce((s, x) => s + x[2], 0)} open={shopOpen()} />
+      <ShopHead plain title={tr("فروشگاه نساجی اسپرت")} count={(await getCart()).reduce((s, x) => s + x[2], 0)} open={shopOpen()} />
       <div className="shop-item">
         <div className="shop-photos">
           {p.photos.length ? (
             // eslint-disable-next-line @next/next/no-img-element
-            p.photos.map((x, i) => <img key={x} {...photoSet(x, "(max-width: 720px) 88vw, 560px")} alt={i ? "" : tr.x(p.name)} loading={i ? "lazy" : undefined} />)
+            p.photos.map((x, i) => <img key={x} {...photoSet(x, "(max-width: 720px) 88vw, (max-width: 960px) 46vw, 710px")} alt={i ? "" : tr.x(p.name)} loading={i ? "lazy" : undefined} />)
           ) : (
             <span className="shop-photo"><i aria-hidden="true">🛍</i></span>
           )}
         </div>
         <form action={addToCart} className="panel shop-buy">
-          <span className="muted">{tr.x(p.category)}</span>
+          <span className="shop-kind">{tr.x(p.category)}</span>
+          <h1>{tr.x(p.name)}</h1>
           <Price p={p} />
           <input type="hidden" name="product" value={p.id} />
           {one ? (

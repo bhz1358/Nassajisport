@@ -9,13 +9,14 @@ export const toman = (tr: Tr, n: number) => tr("{0} تومان", tr.num(n));
 /** Until the shop opens, search engines must not keep its pages. */
 export const hiddenMeta = (open: boolean): Metadata => (open ? {} : { robots: { index: false, follow: false } });
 
-export function ShopHead({ title, count, open }: { title: string; count: number; open: boolean }) {
+/** `plain`: on a product's page the product's own name is the heading. */
+export function ShopHead({ title, count, open, plain = false }: { title: string; count: number; open: boolean; plain?: boolean }) {
   const tr = useTr();
   return (
     <>
       {!open && <p className="shop-closed">{tr("🔒 فروشگاه هنوز باز نشده است و فقط شما آن را می‌بینید.")}</p>}
       <div className="shop-head">
-        <h1 className="page-title">{title}</h1>
+        {plain ? <p>{title}</p> : <h1 className="page-title">{title}</h1>}
         <nav aria-label={tr("فروشگاه")}>
           <Link href="/shop/">{tr("همهٔ کالاها")}</Link>
           <Link href="/shop/orders/">{tr("سفارش‌های من")}</Link>
@@ -36,14 +37,14 @@ export function Price({ p }: { p: Product }) {
   );
 }
 
-export function ProductCard({ p }: { p: Product }) {
+export function ProductCard({ p, lead = false }: { p: Product; lead?: boolean }) {
   const tr = useTr();
   const off = p.was && p.was > p.price ? Math.round((1 - p.price / p.was) * 100) : 0;
   return (
-    <Link href={`/shop/${p.id}/`} className={`shop-card${inStock(p) ? "" : " is-out"}`}>
+    <Link href={`/shop/${p.id}/`} className={`shop-card${lead ? " is-lead" : ""}${inStock(p) ? "" : " is-out"}`}>
       <span className="shop-photo">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {p.photos[0] ? <img {...photoSet(p.photos[0], "(max-width: 720px) 46vw, 280px")} alt="" loading="lazy" /> : <i aria-hidden="true">🛍</i>}
+        {p.photos[0] ? <img {...photoSet(p.photos[0], lead ? "(max-width: 720px) 92vw, 600px" : "(max-width: 720px) 44vw, 280px")} alt="" loading={lead ? undefined : "lazy"} /> : <i aria-hidden="true">🛍</i>}
         {!inStock(p) ? <em>{tr("ناموجود")}</em> : off > 0 && <em className="is-off">{tr("{0}٪ تخفیف", tr.num(off))}</em>}
       </span>
       <strong>{tr.x(p.name)}</strong>

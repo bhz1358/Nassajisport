@@ -32,7 +32,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<Rec
           {used.map((x) => <Link key={x} href={`/shop/?c=${encodeURIComponent(x)}`} aria-current={x === now ? "page" : undefined}>{tr.x(x)}</Link>)}
         </nav>
       )}
-      {list.length ? <div className="shop-grid">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div> : <p className="panel">{tr("هنوز کالایی در فروشگاه نیست.")}</p>}
+      {list.length ? <div className="shop-grid">{list.map((p, i) => <ProductCard key={p.id} p={p} lead={!i && !now && list.length > 4} />)}</div> : <p className="panel">{tr("هنوز کالایی در فروشگاه نیست.")}</p>}
       {note && <section className="panel shop-note"><h2>{tr("ارسال و مرجوعی")}</h2><p>{tr.x(note)}</p></section>}
     </div>
   );
