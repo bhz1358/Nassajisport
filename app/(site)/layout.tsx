@@ -16,6 +16,7 @@ import { getMenus, isExternal, splitMenu } from "@/lib/menus";
 import { FOUNDED } from "@/lib/site";
 import { LangLinks, LangSwitch } from "./LangSwitch";
 import { SocialIcons } from "./social";
+import { WhatsAppButton } from "./whatsapp";
 import { AppInvite, JoinInvite, ServiceWorker } from "./pwa";
 import { APK_FILE, APK_URL } from "@/lib/app-stats";
 import { UserButton } from "./UserButton";
@@ -153,6 +154,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </div>
       </footer>
       {voice && <VoiceBar />}
+      <WhatsAppButton />
       <TabBar />
       <MoreMenu items={moreItems} />
       <ServiceWorker />

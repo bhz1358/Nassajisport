@@ -31,6 +31,9 @@ export const HOME_TEAM = "نساجی مازندران";
 export const FOUNDED = "۱۳۸۶";
 /** Contact page: phone and WhatsApp. */
 export const CONTACT_PHONE = "09391241001";
+/** The same number in its international form: 989391241001. */
+export const CONTACT_INTL = CONTACT_PHONE.replace(/^0/, "98");
+export const WHATSAPP_URL = `https://wa.me/${CONTACT_INTL}`;
 
 // Categories that get their own look on the home page.
 export const VIDEO_CATEGORY = "video";

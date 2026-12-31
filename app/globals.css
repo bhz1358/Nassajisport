@@ -2407,6 +2407,22 @@ html[dir="ltr"] .tslider-arrow svg { transform: scaleX(-1); }
 input[type="file"] { max-width: 100%; min-width: 0; min-height: 44px; font: inherit; font-size: var(--fs-sm); color: var(--muted); }
 input[type="file"]::file-selector-button { min-height: 40px; margin-inline-end: 12px; padding: 0 16px; border: 1px solid var(--line-gold); border-radius: var(--r-md); background: var(--acc-soft); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 
+/* «ارتباط با ما» on WhatsApp, above the bottom menu; on phones only its sign. */
+.wa-btn {
+  position: fixed; z-index: calc(var(--z-bar) - 1); inset-inline-end: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 24px;
+  border-radius: var(--r-pill); background: #127a3d; color: #fff; font-weight: 800; box-shadow: var(--lift-2); transition: background var(--quick), transform var(--quick) var(--ease);
+}
+.wa-btn:hover { background: #0f6a34; transform: translateY(-2px); }
+.wa-btn:active { transform: scale(0.96); }
+@media (max-width: 1024px) { .wa-btn { bottom: calc(112px + env(safe-area-inset-bottom)); } }
+@media (max-width: 720px) {
+  .wa-btn { inset-inline-end: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); justify-content: center; width: 56px; padding: 0; }
+  .wa-btn span { display: none; }
+}
+/* It makes room for the voice bar, and leaves where a page has its own bar there or this same button. */
+.vbar ~ .wa-btn { margin-bottom: 72px; }
+main:has(.vdock, .ratings-save, .contact-actions) ~ .wa-btn, html[data-typing] .wa-btn { display: none; }
+
 /* A phone on its side: little height, so the header scrolls away and the bottom menu is one low line. */
 @media (max-width: 1024px) and (max-height: 480px) and (orientation: landscape) {
   .site-header { position: relative; }
@@ -2415,6 +2431,7 @@ input[type="file"]::file-selector-button { min-height: 40px; margin-inline-end: 
   .tabbar :is(a, button) svg { width: 21px; height: 21px; }
   body { padding-bottom: calc(54px + env(safe-area-inset-bottom)); }
   :is(.vbar, .vdock, .ratings-save) { bottom: calc(54px + env(safe-area-inset-bottom)); }
+  .wa-btn { bottom: calc(62px + env(safe-area-inset-bottom)); }
   .vdock { padding: 8px 8px; }
   .vdock-main > button { min-height: 48px; }
   .vdock-main .vmic-pic { width: 36px; height: 36px; }
